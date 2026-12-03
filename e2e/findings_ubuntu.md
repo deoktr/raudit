@@ -5,10 +5,11 @@ and running the Ubuntu images (`ubuntu:24.04`, noble, the release the QEMU VMs
 run) under `e2e/container/<app>/ubuntu/`. They complement
 [findings.md](findings.md), which collects what the QEMU VMs and the Alpine
 containers found: that file numbers its findings `1`..`24`, this one numbers
-them `U1`..`U7` and refers to the other file as "finding N".
+them `U<n>` and refers to the other file as "finding N".
 
-**Every finding below is still open**, raudit's code was not changed by the
-Ubuntu container work. The Ubuntu baselines in
+**Every finding below is still open**: a finding is removed from this file
+once it is fixed, so the numbers have gaps (`U1` and `U8` were fixed). The
+Ubuntu baselines in
 `e2e/container/<app>/ubuntu/expected/` therefore record the current (buggy)
 behavior: regenerate them with `just e2e_container_update` after a fix, the
 entries say which baselines move.
@@ -28,10 +29,8 @@ docker exec probe raudit --json --filters USR_101
 
 | # | Area | Checks | Type | Debian-only |
 | - | ---- | ------ | ---- | ----------- |
-| [U1](#u1-apt_103-and-apt_107-are-tagged-cron) | apt check tags | APT_103, APT_107 | mistag / false negative | yes |
-| [U2](#u2-grp_102-and-grp_104-titles-promise-rootroot-on-debian) | gshadow ownership titles | GRP_102, GRP_104 | title/behavior mismatch | yes |
 | [U3](#u3-ssh_038-pins-a-kexalgorithms-list-that-only-recent-openssh-provides) | sshd KexAlgorithms | SSH_038 | version gap | no (noble shows it) |
-| [U4](#u4-stricter-permissions-on-the-shadow-family-and-the-host-keys-are-failures) | file mode checks | USR_101, USR_103, USR_105, GRP_103, GRP_105, SSH_054, SSH_055 | false positive | no (the `0640` branch is) |
+| [U4](#u4-stricter-permissions-on-opasswd-and-the-host-keys-are-failures) | file mode checks | USR_105, SSH_054, SSH_055 | false positive | no |
 | [U5](#u5-ldf_009-allows-login_retries-up-to-10-while-its-title-says--3) | login.defs range | LDF_009 | false pass | no |
 | [U6](#u6-logindefs-failure-messages-print-expected--actual) | login.defs messages | LDF_001, LDF_008, LDF_012, ... | UX | no |
 | [U7](#u7-thirteen-checks-fail-without-a-message-in-a-container) | messages | AUD_001, HST_002/003/007, LIB_001, MNT_001..MNT_007, SCB_001 | UX | no |
@@ -40,72 +39,6 @@ docker exec probe raudit --json --filters USR_101
 
 These need `os::is_debian()` to be true, so the Alpine containers and their
 baselines cannot show them at all.
-
-### U1. APT_103 and APT_107 are tagged `cron`
-
-- Checks: `APT_103` (`/etc/apt/sources.list.d/` files owned by root) and
-  `APT_107` (`/etc/apt/apt.conf.d/` files owned by root),
-  `src/rules/apt.rs:218` and `src/rules/apt.rs:274`.
-- Both carry `vec!["cron", "server", "workstation"]` while their 15 siblings —
-  including `APT_102`/`APT_106`, the *permission* checks of the very same two
-  directories — carry `vec!["apt", ...]`. Both are also
-  `.skip_when(os::skip_not_debian)`, so they only ever run on the Debian
-  family, and only under the `cron` tag.
-- Consequences, both reproduced in the weak cron container (its entrypoint
-  hands the two directories to `nobody:nogroup`):
-
-  ```console
-  $ docker run -d --name probe raudit-e2e-cron-ubuntu weak
-  $ docker exec probe ls -l /etc/apt/apt.conf.d/
-  -rw-r--r-- 1 nobody nogroup  92 Mar 22  2024 01-vendor-ubuntu
-  -rw-r--r-- 1 nobody nogroup 399 Mar 31  2024 01autoremove
-  $ docker exec probe raudit --json --tags apt    # 17 findings, APT_103/107 absent
-  $ docker exec probe raudit --json --tags cron   # APT_103 New, APT_107 New
-  ```
-
-  An apt audit misses two mis-owned configuration directories (false
-  negative), and a cron audit reports apt configuration on Debian hosts but
-  not on the others, so the number of `--tags cron` findings depends on the
-  distro: 28 in `e2e/container/cron/ubuntu/expected/`, 26 in
-  `e2e/container/cron/alpine/expected/`. The Ubuntu cron entrypoint has to
-  fix and sabotage `/etc/apt/{sources.list.d,apt.conf.d}` along with the cron
-  directories to keep its baselines meaningful.
-- Same class as finding 15 (`USR_100`..`USR_107` were tagged `group`).
-- Fix: retag both `apt` (add `cron` too if the intent was to keep them in a
-  cron-driven periodic-updates selection), then regenerate the cron baselines
-  of both distros and, if an apt container is added later, its baselines.
-
-### U2. GRP_102 and GRP_104 titles promise `root:root` on Debian
-
-- Checks: `GRP_102` (`/etc/gshadow` owner) and `GRP_104` (`/etc/gshadow-`
-  owner), `src/rules/group.rs:107` and `src/rules/group.rs:151`.
-- Both are titled "Ensure `/etc/gshadow[-]` file owner is `root:root` or file
-  is missing", but their closure passes
-  `utils::gid_from_name("shadow").unwrap_or(42)` as the expected gid when
-  `os::is_debian()`, i.e. they require `root:shadow` on Ubuntu. Their own
-  `.with_fix()` text is correct ("On Debian: `chown root:shadow`"), only the
-  title — what the report, the JSON output and `--list` show — is wrong.
-- Reproduction, in the Ubuntu group container:
-
-  ```console
-  $ docker run -d --name probe raudit-e2e-group-ubuntu hardened
-  $ docker exec probe chown root:root /etc/gshadow   # the owner the title asks for
-  $ docker exec probe raudit --json --filters GRP_102
-  GRP_102 New 'wanted `0:42` got `0:0`'
-  #  title: "Ensure `/etc/gshadow` file owner is `root:root` or file is missing"
-  ```
-
-  The hardened profile has to use `root:shadow`
-  (`e2e/container/group/ubuntu/entrypoint.sh`) to pass. The Alpine baselines
-  cannot show it, the check takes the `root:root` branch there.
-- Same class as finding 20 (`USR_007` described a lock but checked an
-  expiration).
-- Fix: retitle to "…is `root:shadow` on Debian, `root:root` elsewhere, or file
-  is missing" (or make the title generic like `USR_100`'s "owner is correct"),
-  and check `GRP_103`/`GRP_105`, whose "permissions are set" titles are
-  equally vague about the `0640`/`0600` split. Titles only, but
-  `e2e/compare.py` compares titles, so all four group baselines have to be
-  regenerated.
 
 ### U3. SSH_038 pins a KexAlgorithms list that only recent openssh provides
 
@@ -146,59 +79,37 @@ baselines cannot show them at all.
 Reproducible on Alpine or on any distro, but the Debian defaults are what made
 them visible: noble ships the values that trip them.
 
-### U4. Stricter permissions on the shadow family and the host keys are failures
+### U4. Stricter permissions on opasswd and the host keys are failures
 
-- Checks: `USR_101` (`/etc/shadow`), `USR_103` (`/etc/shadow-`), `USR_105`
-  (`/etc/security/opasswd`), `GRP_103` (`/etc/gshadow`), `GRP_105`
-  (`/etc/gshadow-`), `SSH_054` (private host keys), `SSH_055` (public host
-  keys).
-- All of them call `base::check_file_permission[_ignore_missing]`, i.e.
-  `ModeMatch::Exact` (`src/modules/base.rs:326`), so a *stricter* mode is
+- Checks: `USR_105` (`/etc/security/opasswd`), `SSH_054` (private host keys),
+  `SSH_055` (public host keys).
+- They call `base::check_file_permission[_ignore_missing]`, i.e.
+  `ModeMatch::Exact` (`crates/modules/src/base.rs`), so a *stricter* mode is
   reported as a failure — the class finding 18 fixed for `SUD_200`/`SUD_202`/
-  `SUD_205` and the cron directories, which now use the `_or_stricter`
+  `SUD_205`, the cron directories and the shadow family (`USR_101`,
+  `USR_103`, `GRP_103`, `GRP_105`), which now use the `_or_stricter`
   variants.
-- On Ubuntu the natural hardening trips it, because the expected mode is the
-  distro default `0640 root:shadow` and tightening it to `0600` is what CIS
-  ("640 or more restrictive") and most hardening guides recommend:
-
-  ```console
-  $ docker run -d --name probe raudit-e2e-user-ubuntu hardened
-  $ docker exec probe chmod 600 /etc/shadow          # was 640 root:shadow
-  $ docker exec probe raudit --json --filters USR_101
-  USR_101 New 'wanted `640` got `600`'
-  ```
-
-  The same with the other checks (all in the Ubuntu openssh/group containers):
 
   | change | result |
   | --- | --- |
-  | `/etc/shadow` `0600`, `/etc/shadow-` `0600` | `USR_101`, `USR_103` fail |
-  | `/etc/gshadow` `0600` or `0400` | `GRP_103` fails |
-  | `/etc/gshadow-` `0600` | `GRP_105` fails |
   | `ssh_host_ed25519_key` `0400` | `SSH_054` fails, wanted `600` got `400` |
   | `ssh_host_ed25519_key.pub` `0600` | `SSH_055` fails, wanted `644` got `600` |
 
-  The non-Debian branch has the same problem one step lower: `chmod 400
-  /etc/shadow` in the Alpine user container fails `USR_101` with
-  "wanted 600 got 400".
 - Not affected on purpose: `USR_106` (`/etc/passwd`) and `GRP_101`
   (`/etc/group`), whose descriptions explain that tighter than `0644` breaks
   name resolution for unprivileged tools. `SSH_050`/`SSH_053` already use the
-  or-stricter variants (`src/rules/sshd.rs:717`, `:756`) and pass with `0600`.
+  or-stricter variants and pass with `0600`.
 - Other exact call sites worth reviewing at the same time:
   `/etc/audit/auditd.conf` and `/etc/audit/audit.rules` (`0640`,
-  `src/rules/audit.rs`), `/etc/apt/sources.list`, `/etc/apt/apt.conf` and
-  their `.d` directories (`0644`, `src/rules/apt.rs`), `/etc/hostname`,
-  `/etc/hosts`, `/etc/resolv.conf` (`0644`) and `/etc/machine-id` (`0444`,
-  `src/rules/system.rs`), and the systemd unit files of sshd, cron, anacron
-  and docker (`0644`, `src/rules/sshd.rs:659`, `src/rules/cron.rs`,
-  `src/rules/docker.rs`). None of them is reachable from a container (no
-  systemd, no auditd), they would need the QEMU VMs or a dedicated probe.
-- Fix: switch the seven checks above to
-  `base::check_file_permission_or_stricter[_ignore_missing]`, retitle them
-  "…or stricter", and regenerate the baselines that record a stricter mode
-  (none today: the profiles use the distro defaults, so only the message texts
-  of the weak profiles could move).
+  `crates/rules/src/audit.rs`), `/etc/apt/sources.list`, `/etc/apt/apt.conf`
+  and their `.d` directories (`0644`, `crates/rules/src/apt.rs`),
+  `/etc/hostname`, `/etc/hosts`, `/etc/resolv.conf` (`0644`) and
+  `/etc/machine-id` (`0444`, `crates/rules/src/system.rs`), and the systemd
+  unit files of sshd, cron, anacron and docker (`0644`). None of them is
+  reachable from a container (no systemd, no auditd), they would need the
+  QEMU VMs or a dedicated probe.
+- Fix: switch the three checks above to
+  `base::check_file_permission_or_stricter[_ignore_missing]`.
 
 ### U5. LDF_009 allows LOGIN_RETRIES up to 10 while its title says <= 3
 
@@ -219,13 +130,16 @@ them visible: noble ships the values that trip them.
   ```
 
 - False negative, worse than a wrong message: the report says the control is
-  satisfied. The `login_defs` tag is not exercised by any container today (the
-  pam containers only run `LDF_002`, which is tagged `pam`), which is why
-  neither the Alpine nor the QEMU baselines caught it.
+  satisfied. The `login_defs` tag was not exercised by any container when
+  this was found (the pam containers only run `LDF_002`, which is tagged
+  `pam`), which is why neither the Alpine nor the QEMU baselines caught it.
+  The `login_defs` container now records it: its ubuntu weak profile keeps
+  the stock `LOGIN_RETRIES 5`, and `LDF_009` is the only `Resolved` finding of
+  `e2e/container/login_defs/ubuntu/expected/weak.json`.
 - Fix: `const VAL: i32 = 3` (the title and the fix text agree on 3, and the
   missing-key branch of the same check already says "default is 5" is too
-  much). Consider a `login_defs` container, or add the `pam` tag to the checks
-  the pam profiles can decide, so the family is covered by e2e.
+  much), then regenerate the login_defs ubuntu weak baseline (`LDF_009`
+  becomes `New '5 > 3'`).
 
 ### U6. login.defs failure messages print `<expected> != <actual>`
 

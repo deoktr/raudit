@@ -17,15 +17,23 @@
  */
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::process;
 use std::process::Stdio;
 
 use raudit_core::check::{self, State};
 
+use crate::utils;
+
 static APT_CONFIG: State<AptConfig> = State::new("apt config");
 
 /// Kenel params configuration from apt.
 type AptConfig = HashMap<String, String>;
+
+/// Skip when apt is not installed (no `apt-config` binary or no `/etc/apt`).
+pub fn skip_no_apt() -> bool {
+    utils::which("apt-config").is_none() || !Path::new("/etc/apt").is_dir()
+}
 
 /// Parse `apt-config dump` command stdout.
 fn parse_apt_config(stdout: String) -> AptConfig {
@@ -93,26 +101,46 @@ pub fn check_apt(key: &str, value: &str) -> check::CheckReturn {
     })
 }
 
-fn matches_bool_value(conf_value: &str, expected: bool) -> bool {
-    match expected {
-        true => conf_value == "true" || conf_value == "1",
-        false => conf_value == "false" || conf_value == "0",
+/// Parse an apt boolean the way apt does (`StringToBool` in
+/// `apt-pkg/contrib/strutl.cc`): the integers `0` and `1`, or one of the
+/// words below, case-insensitively. Any other value is `None`: apt then falls
+/// back to the default of the code reading the key, which raudit cannot know.
+fn parse_apt_bool(conf_value: &str) -> Option<bool> {
+    if let Ok(num) = conf_value.parse::<i64>() {
+        return match num {
+            0 => Some(false),
+            1 => Some(true),
+            _ => None,
+        };
+    }
+    const FALSE: [&str; 5] = ["no", "false", "without", "off", "disable"];
+    const TRUE: [&str; 5] = ["yes", "true", "with", "on", "enable"];
+    if FALSE.iter().any(|v| conf_value.eq_ignore_ascii_case(v)) {
+        Some(false)
+    } else if TRUE.iter().any(|v| conf_value.eq_ignore_ascii_case(v)) {
+        Some(true)
+    } else {
+        None
     }
 }
 
 /// Ensure APT is configured correctly, when the key is a boolean.
 pub fn check_apt_bool(key: &str, value: bool) -> check::CheckReturn {
     APT_CONFIG.with(|config| match config.get(key) {
-        Some(conf_value) => {
-            if matches_bool_value(conf_value, value) {
-                (check::CheckState::Pass, None)
-            } else {
-                (
-                    check::CheckState::Fail,
-                    Some(format!("found: {}", conf_value)),
-                )
-            }
-        }
+        Some(conf_value) => match parse_apt_bool(conf_value) {
+            Some(found) if found == value => (check::CheckState::Pass, None),
+            Some(_) => (
+                check::CheckState::Fail,
+                Some(format!("found: {}", conf_value)),
+            ),
+            None => (
+                check::CheckState::Fail,
+                Some(format!(
+                    "found: {} (not an apt boolean, apt uses its built-in default)",
+                    conf_value
+                )),
+            ),
+        },
         None => (
             check::CheckState::Fail,
             Some(format!("key `{}` not present", key)),
@@ -155,5 +183,22 @@ APT::Sandbox::Seccomp \"1\";
             lines.get("APT::Sandbox::Seccomp").unwrap(),
             &"1".to_string()
         );
+    }
+
+    #[test]
+    fn test_parse_apt_bool() {
+        for value in [
+            "1", "01", "true", "TRUE", "yes", "Yes", "with", "on", "ON", "enable",
+        ] {
+            assert_eq!(parse_apt_bool(value), Some(true), "{}", value);
+        }
+        for value in [
+            "0", "00", "false", "False", "no", "NO", "without", "off", "disable",
+        ] {
+            assert_eq!(parse_apt_bool(value), Some(false), "{}", value);
+        }
+        for value in ["2", "-1", "maybe", "", "yess", "true "] {
+            assert_eq!(parse_apt_bool(value), None, "{:?}", value);
+        }
     }
 }

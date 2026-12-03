@@ -20583,10 +20583,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -20599,8 +20598,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -20879,10 +20878,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -20895,8 +20893,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -20916,10 +20914,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -20932,8 +20929,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -21248,10 +21245,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -21264,8 +21260,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -21877,10 +21873,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -21893,8 +21888,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -21914,10 +21909,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -21930,8 +21924,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -21951,10 +21945,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -21967,8 +21960,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -21988,10 +21981,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22004,8 +21996,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -22025,10 +22017,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22041,8 +22032,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -22062,10 +22053,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22078,8 +22068,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -22173,10 +22163,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22189,8 +22178,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -22357,10 +22346,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22373,8 +22361,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -22394,10 +22382,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22410,8 +22397,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -22725,10 +22712,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -22741,8 +22727,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -23459,10 +23445,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -23475,8 +23460,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -23866,10 +23851,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -23882,8 +23866,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -24458,10 +24442,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -24474,8 +24457,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -24495,10 +24478,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -24511,8 +24493,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -25161,10 +25143,9 @@
         "standards": [
           "DISA STIG"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -25177,8 +25158,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -25198,10 +25179,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -25214,8 +25194,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -25235,10 +25215,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -25251,8 +25230,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -25346,10 +25325,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -25362,8 +25340,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -25383,10 +25361,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module disabled but loaded",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -25399,8 +25376,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -26086,10 +26063,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -26102,8 +26078,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -26160,10 +26136,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -26176,8 +26151,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -26900,10 +26875,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -26916,8 +26890,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27491,10 +27465,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27507,8 +27480,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27528,10 +27501,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27544,8 +27516,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27565,10 +27537,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27581,8 +27552,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27602,10 +27573,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27618,8 +27588,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27639,10 +27609,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27655,8 +27624,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27676,10 +27645,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27692,8 +27660,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27713,10 +27681,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27729,8 +27696,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27787,10 +27754,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27803,8 +27769,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -27898,10 +27864,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -27914,8 +27879,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -28193,10 +28158,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -28209,8 +28173,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -28600,10 +28564,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -28616,8 +28579,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -28674,10 +28637,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -28690,8 +28652,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -28711,10 +28673,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -28727,8 +28688,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -29259,7 +29220,7 @@
       "finding_info": {
         "uid": "KMN_196",
         "title": "Ensure that kernel module `sctp` is disabled",
-        "desc": "Prohibits the kernel module `sctp` from loading, reducing the attack surface from unused modules that could contain exploitable vulnerabilities. Note that as root it's still possible to update the configuration and load the module. SCTP, telecom. Autoloadable."
+        "desc": "Prohibits the kernel module `sctp` from loading, reducing the attack surface from unused modules that could contain exploitable vulnerabilities. Note that as root it's still possible to update the configuration and load the module. SCTP a network protocol used mostly in telecom. Autoloadable. With LPE CVE history."
       },
       "compliance": {
         "standards": [
@@ -29449,10 +29410,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -29465,8 +29425,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -30152,10 +30112,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module disabled but loaded",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -30168,8 +30127,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -30374,10 +30333,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -30390,8 +30348,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -30411,10 +30369,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -30427,8 +30384,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -30448,10 +30405,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -30464,8 +30420,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32183,10 +32139,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32199,8 +32154,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32257,10 +32212,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32273,8 +32227,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32294,10 +32248,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32310,8 +32263,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32331,10 +32284,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32347,8 +32299,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32368,10 +32320,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32384,8 +32335,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32442,10 +32393,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32458,8 +32408,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32479,10 +32429,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32495,8 +32444,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32553,10 +32502,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32569,8 +32517,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32590,10 +32538,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32606,8 +32553,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32772,10 +32719,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32788,8 +32734,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32883,10 +32829,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32899,8 +32844,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32920,10 +32865,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32936,8 +32880,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -32957,10 +32901,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -32973,8 +32916,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33067,10 +33010,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33083,8 +33025,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33104,10 +33046,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33120,8 +33061,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33141,10 +33082,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33157,8 +33097,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33178,10 +33118,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33194,8 +33133,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33577,10 +33516,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33593,8 +33531,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33725,10 +33663,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33741,8 +33678,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33762,10 +33699,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33778,8 +33714,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33836,10 +33772,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33852,8 +33787,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33873,10 +33808,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33889,8 +33823,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33910,10 +33844,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33926,8 +33859,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33947,10 +33880,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -33963,8 +33895,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -33984,10 +33916,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -34000,8 +33931,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -34021,10 +33952,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -34037,8 +33967,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -34058,10 +33988,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -34074,8 +34003,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -34132,10 +34061,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -34148,8 +34076,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -34169,10 +34097,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -34185,8 +34112,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -35649,10 +35576,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -35665,8 +35591,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -36315,10 +36241,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -36331,8 +36256,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -36537,10 +36462,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -36553,8 +36477,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -37536,10 +37460,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -37552,8 +37475,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -38424,10 +38347,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -38440,8 +38362,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -38720,10 +38642,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -38736,8 +38657,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -38979,10 +38900,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -38995,8 +38915,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -39016,10 +38936,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -39032,8 +38951,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -39238,10 +39157,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -39254,8 +39172,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -39460,10 +39378,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -39476,8 +39393,8 @@
       },
       "severity_id": 4,
       "severity": "High",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -42161,10 +42078,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module disabled but loaded",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -42177,8 +42093,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -44307,10 +44223,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -44323,8 +44238,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -44603,10 +44518,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -44619,8 +44533,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -44714,10 +44628,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -44730,8 +44643,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -44751,10 +44664,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -44767,8 +44679,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -44825,10 +44737,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -44841,8 +44752,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45010,10 +44921,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45026,8 +44936,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45417,10 +45327,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45433,8 +45342,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45562,10 +45471,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45578,8 +45486,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45708,10 +45616,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45724,8 +45631,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45745,10 +45652,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45761,8 +45667,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45819,10 +45725,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45835,8 +45740,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45892,10 +45797,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45908,8 +45812,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -45929,10 +45833,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -45945,8 +45848,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46150,10 +46053,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46166,8 +46068,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46187,10 +46089,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46203,8 +46104,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46224,10 +46125,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46240,8 +46140,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46261,10 +46161,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46277,8 +46176,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46371,10 +46270,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46387,8 +46285,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46408,10 +46306,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46424,8 +46321,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46445,10 +46342,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46461,8 +46357,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46482,10 +46378,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46498,8 +46393,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46555,10 +46450,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46571,8 +46465,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46592,10 +46486,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46608,8 +46501,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -46701,10 +46594,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -46717,8 +46609,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47063,10 +46955,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47079,8 +46970,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47100,10 +46991,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47116,8 +47006,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47137,10 +47027,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47153,8 +47042,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47174,10 +47063,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47190,8 +47078,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47247,10 +47135,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47263,8 +47150,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47392,10 +47279,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47408,8 +47294,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -47503,10 +47389,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -47519,8 +47404,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -49166,10 +49051,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -49182,8 +49066,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -49203,10 +49087,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module disabled but loaded",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -49219,8 +49102,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -49277,10 +49160,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module disabled but loaded",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -49293,8 +49175,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -51903,10 +51785,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -51919,8 +51800,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -51940,10 +51821,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -51956,8 +51836,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -55011,10 +54891,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -55027,8 +54906,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -55899,10 +55778,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -55915,8 +55793,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -55973,10 +55851,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -55989,8 +55866,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -56047,10 +55924,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -56063,8 +55939,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -56084,10 +55960,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -56100,8 +55975,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -56232,10 +56107,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -56248,8 +56122,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -57009,10 +56883,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -57025,8 +56898,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -57379,10 +57252,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -57395,8 +57267,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -57453,10 +57325,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -57469,8 +57340,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -57490,10 +57361,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -57506,8 +57376,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -57527,10 +57397,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -57543,8 +57412,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58748,10 +58617,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58764,8 +58632,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58785,10 +58653,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58801,8 +58668,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58822,10 +58689,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58838,8 +58704,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58859,10 +58725,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58875,8 +58740,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58896,10 +58761,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58912,8 +58776,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58933,10 +58797,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58949,8 +58812,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -58970,10 +58833,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -58986,8 +58848,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59007,10 +58869,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59023,8 +58884,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59044,10 +58905,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59060,8 +58920,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59155,10 +59015,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59171,8 +59030,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59192,10 +59051,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59208,8 +59066,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59229,10 +59087,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59245,8 +59102,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59414,10 +59271,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59430,8 +59286,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59451,10 +59307,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59467,8 +59322,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59488,10 +59343,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59504,8 +59358,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59525,10 +59379,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59541,8 +59394,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59562,10 +59415,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59578,8 +59430,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59599,10 +59451,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59615,8 +59466,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59673,10 +59524,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59689,8 +59539,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59710,10 +59560,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59726,8 +59575,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59747,10 +59596,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59763,8 +59611,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59784,10 +59632,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59800,8 +59647,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59821,10 +59668,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59837,8 +59683,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59858,10 +59704,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59874,8 +59719,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59895,10 +59740,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59911,8 +59755,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -59969,10 +59813,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -59985,8 +59828,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60006,10 +59849,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60022,8 +59864,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60043,10 +59885,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60059,8 +59900,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60080,10 +59921,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60096,8 +59936,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60117,10 +59957,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60133,8 +59972,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60154,10 +59993,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60170,8 +60008,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60191,10 +60029,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60207,8 +60044,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60228,10 +60065,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60244,8 +60080,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60265,10 +60101,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60281,8 +60116,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60302,10 +60137,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60318,8 +60152,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60413,10 +60247,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60429,8 +60262,8 @@
       },
       "severity_id": 3,
       "severity": "Medium",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60783,10 +60616,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60799,8 +60631,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -60894,10 +60726,9 @@
         "standards": [
           "raudit"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "module not disabled",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -60910,8 +60741,8 @@
       },
       "severity_id": 2,
       "severity": "Low",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -68953,7 +68784,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -68990,7 +68821,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -69027,7 +68858,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -69064,7 +68895,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -69101,7 +68932,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -69138,7 +68969,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -69175,7 +69006,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "7718",
+      "message": "21136",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -71673,7 +71504,7 @@
         "status_id": 1,
         "status": "Pass"
       },
-      "message": "48",
+      "message": "536",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -71818,10 +71649,9 @@
         "standards": [
           "CIS Benchmark"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "0 != 1",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -71834,8 +71664,8 @@
       },
       "severity_id": 1,
       "severity": "Info",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -71855,10 +71685,9 @@
         "standards": [
           "CIS Benchmark"
         ],
-        "status_id": 3,
-        "status": "Fail"
+        "status_id": 1,
+        "status": "Pass"
       },
-      "message": "0 != 1",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -71871,8 +71700,8 @@
       },
       "severity_id": 1,
       "severity": "Info",
-      "status_id": 1,
-      "status": "New"
+      "status_id": 4,
+      "status": "Resolved"
     },
     {
       "activity_id": 1,
@@ -74595,6 +74424,42 @@
       "type_uid": 200301,
       "type_name": "Compliance Finding: Create",
       "finding_info": {
+        "uid": "SYT_010",
+        "title": "Ensure system clock is synchronized with NTP",
+        "desc": "An accurate clock is required to correlate logs across hosts, validate TLS certificates and their expiration, and for time-based authentication such as Kerberos or TOTP. The kernel only reports the clock as synchronized while an NTP client (chrony, ntpd, systemd-timesyncd...) actively disciplines it, so this detects a missing, stopped or unreachable client, whatever its configuration."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Install and enable an NTP client, for example: systemctl enable --now systemd-timesyncd (or chrony), then verify with: timedatectl show -p NTPSynchronized"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
         "uid": "SYD_001",
         "title": "Ensure that systemd config `CtrlAltDelBurstAction=none`",
         "desc": "Disables the ability to rapidly trigger system reboots, protecting against accidental or malicious reboot attempts."
@@ -75631,16 +75496,16 @@
     }
   ],
   "stats": {
-    "total": 2066,
-    "pass": 1534,
-    "fail": 410,
+    "total": 2067,
+    "pass": 1706,
+    "fail": 239,
     "warning": 122,
     "unknown": 0,
     "fail_critical": 2,
-    "fail_high": 90,
-    "fail_medium": 210,
-    "fail_low": 105,
-    "fail_informational": 3
+    "fail_high": 69,
+    "fail_medium": 116,
+    "fail_low": 51,
+    "fail_informational": 1
   },
   "metadata": {
     "version": "1.9.0",

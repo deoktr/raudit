@@ -31,6 +31,44 @@ from compare import compare, save_json
 # Distros the VMs are built from. Every distro has one directory under
 # e2e/qemu/<distro>/ with its setup scripts, SSH keys and baselines.
 DISTROS = {
+    # AlmaLinux (RHEL rebuild), every supported major release: there is no
+    # separate LTS track, each one gets ~10 years of support (8 until 2029,
+    # 9 until 2032, 10 until 2035)
+    "almalinux_8": {
+        "release": "8",
+        "image": "AlmaLinux-8-GenericCloud-latest.x86_64.qcow2",
+        "image_url": "https://repo.almalinux.org/almalinux/8/cloud/x86_64/images/AlmaLinux-8-GenericCloud-latest.x86_64.qcow2",
+        "ssh_user": "almalinux",
+        "ssh_password": "almalinux",
+    },
+    "almalinux_9": {
+        "release": "9",
+        "image": "AlmaLinux-9-GenericCloud-latest.x86_64.qcow2",
+        "image_url": "https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2",
+        "ssh_user": "almalinux",
+        "ssh_password": "almalinux",
+    },
+    "almalinux_10": {
+        "release": "10",
+        "image": "AlmaLinux-10-GenericCloud-latest.x86_64.qcow2",
+        "image_url": "https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/AlmaLinux-10-GenericCloud-latest.x86_64.qcow2",
+        "ssh_user": "almalinux",
+        "ssh_password": "almalinux",
+    },
+    "debian_12": {
+        "release": "bookworm",
+        "image": "debian-12-genericcloud-amd64.qcow2",
+        "image_url": "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2",
+        "ssh_user": "debian",
+        "ssh_password": "debian",
+    },
+    "debian_13": {
+        "release": "trixie",
+        "image": "debian-13-genericcloud-amd64.qcow2",
+        "image_url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
+        "ssh_user": "debian",
+        "ssh_password": "debian",
+    },
     "ubuntu_server_24": {
         "release": "noble",
         "image": "noble-server-cloudimg-amd64.img",
@@ -72,6 +110,7 @@ TIMEOUT_SSH = 900
 TIMEOUT_CLOUD_INIT = 300
 TIMEOUT_SETUP = 1800
 TIMEOUT_RAUDIT = 900
+TIMEOUT_CLOCK_SYNC = 180
 
 SSH_COMMON_OPTS = [
     "-o",
@@ -549,12 +588,52 @@ def install_raudit(distro, ssh_port, raudit_bin):
     return True
 
 
+def wait_for_clock_sync(distro, ssh_port, timeout=TIMEOUT_CLOCK_SYNC):
+    """Wait until the kernel reports the clock as synchronized.
+
+    `SYT_010` reads the kernel `adjtimex` state, and the first NTP exchange can
+    land after the setup: systemd-timesyncd on the Debian cloud images only
+    syncs ~40s after boot, so without this wait the check races the client
+    and the baseline depends on timing. A profile without NTP client just
+    times out, and the check then fails deterministically.
+
+    The state is read with the installed raudit itself (`SYT_010` only, no
+    privilege needed), not `timedatectl`: that one activates
+    systemd-timedated over D-Bus, a `PrivateTmp=yes` service whose start
+    mounts the `/tmp` and `/var/tmp` entries the hardened profile wrote in
+    fstab, changing the system under audit.
+    """
+
+    log("waiting for the clock to be synchronized...")
+    start = time.time()
+    while time.time() - start < timeout:
+        result = ssh_cmd(
+            distro,
+            ssh_port,
+            f"{VM_RAUDIT_PATH} --json --no-time --filters SYT_010",
+            timeout=60,
+            check=False,
+        )
+        try:
+            findings = json.loads(result.stdout).get("findings", [])
+        except json.JSONDecodeError:
+            findings = []
+        statuses = {f.get("compliance", {}).get("status") for f in findings}
+        if statuses == {"Pass"}:
+            log(f"clock synchronized (after {int(time.time() - start)}s)")
+            return True
+        time.sleep(5)
+
+    log_warn(f"clock not synchronized after {timeout}s")
+    return False
+
+
 def run_raudit(distro, ssh_port, output_path, timeout=TIMEOUT_RAUDIT):
     log("running raudit in VM...")
     result = ssh_cmd(
         distro,
         ssh_port,
-        sudo_wrap(distro, f"{VM_RAUDIT_PATH} --json --no-skip --no-time"),
+        sudo_wrap(distro, f"{VM_RAUDIT_PATH} --json --no-time"),
         timeout=timeout,
         check=False,
     )
@@ -647,6 +726,8 @@ def run_vm_test(distro, profile, output_path, ssh_port, work_dir):
                 log_err(f"[{tag}] could not install raudit")
                 return False
 
+            wait_for_clock_sync(distro, ssh_port)
+
             if not run_raudit(distro, ssh_port, output_path):
                 log_err(f"[{tag}] raudit failed")
                 return False
@@ -738,9 +819,7 @@ def main():
     try:
         for distro in distros:
             for profile in profiles:
-                output_path = os.path.join(
-                    work_dir, f"raudit-{distro}-{profile}.json"
-                )
+                output_path = os.path.join(work_dir, f"raudit-{distro}-{profile}.json")
                 ssh_port = {
                     "hardened": args.ssh_port_hardened,
                     "insecure": args.ssh_port_insecure,

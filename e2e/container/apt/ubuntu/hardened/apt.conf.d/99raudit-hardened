@@ -1,0 +1,10 @@
+// hardened profile of the raudit apt e2e container
+// booleans use every spelling apt accepts: true/false, 1/0, yes, off
+Acquire::http::AllowRedirect "off";
+APT::Get::AllowUnauthenticated "false";
+APT::Periodic::AutocleanInterval "7";
+APT::Get::AutomaticRemove "true";
+APT::Install-Recommends "false";
+APT::Install-Suggests "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "yes";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";

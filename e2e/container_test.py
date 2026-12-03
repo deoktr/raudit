@@ -43,7 +43,8 @@ DISTROS = ["alpine", "ubuntu"]
 # Registry of containerized apps. Add new apps here, each with its own build
 # context per distro under e2e/container/, the raudit tags selecting only its
 # checks, the profiles its entrypoint accepts and the readiness probe of each
-# distro (the daemon name differs, dcron calls itself `crond`).
+# distro (the daemon name differs, dcron calls itself `crond`). An app that
+# only exists on some distros lists them in `distros` (default: DISTROS).
 APPS = {
     "openssh": {
         "tags": "sshd",
@@ -60,8 +61,20 @@ APPS = {
         "profiles": ["hardened", "weak"],
         "ready_cmd": {"alpine": ["pidof", "crond"], "ubuntu": ["pidof", "cron"]},
     },
+    "apt": {
+        "tags": "apt",
+        "profiles": ["hardened", "weak"],
+        # apt only exists on the Debian family
+        "distros": ["ubuntu"],
+        "ready_cmd": {"ubuntu": READY_FILE_CMD},
+    },
     "group": {
         "tags": "group",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+    },
+    "login_defs": {
+        "tags": "login_defs",
         "profiles": ["hardened", "weak"],
         "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
     },
@@ -466,6 +479,9 @@ def main():
         for app in apps:
             app_conf = APPS[app]
             for distro in distros:
+                if distro not in app_conf.get("distros", DISTROS):
+                    log(f"[{app}/{distro}] not available on {distro}, skipped")
+                    continue
                 if not build_image(runtime, app, distro):
                     success = False
                     continue

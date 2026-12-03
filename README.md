@@ -197,14 +197,14 @@ raudit --json --filters USR_001
 ```
 
 `start_time` and `end_time` are epoch milliseconds, `duration` is the audit
-duration in milliseconds, and `username` is the user that started the audit.
-The audit details live outside the OCSF `metadata` object, which only contains
-valid OCSF metadata attributes.
+duration in milliseconds, and `username` is the user that started the audit. The
+audit details live outside the OCSF `metadata` object, which only contains valid
+OCSF metadata attributes.
 
 </details>
 
-Generate a self-contained HTML report, with every style and script embedded so it
-works offline:
+Generate a self-contained HTML report, with every style and script embedded so
+it works offline:
 
 ```bash
 raudit --html -o report.html
@@ -226,7 +226,7 @@ report shows for each host.
 
 Usage `raudit -h`:
 
-```
+```text
 Audit Linux systems security configurations
 
 Usage: raudit [OPTIONS]
@@ -417,6 +417,10 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 
 ## TODO
 
+- Add an agent mode, and a small collection server, the agent must be able to
+  sign the result using it's OpenSSH key, or another key. The agent must be
+  configured from a config file in YAML. Write logs to `/var/log/raudit.log` by
+  default (can be configured in config). Must send logs to server via SSH.
 - Add version based skips for every checks that would require it
 - Give much more detailed logs of the error
 - Create custom parsers for complex configurations (sudo, nginx, etc.)
@@ -450,7 +454,8 @@ Rules:
 - Ensure LSM is configured at boot with either AppArmor or SELinux
 - Ensure AppArmor profiles are used for some processes
 - Ensure firejail is used for some processes
-- Ensure `/tmp` is managed by systemd `tmp.mount` unit, and is cleaned on shutdown
+- Ensure `/tmp` is managed by systemd `tmp.mount` unit, and is cleaned on
+  shutdown
 - Ensure systemd services are hardened (with sandboxing options) `systemctl cat`
 - Ensure USBguard is installed and configured
 

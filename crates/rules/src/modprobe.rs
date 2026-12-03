@@ -3647,7 +3647,7 @@ pub fn add_checks() {
     )
     .with_description(&description_disabled(
         "sctp",
-        "SCTP, telecom. Autoloadable.",
+        "SCTP a network protocol used mostly in telecom. Autoloadable. With LPE CVE history.",
     ))
     .with_fix(&fix_disabled("sctp"))
     .register();

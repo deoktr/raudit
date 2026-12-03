@@ -10,78 +10,6 @@
       "type_uid": 200301,
       "type_name": "Compliance Finding: Create",
       "finding_info": {
-        "uid": "APT_103",
-        "title": "Ensure all /etc/apt/sources.list.d/ files are owned by root",
-        "desc": "Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers."
-      },
-      "compliance": {
-        "standards": [
-          "raudit"
-        ],
-        "status_id": 1,
-        "status": "Pass"
-      },
-      "metadata": {
-        "version": "1.9.0",
-        "product": {
-          "name": "raudit",
-          "version": ""
-        }
-      },
-      "remediation": {
-        "desc": "chown -R root:root /etc/apt/sources.list.d/*"
-      },
-      "severity_id": 4,
-      "severity": "High",
-      "status_id": 4,
-      "status": "Resolved"
-    },
-    {
-      "activity_id": 1,
-      "activity_name": "Create",
-      "category_uid": 2,
-      "category_name": "Findings",
-      "class_uid": 2003,
-      "class_name": "Compliance Finding",
-      "type_uid": 200301,
-      "type_name": "Compliance Finding: Create",
-      "finding_info": {
-        "uid": "APT_107",
-        "title": "Ensure all /etc/apt/apt.conf.d/ files are owned by root",
-        "desc": "Could be exploited to modify package installation behavior, and could lead to a wide range of impacts."
-      },
-      "compliance": {
-        "standards": [
-          "raudit"
-        ],
-        "status_id": 1,
-        "status": "Pass"
-      },
-      "metadata": {
-        "version": "1.9.0",
-        "product": {
-          "name": "raudit",
-          "version": ""
-        }
-      },
-      "remediation": {
-        "desc": "chown -R root:root /etc/apt/apt.conf.d/*"
-      },
-      "severity_id": 4,
-      "severity": "High",
-      "status_id": 4,
-      "status": "Resolved"
-    },
-    {
-      "activity_id": 1,
-      "activity_name": "Create",
-      "category_uid": 2,
-      "category_name": "Findings",
-      "class_uid": 2003,
-      "class_name": "Compliance Finding",
-      "type_uid": 200301,
-      "type_name": "Compliance Finding: Create",
-      "finding_info": {
         "uid": "CRN_003",
         "title": "Ensure `/etc/cron.d` directory is owned by root",
         "desc": "The cron service file must be configured to prevent unauthorized users from modifying scheduled task execution, which could lead to privilege escalation."
@@ -454,7 +382,7 @@
         "status_id": 3,
         "status": "Fail"
       },
-      "message": "file `/etc/cron.daily/apt-compat` permission: wanted `644` got `755`",
+      "message": "file `/etc/cron.daily/dpkg` permission: wanted `644` got `755`",
       "metadata": {
         "version": "1.9.0",
         "product": {
@@ -1015,8 +943,8 @@
     }
   ],
   "stats": {
-    "total": 28,
-    "pass": 23,
+    "total": 26,
+    "pass": 21,
     "fail": 5,
     "warning": 0,
     "unknown": 0,

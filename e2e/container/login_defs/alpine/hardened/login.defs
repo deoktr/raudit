@@ -1,0 +1,28 @@
+#
+# /etc/login.defs - hardened profile of the raudit login_defs e2e container.
+#
+# Alpine does not ship this file (shadow is not part of the base image), the
+# hardened profile adds a minimal one with every LDF_* key set.
+#
+# Logging of su/sg and of login attempts.
+FAILLOG_ENAB		yes
+LOG_UNKFAIL_ENAB	no
+LOG_OK_LOGINS		yes
+SYSLOG_SU_ENAB		yes
+SYSLOG_SG_ENAB		yes
+
+# Default umask of new files.
+UMASK		077
+
+# Password aging controls.
+PASS_MAX_DAYS	365
+PASS_MIN_DAYS	1
+PASS_WARN_AGE	14
+
+# Login limits.
+LOGIN_RETRIES		3
+LOGIN_TIMEOUT		60
+
+# Password hashing.
+ENCRYPT_METHOD YESCRYPT
+YESCRYPT_COST_FACTOR 8

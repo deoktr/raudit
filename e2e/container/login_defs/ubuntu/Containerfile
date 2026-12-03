@@ -1,0 +1,27 @@
+# Ubuntu image with a login.defs for one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` or `weak`.
+#
+# LDF_001..LDF_013 read /etc/login.defs, there is no daemon, the entrypoint
+# installs the profile file and keeps the container alive.
+#
+# Both profiles are the stock noble /etc/login.defs with a few keys edited,
+# so the parser sees the real comment layout:
+#   - hardened: YESCRYPT with cost 8, 365/1/14 password aging, UMASK 077,
+#     LOGIN_RETRIES 3, LOG_OK_LOGINS yes (every LDF_* passes)
+#   - weak: the stock weak values (SHA512, UMASK 022, 99999/0 aging,
+#     LOG_OK_LOGINS no) plus FAILLOG_ENAB no, LOG_UNKFAIL_ENAB yes,
+#     SYSLOG_SU_ENAB no, SYSLOG_SG_ENAB removed (missing-key branch),
+#     PASS_WARN_AGE 3, LOGIN_TIMEOUT 120 and YESCRYPT_COST_FACTOR 3.
+#     LOGIN_RETRIES keeps the stock 5, which LDF_009 wrongly passes
+#     (e2e/findings_ubuntu.md, U5).
+#
+# The Ubuntu release is pinned to the LTS the QEMU e2e VMs run (noble), so
+# baselines stay stable.
+FROM docker.io/ubuntu:24.04
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

@@ -1,0 +1,497 @@
+{
+  "findings": [
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_001",
+        "title": "Ensure that login.defs `ENCRYPT_METHOD` = `YESCRYPT`",
+        "desc": "Use stronger hashing algorithms."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `ENCRYPT_METHOD YESCRYPT` in `/etc/login.defs`."
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_002",
+        "title": "Ensure that login.defs `YESCRYPT_COST_FACTOR` >= 5",
+        "desc": "A higher cost factor multiplies the work an attacker must spend per guess in offline cracking. With yescrypt now consumed by PAM, this directly raises the bar for password cracking from any leaked /etc/shadow. Higher cost factors increase CPU time for password hashing during login and password changes, which may cause noticeable delays on systems with many concurrent logins."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "message": "8",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `YESCRYPT_COST_FACTOR 5` or higher (up to 11) in `/etc/login.defs`."
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_003",
+        "title": "Ensure that login.defs -1 < `PASS_MAX_DAYS` <= 365",
+        "desc": "Forcing periodic password rotation limits the value of any single leaked credential: an attacker who steals a hash today, and if he is able to crack it, loses access once it expires. Combined with strong hashing, it bounds the window of unauthorized use."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "message": "365",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `PASS_MAX_DAYS 365` or lower in `/etc/login.defs`."
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_004",
+        "title": "Ensure that login.defs `PASS_MIN_DAYS` >= 1",
+        "desc": "Without a minimum age, a user forced to change their password can rotate it through history many times and return to the original, bypassing reuse-prevention policy."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "message": "1",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `PASS_MIN_DAYS 1` or higher in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_005",
+        "title": "Ensure that login.defs `PASS_WARN_AGE` >= 7",
+        "desc": "Warning users before passwords expire prevents last-minute panicked rotations to weak passwords."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "message": "14",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `PASS_WARN_AGE 7` or higher in `/etc/login.defs`."
+      },
+      "severity_id": 2,
+      "severity": "Low",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_006",
+        "title": "Ensure that login.defs `SYSLOG_SU_ENAB` = `yes`",
+        "desc": "Without `SYSLOG_SU_ENAB`, `su` invocations bypass syslog, making privilege escalations between accounts effectively invisible to centralized logging and SIEM detections."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `SYSLOG_SU_ENAB yes` in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_007",
+        "title": "Ensure that login.defs `SYSLOG_SG_ENAB` = `yes`",
+        "desc": "Without `SYSLOG_SG_ENAB`, `sg`/`newgrp` group switches are not syslogged, hiding lateral access to group-owned resources from incident-response timelines."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `SYSLOG_SG_ENAB yes` in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_008",
+        "title": "Ensure that login.defs `UMASK` = `077`",
+        "desc": "A default UMASK of 077 makes new files readable only by their owner. Prevent potential information leak when creating files."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `UMASK 077` in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_009",
+        "title": "Ensure that login.defs `LOGIN_RETRIES` <= 3",
+        "desc": "Maximum number of login retries in case of bad password. This will most likely be overridden by PAM, since the default pam_unix module has its own built in of 3 retries. However, this is a safe fallback in case you are using an authentication module that does not enforce PAM_MAXTRIES."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "message": "3",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `LOGIN_RETRIES 3` or lower in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_010",
+        "title": "Ensure that login.defs `LOGIN_TIMEOUT` <= 60",
+        "desc": "An unbounded login timeout lets an attacker hold a login prompt open indefinitely, consuming a TTY slot."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "message": "60",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `LOGIN_TIMEOUT 60` or lower in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_011",
+        "title": "Ensure that login.defs `FAILLOG_ENAB` = `yes`",
+        "desc": "Recording failed login attempts to /var/log/faillog lets administrators and tools reconstruct brute-force or credential-stuffing campaigns. Without it, failed attempts leave no trace on disk. Replaced by pam_faillock."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `FAILLOG_ENAB yes` in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_012",
+        "title": "Ensure that login.defs `LOG_OK_LOGINS` = `yes`",
+        "desc": "Logging successful logins creates an audit trail of who accessed the system and when, enabling detection of unauthorized account use and supporting incident-response timelines."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `LOG_OK_LOGINS yes` in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "LDF_013",
+        "title": "Ensure that login.defs `LOG_UNKFAIL_ENAB` = `no`",
+        "desc": "Do not log unknown usernames when login failures are recorded. Logging unknown usernames is an issue if a user enter his password instead of his username."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Set `LOG_UNKFAIL_ENAB no` in `/etc/login.defs`."
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    }
+  ],
+  "stats": {
+    "total": 13,
+    "pass": 13,
+    "fail": 0,
+    "warning": 0,
+    "unknown": 0,
+    "fail_critical": 0,
+    "fail_high": 0,
+    "fail_medium": 0,
+    "fail_low": 0,
+    "fail_informational": 0
+  },
+  "metadata": {
+    "version": "1.9.0",
+    "product": {
+      "name": "raudit",
+      "version": ""
+    }
+  }
+}

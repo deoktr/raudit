@@ -12,7 +12,7 @@ pub fn add_checks() {
         "Ensure cron service file is owned by root",
         Severity::Medium,
         vec!["cron", "systemd", "server", "workstation"],
-        || match systemd::get_service_file("cron") {
+        || match cron::get_cron_service_file() {
             Some(path) => base::check_file_owner_id(&path, 0, 0),
             None => (
                 check::CheckState::Warning,
@@ -24,7 +24,7 @@ pub fn add_checks() {
     .skip_when(cron::skip_no_cron)
     .skip_when(systemd::skip_no_systemd)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chown root:root /etc/systemd/system/cron.service`")
+    .with_fix("`chown root:root /etc/systemd/system/cron.service`, `crond.service` on RHEL")
     .register();
 
     check::Check::new(
@@ -32,7 +32,7 @@ pub fn add_checks() {
         "Ensure cron service file permissions 644 are set",
         Severity::Medium,
         vec!["cron", "systemd", "server", "workstation"],
-        || match systemd::get_service_file("cron") {
+        || match cron::get_cron_service_file() {
             Some(path) => base::check_file_permission(&path, 0o644),
             None => (
                 check::CheckState::Warning,
@@ -44,7 +44,7 @@ pub fn add_checks() {
     .skip_when(cron::skip_no_cron)
     .skip_when(systemd::skip_no_systemd)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chmod 644 /etc/systemd/system/cron.service`")
+    .with_fix("`chmod 644 /etc/systemd/system/cron.service`, `crond.service` on RHEL")
     .register();
 
     check::Check::new(
@@ -400,6 +400,7 @@ pub fn add_checks() {
         vec![],
     )
     .skip_when(cron::skip_no_anacron)
+    .skip_when(cron::skip_no_anacron_service)
     .skip_when(systemd::skip_no_systemd)
     .with_description(CRON_DESCRIPTION)
     .with_fix("`chown root:root /etc/systemd/system/anacron.service`")
@@ -420,6 +421,7 @@ pub fn add_checks() {
         vec![],
     )
     .skip_when(cron::skip_no_anacron)
+    .skip_when(cron::skip_no_anacron_service)
     .skip_when(systemd::skip_no_systemd)
     .with_description(CRON_DESCRIPTION)
     .with_fix("`chmod 644 /etc/systemd/system/anacron.service`")

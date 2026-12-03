@@ -11,9 +11,6 @@ fi
 
 CRON_DIRS="/etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly"
 PERIODIC="hourly daily weekly monthly yearly"
-# APT_103/APT_107 are tagged `cron` and only run on the Debian family, they
-# audit the ownership of the apt configuration directories
-APT_DIRS="/etc/apt/sources.list.d /etc/apt/apt.conf.d"
 
 # shellcheck disable=SC2086
 mkdir -p ${CRON_DIRS}
@@ -37,8 +34,6 @@ if [ "${profile}" = "hardened" ]; then
     for d in ${PERIODIC}; do
         chmod 755 "/etc/cron.${d}/"*
     done
-    # shellcheck disable=SC2086
-    find ${APT_DIRS} -type f -exec chown root:root {} +
 else
     # same sabotage as the qemu insecure setup: open permissions and
     # non-root group ownership on cron directories and files
@@ -51,8 +46,6 @@ else
         chmod 666 "/etc/cron.${d}/"*
     done
     chmod 666 /etc/crontab /etc/cron.d/*
-    # shellcheck disable=SC2086
-    find ${APT_DIRS} -type f -exec chown nobody:nogroup {} +
 fi
 
 # run cron in the foreground as a child and wait on it, the same shape as the

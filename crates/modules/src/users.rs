@@ -21,6 +21,7 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::base;
+use crate::os::{self, Family};
 use raudit_core::check::{self, State};
 
 const PASSWD_PATH: &str = "/etc/passwd";
@@ -196,6 +197,32 @@ fn parse_shadow(content: String) -> ShadowConfig {
             }
         })
         .collect()
+}
+
+/// Expected group owner of the shadow files (`/etc/shadow`, `/etc/gshadow` and
+/// their `-` backups) for the distribution family.
+///
+/// Debian: `shadow` group (lets `unix_chkpwd`, `chage`, ... read them), others:
+/// `root`. Requires `os::init_os_release`.
+pub fn shadow_files_gid() -> u32 {
+    match os::family() {
+        Family::Debian => raudit_core::utils::gid_from_name("shadow").unwrap_or(42),
+        Family::Rhel | Family::Other => 0,
+    }
+}
+
+/// Expected mode of the shadow files (`/etc/shadow`, `/etc/gshadow` and their
+/// `-` backups) for the distribution family, meant to be matched "or stricter".
+///
+/// Debian: `0640` (readable by the `shadow` group), RHEL: `0000` (shipped by
+/// shadow-utils, root reads them through `CAP_DAC_OVERRIDE`, CIS RHEL value),
+/// others: `0600`. Requires `os::init_os_release`.
+pub fn shadow_files_mode() -> u32 {
+    match os::family() {
+        Family::Debian => 0o640,
+        Family::Rhel => 0o000,
+        Family::Other => 0o600,
+    }
 }
 
 /// Get the system's users from `/etc/shadow`.

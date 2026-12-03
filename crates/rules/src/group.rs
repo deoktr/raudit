@@ -1,7 +1,6 @@
 use raudit_core::check;
 use raudit_core::check::Severity;
-use raudit_core::utils;
-use raudit_modules::{base, group, os};
+use raudit_modules::{base, group, os, users};
 
 pub fn add_checks() {
     check::Check::new(
@@ -74,7 +73,6 @@ pub fn add_checks() {
         || group::no_members("shadow"),
         vec![group::init_group],
     )
-    .skip_when(os::skip_not_debian)
     .with_description("Members of the `shadow` group can read `/etc/shadow` and crack account's password hash. Membership should be empty so no non-root account holds that capability.")
     .with_fix("Remove all members from the `shadow` group via `gpasswd -d <user> shadow`.")
     .register();
@@ -105,89 +103,71 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_102",
-        "Ensure `/etc/gshadow` file owner is `root:root` or file is missing",
+        "Ensure `/etc/gshadow` file owner is correct or file is missing",
         Severity::Medium,
         vec!["group", "CIS", "server", "workstation"],
         || {
             base::check_file_owner_id_ignore_missing(
                 "/etc/gshadow",
                 0,
-                if os::is_debian() {
-                    utils::gid_from_name("shadow").unwrap_or(42)
-                } else {
-                    0
-                },
+                users::shadow_files_gid(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("Wrong ownershoip of `/etc/gshadow` leaks group password hashes (when present) for offline cracking and exposes sensitive group elevation policy.")
-    .with_fix("On Debian: `chown root:shadow /etc/gshadow`\nOn other distros: `chown root:root /etc/gshadow`.")
+    .with_fix("On Debian: `chown root:shadow /etc/gshadow`\nOn RHEL and other distros: `chown root:root /etc/gshadow`")
     .register();
 
     check::Check::new(
         "GRP_103",
-        "Ensure `/etc/gshadow` file permissions are set or file is missing",
+        "Ensure `/etc/gshadow` file permissions are correct or file is missing",
         Severity::High,
         vec!["group", "CIS", "server", "workstation"],
         || {
-            base::check_file_permission_ignore_missing(
+            base::check_file_permission_or_stricter_ignore_missing(
                 "/etc/gshadow",
-                if os::is_debian() {
-                    // on Debian there is the shadow group owner of the file
-                    0o640
-                } else {
-                    0o600
-                },
+                users::shadow_files_mode(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("World- or group-readable `/etc/gshadow` leaks group password hashes (when present) for offline cracking and exposes sensitive group elevation policy.")
-    .with_fix("On Debian: `chmod 640 /etc/gshadow`\nOn other distros: `chmod 600 /etc/gshadow`.")
+    .with_fix("On Debian: `chmod 640 /etc/gshadow`\nOn RHEL: `chmod 000 /etc/gshadow`\nOn other distros: `chmod 600 /etc/gshadow`")
     .register();
 
     check::Check::new(
         "GRP_104",
-        "Ensure `/etc/gshadow-` file owner is `root:root` or file is missing",
+        "Ensure `/etc/gshadow-` file owner is correct or file is missing",
         Severity::Medium,
         vec!["group", "CIS", "server", "workstation"],
         || {
             base::check_file_owner_id_ignore_missing(
                 "/etc/gshadow-",
                 0,
-                if os::is_debian() {
-                    utils::gid_from_name("shadow").unwrap_or(42)
-                } else {
-                    0
-                },
+                users::shadow_files_gid(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("`/etc/gshadow-` is the previous-generation backup of gshadow, if its ownership is wrong, an attacker can recover group hashes and policy from the backup that the live file no longer reveals.")
-    .with_fix("On Debian: `chown root:shadow /etc/gshadow-`. Elsewhere: `chown root:root /etc/gshadow-`.")
+    .with_fix("On Debian: `chown root:shadow /etc/gshadow-`\nOn RHEL and other distros: `chown root:root /etc/gshadow-`")
     .register();
 
     check::Check::new(
         "GRP_105",
-        "Ensure `/etc/gshadow-` file permissions are set or file is missing",
+        "Ensure `/etc/gshadow-` file permissions are correct or file is missing",
         Severity::High,
         vec!["group", "CIS", "server", "workstation"],
         || {
-            base::check_file_permission_ignore_missing(
+            base::check_file_permission_or_stricter_ignore_missing(
                 "/etc/gshadow-",
-                if os::is_debian() {
-                    // on Debian there is the shadow group owner of the file
-                    0o640
-                } else {
-                    0o600
-                },
+                users::shadow_files_mode(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("`/etc/gshadow-` is the previous-generation backup of gshadow, if its permissions are wrong, an attacker can recover group hashes and policy from the backup that the live file no longer reveals.")
-    .with_fix("On Debian: `chmod 640 /etc/gshadow-`. Elsewhere: `chmod 600 /etc/gshadow-`.")
+    .with_fix("On Debian: `chmod 640 /etc/gshadow-`\nOn RHEL: `chmod 000 /etc/gshadow-`\nOn other distros: `chmod 600 /etc/gshadow-`")
     .register();
 }

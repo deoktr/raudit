@@ -1,0 +1,19 @@
+# Alpine image with a login.defs for one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` or `weak`.
+#
+# LDF_001..LDF_013 read /etc/login.defs, there is no daemon, the entrypoint
+# installs the profile file and keeps the container alive.
+#
+# Alpine ships no /etc/login.defs (shadow is not in the base image): the
+# hardened profile adds a minimal one with every LDF_* key set, the weak
+# profile is the stock image, so every check takes the missing-file branch
+# and warns. The ubuntu context covers the Fail branches on a real (stock
+# derived) file. LDF_002 is also tagged `pam` and runs in the pam container.
+FROM docker.io/alpine:3.22
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

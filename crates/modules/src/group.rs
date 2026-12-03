@@ -208,31 +208,45 @@ pub fn no_dup_name() -> check::CheckReturn {
     })
 }
 
-/// Ensure group is empty.
-pub fn no_members(group_name: &str) -> check::CheckReturn {
-    GROUPS.with(|groups| {
-        for group in groups {
-            if group.name != group_name {
-                continue;
-            }
-
-            if !group.user_list.is_empty() {
-                return (check::CheckState::Fail, Some(group.user_list.join(", ")));
-            } else {
-                return (check::CheckState::Pass, None);
-            }
+/// Check that the group `group_name` has no members.
+///
+/// A missing group has no members and passes.
+fn group_no_members(groups: &Groups, group_name: &str) -> check::CheckReturn {
+    match groups.iter().find(|group| group.name == group_name) {
+        Some(group) if !group.user_list.is_empty() => {
+            (check::CheckState::Fail, Some(group.user_list.join(", ")))
         }
+        Some(_) => (check::CheckState::Pass, None),
+        None => (
+            check::CheckState::Pass,
+            Some(format!("no `{}` group", group_name)),
+        ),
+    }
+}
 
-        (
-            check::CheckState::Warning,
-            Some(format!("no `{}` group found", group_name)),
-        )
-    })
+/// Ensure group is empty, or missing.
+pub fn no_members(group_name: &str) -> check::CheckReturn {
+    GROUPS.with(|groups| group_no_members(groups, group_name))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_group_no_members() {
+        let groups = parse_group("shadow:x:42:\ndocker:x:999:alice,bob\n".to_string());
+
+        assert_eq!(group_no_members(&groups, "shadow").0, check::CheckState::Pass);
+        assert_eq!(
+            group_no_members(&groups, "docker"),
+            (check::CheckState::Fail, Some("alice, bob".to_string()))
+        );
+        assert_eq!(
+            group_no_members(&groups, "ssh_keys"),
+            (check::CheckState::Pass, Some("no `ssh_keys` group".to_string()))
+        );
+    }
 
     #[test]
     fn test_parse_group() {

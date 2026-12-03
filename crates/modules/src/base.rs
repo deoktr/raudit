@@ -345,7 +345,6 @@ pub fn check_file_permission_ignore_missing(path: &str, perms: u32) -> check::Ch
 /// ignore error if file is missing.
 ///
 /// Permissions should be defined like: 0o644.
-#[allow(dead_code)]
 pub fn check_file_permission_or_stricter_ignore_missing(
     path: &str,
     perms: u32,

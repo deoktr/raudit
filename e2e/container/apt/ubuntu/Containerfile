@@ -1,0 +1,27 @@
+# Ubuntu image with an apt configuration for one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# APT_001..APT_011 read `apt-config dump`, APT_100..APT_106 audit the modes
+# and owners of /etc/apt/{sources.list,sources.list.d,apt.conf,apt.conf.d}.
+# There is no daemon, the entrypoint installs the profile and keeps the
+# container alive.
+#
+#   - hardened: every APT_* key set, split between an apt.conf.d drop-in and
+#     /etc/apt/apt.conf, booleans written as `true`/`false`, `1`, `yes` and
+#     `off` (regression guard: apt accepts every spelling), every file
+#     root:root 0644
+#   - weak: insecure values (one written `on`), two keys left unset (missing-key branch), and an
+#     apt.conf overriding a secure drop-in value (apt reads the main file
+#     last, raudit must report the effective value); the sources lists and
+#     the configuration are owned by nobody and group/world writable
+#
+# The Ubuntu release is pinned to the LTS the QEMU e2e VMs run (noble), so
+# baselines stay stable.
+FROM docker.io/ubuntu:24.04
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

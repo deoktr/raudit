@@ -18,9 +18,12 @@
 
 use std::fs;
 use std::path::Path;
+use std::process::{self, Stdio};
 
 use raudit_core::check::{self, State};
 use raudit_core::{log_debug, log_error, log_trace};
+
+use crate::utils;
 
 const CMDLINE_PATH: &str = "/proc/cmdline";
 const OSRELEASE_PATH: &str = "/proc/sys/kernel/osrelease";
@@ -221,18 +224,65 @@ pub fn skip_kernel_since(version: (u32, u32, u32)) -> bool {
     skip_on_kernel_version(|running| running >= version)
 }
 
-/// Check if system needs a reboot.
-pub fn check_reboot_required() -> check::CheckReturn {
-    // TODO: on RHEL use `needs-restarting -r` command, status 0 no reboot
-    // required, 1 if it is
-    if !(Path::new("/var/run/reboot-required.pkgs").exists()
-        || Path::new("/var/run/reboot-required").exists()
-        || Path::new("/var/run/needs_restarting").exists())
-    {
-        (check::CheckState::Pass, None)
-    } else {
-        (check::CheckState::Fail, None)
+/// Interpret the result of `needs-restarting -r`: exit status 0 when no reboot
+/// is required, 1 when one is. Any other result (ex: `dnf` without the
+/// needs-restarting plugin, also status 1) is a warning.
+fn parse_needs_restarting(code: Option<i32>, stdout: &str, stderr: &str) -> check::CheckReturn {
+    let reboot_line = stdout.lines().find(|line| line.contains("Reboot is required"));
+    match (code, reboot_line) {
+        (Some(0), _) => (check::CheckState::Pass, None),
+        (Some(1), Some(line)) => (check::CheckState::Fail, Some(line.trim().to_string())),
+        _ => {
+            let stderr = stderr.trim();
+            let detail = if stderr.is_empty() { stdout.trim() } else { stderr };
+            (
+                check::CheckState::Warning,
+                Some(format!("`needs-restarting -r` failed: {}", detail)),
+            )
+        }
     }
+}
+
+/// Ask dnf/yum whether a reboot is required with `needs-restarting -r` (RHEL,
+/// Fedora, ...), `None` when the tool is not installed.
+fn needs_restarting() -> Option<check::CheckReturn> {
+    let mut cmd = if utils::which("needs-restarting").is_some() {
+        process::Command::new("needs-restarting")
+    } else if utils::which("dnf").is_some() {
+        let mut cmd = process::Command::new("dnf");
+        cmd.arg("needs-restarting");
+        cmd
+    } else {
+        return None;
+    };
+    cmd.arg("-r").stdin(Stdio::null());
+
+    Some(match cmd.output() {
+        Ok(output) => parse_needs_restarting(
+            output.status.code(),
+            &String::from_utf8_lossy(&output.stdout),
+            &String::from_utf8_lossy(&output.stderr),
+        ),
+        Err(err) => (
+            check::CheckState::Warning,
+            Some(format!("failed to run `needs-restarting -r`: {}", err)),
+        ),
+    })
+}
+
+/// Check if system needs a reboot.
+///
+/// Debian and Ubuntu write `/var/run/reboot-required`, RHEL and Fedora are
+/// asked with `needs-restarting -r`.
+pub fn check_reboot_required() -> check::CheckReturn {
+    if Path::new("/var/run/reboot-required.pkgs").exists()
+        || Path::new("/var/run/reboot-required").exists()
+        || Path::new("/var/run/needs_restarting").exists()
+    {
+        return (check::CheckState::Fail, None);
+    }
+
+    needs_restarting().unwrap_or((check::CheckState::Pass, None))
 }
 
 /// Skip check when the running kernel is not in the vulnerable range for
@@ -250,6 +300,33 @@ pub fn skip_not_vulnerable_copyfail() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_parse_needs_restarting() {
+        let no_reboot = "No core libraries or services have been updated since boot-up.\nReboot should not be necessary.\n";
+        assert_eq!(
+            parse_needs_restarting(Some(0), no_reboot, ""),
+            (check::CheckState::Pass, None)
+        );
+
+        let reboot = "Core libraries or services have been updated since boot-up:\n  * kernel\n\nReboot is required to fully utilize these updates.\nMore information: https://access.redhat.com/solutions/27943\n";
+        assert_eq!(
+            parse_needs_restarting(Some(1), reboot, ""),
+            (
+                check::CheckState::Fail,
+                Some("Reboot is required to fully utilize these updates.".to_string())
+            )
+        );
+
+        // dnf without the needs-restarting plugin
+        let (state, message) =
+            parse_needs_restarting(Some(1), "", "No such command: needs-restarting.\n");
+        assert_eq!(state, check::CheckState::Warning);
+        assert_eq!(
+            message.unwrap(),
+            "`needs-restarting -r` failed: No such command: needs-restarting."
+        );
+    }
 
     #[test]
     fn test_parse_kernel_version() {

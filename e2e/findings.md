@@ -19,7 +19,7 @@ The containers are built on two distros (Alpine and Ubuntu, see
 depend on a package build or version are marked with the distro that shows
 them. What the Ubuntu images surfaced on top of this list — the Debian-only
 checks, and the version gaps of noble's packages — is collected in
-[findings_ubuntu.md](findings_ubuntu.md), numbered `U1`..`U7`; those are still
+[findings_ubuntu.md](findings_ubuntu.md), numbered `U<n>`; those are still
 open.
 
 In the JSON baselines, `Pass` is recorded as status `Resolved`, `Fail` as
@@ -524,14 +524,6 @@ hardened as the platform allows, yet the check can never reach `Pass`.
   duplicated verbatim instead of shared, so a distro can always diverge where
   its conventions differ. *Handled by documenting; keep the copies in sync when
   a shared profile changes.*
-- **`--tags cron` selects two apt checks on the Debian family.** `APT_103` and
-  `APT_107` (ownership of `/etc/apt/sources.list.d/` and `/etc/apt/apt.conf.d/`)
-  carry the `cron` tag and `.skip_when(os::skip_not_debian)`, so the Ubuntu cron
-  container audits 28 findings where the Alpine one audits 26, and its
-  entrypoint fixes (hardened) or sabotages (weak) the ownership of those two
-  directories as well. *Handled: both are covered by the Ubuntu cron baselines;
-  the tag itself is a bug, see
-  [findings_ubuntu.md](findings_ubuntu.md#u1-apt_103-and-apt_107-are-tagged-cron).*
 - **The Ubuntu weak clamav profile purges at runtime.** The profiles are
   selected by the entrypoint argument in one image, so "ClamAV not installed"
   is produced with `apt-get -y purge clamav clamav-daemon clamav-base` (dpkg

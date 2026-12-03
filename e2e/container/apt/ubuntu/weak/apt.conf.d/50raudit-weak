@@ -1,0 +1,12 @@
+// weak profile of the raudit apt e2e container
+// APT::Periodic::AutocleanInterval and
+// Unattended-Upgrade::Remove-Unused-Kernel-Packages are left unset
+Acquire::http::AllowRedirect "on";
+APT::Get::AllowUnauthenticated "true";
+APT::Get::AutomaticRemove "false";
+APT::Install-Recommends "true";
+APT::Install-Suggests "true";
+Acquire::AllowInsecureRepositories "true";
+Acquire::AllowDowngradeToInsecureRepositories "true";
+APT::Sandbox::Seccomp "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "false";

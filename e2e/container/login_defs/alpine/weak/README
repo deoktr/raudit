@@ -1,0 +1,2 @@
+The Alpine weak profile is the stock image: there is no /etc/login.defs, so
+every LDF_* check takes its read-error branch (warning).

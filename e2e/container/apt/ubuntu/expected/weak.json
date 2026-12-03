@@ -1,0 +1,726 @@
+{
+  "findings": [
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_001",
+        "title": "Ensure apt is configured with `Acquire::http::AllowRedirect` = `false`",
+        "desc": "Disabling HTTP redirects prevents man-in-the-middle attacks that could redirect package downloads to malicious servers."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: on",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `Acquire::http::AllowRedirect \"false\";`"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_002",
+        "title": "Ensure apt is configured with `APT::Get::AllowUnauthenticated` = `false`",
+        "desc": "Blocks installation of packages without proper authentication."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: true",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `APT::Get::AllowUnauthenticated \"false\";`"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_003",
+        "title": "Ensure apt is configured with `APT::Periodic::AutocleanInterval` = `7`",
+        "desc": "Automatically cleans package cache every 7 days, reducing disk space usage and potential stale package vulnerabilities."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "key `APT::Periodic::AutocleanInterval` not present",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `APT::Periodic::AutocleanInterval \"7\";`"
+      },
+      "severity_id": 2,
+      "severity": "Low",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_004",
+        "title": "Ensure apt is configured with `APT::Get::AutomaticRemove` = `true`",
+        "desc": "Automatically removes orphaned packages that are no longer needed, reducing the number of installed packages and the attack surface."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: false",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `APT::Get::AutomaticRemove \"true\";`"
+      },
+      "severity_id": 2,
+      "severity": "Low",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_005",
+        "title": "Ensure apt is configured with `APT::Install-Recommends` = `false`",
+        "desc": "Prevents automatic installation of recommended packages, minimizing attack surface."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: true",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `APT::Install-Recommends \"false\";`"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_006",
+        "title": "Ensure apt is configured with `APT::Install-Suggests` = `false`",
+        "desc": "Prevents automatic installation of suggested packages, minimizing attack surface."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: true",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `APT::Install-Suggests \"false\";`"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_007",
+        "title": "Ensure apt is configured with `Acquire::AllowInsecureRepositories` = `false`",
+        "desc": "Blocks use of repositories without valid cryptographic signatures, preventing installation of tampered packages."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: true",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `Acquire::AllowInsecureRepositories \"false\";`"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_008",
+        "title": "Ensure apt is configured with `Acquire::AllowDowngradeToInsecureRepositories` = `false`",
+        "desc": "Prevents downgrading a previously authenticated repository to an insecure one, blocking a potential supply chain attack vector."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: true",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `Acquire::AllowDowngradeToInsecureRepositories \"false\";`"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_009",
+        "title": "Ensure apt is configured with `APT::Sandbox::Seccomp` = `true`",
+        "desc": "Enables Seccomp sandboxing for package management, providing additional process isolation."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: false",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "In `/etc/apt/apt.conf` add: `APT::Sandbox::Seccomp \"true\";`"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_010",
+        "title": "Ensure apt is configured with `Unattended-Upgrade::Remove-Unused-Dependencies` = `true`",
+        "desc": "Automatically removes unused dependencies, minimizing attack surface."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "found: false",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Install apt unattended-upgrade. In `/etc/apt/apt.conf` add: `Unattended-Upgrade::Remove-Unused-Dependencies \"true\";`"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_011",
+        "title": "Ensure apt is configured with `Unattended-Upgrade::Remove-Unused-Kernel-Packages` = `true`",
+        "desc": "Automatically removes unused kernel packages, minimizing attack surface."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "key `Unattended-Upgrade::Remove-Unused-Kernel-Packages` not present",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Install apt unattended-upgrade. In `/etc/apt/apt.conf` add: `Unattended-Upgrade::Remove-Unused-Kernel-Packages \"true\";`"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_100",
+        "title": "Ensure /etc/apt/sources.list file have 644 permission",
+        "desc": "Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "wanted `644` got `666`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chmod 644 /etc/apt/sources.list"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_101",
+        "title": "Ensure /etc/apt/sources.list is owned by root",
+        "desc": "Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "wanted `0:0` got `65534:65534`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chown root:root /etc/apt/sources.list"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_102",
+        "title": "Ensure all /etc/apt/sources.list.d/ files have 644 permissions",
+        "desc": "Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "file `/etc/apt/sources.list.d/ubuntu.sources` permission: wanted `644` got `664`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chmod -R 644 /etc/apt/sources.list.d/*"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_103",
+        "title": "Ensure all /etc/apt/sources.list.d/ files are owned by root",
+        "desc": "Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "file: `/etc/apt/sources.list.d/ubuntu.sources`: wanted `0:0` got `65534:65534`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chown -R root:root /etc/apt/sources.list.d/*"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_104",
+        "title": "Ensure /etc/apt/apt.conf file have 644 permission",
+        "desc": "Could be exploited to modify package installation behavior, and could lead to a wide range of impacts."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "wanted `644` got `666`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chmod 644 /etc/apt/apt.conf"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_105",
+        "title": "Ensure /etc/apt/apt.conf is owned by root",
+        "desc": "Could be exploited to modify package installation behavior, and could lead to a wide range of impacts."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "wanted `0:0` got `65534:65534`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chown root:root /etc/apt/apt.conf"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_106",
+        "title": "Ensure all /etc/apt/apt.conf.d/ files have 644 permissions",
+        "desc": "Could be exploited to modify package installation behavior, and could lead to a wide range of impacts."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "file `/etc/apt/apt.conf.d/50raudit-weak` permission: wanted `644` got `666`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chmod -R 644 /etc/apt/apt.conf.d/*"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
+        "uid": "APT_107",
+        "title": "Ensure all /etc/apt/apt.conf.d/ files are owned by root",
+        "desc": "Could be exploited to modify package installation behavior, and could lead to a wide range of impacts."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 3,
+        "status": "Fail"
+      },
+      "message": "file: `/etc/apt/apt.conf.d/50raudit-weak`: wanted `0:0` got `65534:65534`",
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "chown -R root:root /etc/apt/apt.conf.d/*"
+      },
+      "severity_id": 4,
+      "severity": "High",
+      "status_id": 1,
+      "status": "New"
+    }
+  ],
+  "stats": {
+    "total": 19,
+    "pass": 0,
+    "fail": 19,
+    "warning": 0,
+    "unknown": 0,
+    "fail_critical": 0,
+    "fail_high": 11,
+    "fail_medium": 6,
+    "fail_low": 2,
+    "fail_informational": 0
+  },
+  "metadata": {
+    "version": "1.9.0",
+    "product": {
+      "name": "raudit",
+      "version": ""
+    }
+  }
+}

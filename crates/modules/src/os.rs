@@ -83,24 +83,75 @@ pub fn init_os_release() {
     OS_RELEASE.init(get_os_release);
 }
 
-/// Helper to check if current distro is Debian.
-pub fn is_debian() -> bool {
-    let os_release = match OS_RELEASE.try_get() {
-        Ok(c) => c,
-        Err(err) => {
-            log_error!("{}", err);
-            return false;
-        }
-    };
-
-    os_release.get("ID").is_some_and(|v| v == "debian")
-        || os_release
-            .get("ID_LIKE")
-            .is_some_and(|v| v.split_whitespace().any(|w| w == "debian"))
+/// Linux distribution family, from the `ID` and `ID_LIKE` of `/etc/os-release`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    /// Debian and derivatives (Ubuntu, Mint, ...).
+    Debian,
+    /// Red Hat and derivatives (RHEL, Fedora, CentOS, AlmaLinux, Rocky, ...).
+    Rhel,
+    /// Any other distribution, or `/etc/os-release` could not be read.
+    Other,
 }
 
-/// Skip when the host is not part of the Debian family.
-pub fn skip_not_debian() -> bool {
-    init_os_release();
-    !is_debian()
+/// Find the distribution family from parsed `/etc/os-release`.
+fn family_from_os_release(os_release: &OSRelease) -> Family {
+    let ids: Vec<&str> = os_release
+        .get("ID")
+        .into_iter()
+        .chain(os_release.get("ID_LIKE"))
+        .flat_map(|v| v.split_whitespace())
+        .collect();
+
+    if ids.contains(&"debian") {
+        Family::Debian
+    } else if ids
+        .iter()
+        .any(|id| matches!(*id, "rhel" | "fedora" | "centos"))
+    {
+        Family::Rhel
+    } else {
+        Family::Other
+    }
+}
+
+/// Get the current distribution family.
+///
+/// Requires `init_os_release`.
+pub fn family() -> Family {
+    match OS_RELEASE.try_get() {
+        Ok(os_release) => family_from_os_release(os_release),
+        Err(err) => {
+            log_error!("{}", err);
+            Family::Other
+        }
+    }
+}
+
+/// Helper to check if current distro is Debian.
+pub fn is_debian() -> bool {
+    family() == Family::Debian
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn family_of(content: &str) -> Family {
+        family_from_os_release(&parse_os_release(content.to_string()))
+    }
+
+    #[test]
+    fn test_family() {
+        assert_eq!(family_of("ID=debian\n"), Family::Debian);
+        assert_eq!(family_of("ID=ubuntu\nID_LIKE=debian\n"), Family::Debian);
+        assert_eq!(family_of("ID=fedora\n"), Family::Rhel);
+        assert_eq!(
+            family_of("ID=\"almalinux\"\nID_LIKE=\"rhel centos fedora\"\n"),
+            Family::Rhel
+        );
+        assert_eq!(family_of("ID=\"rhel\"\nID_LIKE=\"fedora\"\n"), Family::Rhel);
+        assert_eq!(family_of("ID=alpine\n"), Family::Other);
+        assert_eq!(family_of(""), Family::Other);
+    }
 }

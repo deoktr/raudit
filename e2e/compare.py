@@ -7,7 +7,7 @@ import sys
 
 logger = logging.getLogger(__name__)
 
-SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001"]
+SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001", "SYT_010"]
 
 VOLATILE_KEYS = [
     "time",

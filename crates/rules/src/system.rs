@@ -1,7 +1,7 @@
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_core::utils;
-use raudit_modules::{base, kernel};
+use raudit_modules::{base, kernel, ntp};
 
 pub fn add_checks() {
     check::Check::new(
@@ -125,5 +125,17 @@ pub fn add_checks() {
     )
     .with_description("The resolv.conf file should have restrictive permissions to prevent unauthorized modification of DNS configuration.")
     .with_fix("chmod 644 /etc/resolv.conf")
+    .register();
+
+    check::Check::new(
+        "SYT_010",
+        "Ensure system clock is synchronized with NTP",
+        Severity::Medium,
+        vec!["system", "ntp", "server", "workstation"],
+        ntp::check_clock_synchronized,
+        vec![ntp::init_clock_sync],
+    )
+    .with_description("An accurate clock is required to correlate logs across hosts, validate TLS certificates and their expiration, and for time-based authentication such as Kerberos or TOTP. The kernel only reports the clock as synchronized while an NTP client (chrony, ntpd, systemd-timesyncd...) actively disciplines it, so this detects a missing, stopped or unreachable client, whatever its configuration.")
+    .with_fix("Install and enable an NTP client, for example: systemctl enable --now systemd-timesyncd (or chrony), then verify with: timedatectl show -p NTPSynchronized")
     .register();
 }

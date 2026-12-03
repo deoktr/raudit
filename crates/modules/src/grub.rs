@@ -17,43 +17,133 @@
  */
 
 use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 
 use raudit_core::check::{self, State};
 
-const GRUB_CFG_PATH: &str = "/boot/grub/grub.cfg";
+/// GRUB directories, `/boot/grub` (Debian, ...) then `/boot/grub2` (RHEL,
+/// SUSE, ...).
+const GRUB_DIRS: [&str; 2] = ["/boot/grub", "/boot/grub2"];
 
 static GRUB_CFG: State<GrubCfg> = State::new("grub config");
 
-/// Raw grub config from `/boot/grub/grub.cfg`.
-type GrubCfg = String;
+/// Raw grub config.
+struct GrubCfg {
+    /// Content of `grub.cfg`.
+    cfg: String,
+    /// Content of `user.cfg` next to `grub.cfg`, where `grub2-setpassword`
+    /// writes the password hash on RHEL, if any.
+    user_cfg: Option<String>,
+}
 
 /// Skip if grub is not the bootloader.
 pub fn skip_no_grub() -> bool {
-    !Path::new("/boot/grub").is_dir() && !Path::new("/boot/grub2").is_dir()
+    !GRUB_DIRS.iter().any(|dir| Path::new(dir).is_dir())
 }
 
-/// Get the system's grub config from `/boot/grub/grub.cfg`.
-fn get_grub_cfg() -> Result<String, String> {
-    fs::read_to_string(GRUB_CFG_PATH)
-        .map_err(|err| format!("failed to read `{}`: {}", GRUB_CFG_PATH, err))
+/// Get the system's grub config from the first `grub.cfg` found in
+/// `GRUB_DIRS`, with its `user.cfg`.
+fn get_grub_cfg() -> Result<GrubCfg, String> {
+    for dir in GRUB_DIRS {
+        let path = Path::new(dir).join("grub.cfg");
+        match fs::read_to_string(&path) {
+            Ok(cfg) => {
+                let user_cfg = fs::read_to_string(Path::new(dir).join("user.cfg")).ok();
+                return Ok(GrubCfg { cfg, user_cfg });
+            }
+            Err(err) if err.kind() == ErrorKind::NotFound => continue,
+            Err(err) => return Err(format!("failed to read `{}`: {}", path.display(), err)),
+        }
+    }
+
+    Err(format!(
+        "no grub config found in {}",
+        GRUB_DIRS
+            .iter()
+            .map(|dir| format!("`{}/grub.cfg`", dir))
+            .collect::<Vec<_>>()
+            .join(", ")
+    ))
 }
 
-/// Init the system's grub config from `/boot/grub/grub.cfg`.
+/// Init the system's grub config.
 pub fn init_grub_cfg() {
     GRUB_CFG.init(get_grub_cfg);
+}
+
+/// Whether the grub config sets a password.
+///
+/// Either `grub.cfg` sets `superusers` and a password itself (ex: from
+/// `/etc/grub.d/40_custom`), or it sources `user.cfg` and `user.cfg` has a
+/// `GRUB2_PASSWORD` (RHEL `grub2-setpassword` and `/etc/grub.d/01_users`).
+fn has_password(grub_cfg: &GrubCfg) -> bool {
+    // NOTE: "\n" is to ensure they are not commented out, nor inside the
+    // conditional block of 01_users (indented)
+    let in_grub_cfg =
+        grub_cfg.cfg.contains("\nset superusers") && grub_cfg.cfg.contains("\npassword");
+
+    let in_user_cfg = grub_cfg.cfg.contains("user.cfg")
+        && grub_cfg.user_cfg.as_ref().is_some_and(|user_cfg| {
+            user_cfg.lines().any(|line| {
+                line.trim()
+                    .strip_prefix("GRUB2_PASSWORD=")
+                    .is_some_and(|value| !value.trim().is_empty())
+            })
+        });
+
+    in_grub_cfg || in_user_cfg
 }
 
 /// Verify that grub is configured with a password.
 pub fn password_is_set() -> check::CheckReturn {
     GRUB_CFG.with(|grub_cfg| {
-        // NOTE: "\n" is to ensure they are not commented out
-        if grub_cfg.contains(&"\nset superusers".to_string())
-            && grub_cfg.contains(&"\npassword".to_string())
-        {
+        if has_password(grub_cfg) {
             (check::CheckState::Pass, None)
         } else {
             (check::CheckState::Fail, None)
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const USERS_BLOCK: &str = "### BEGIN /etc/grub.d/01_users ###
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n \"${GRUB2_PASSWORD}\" ]; then
+    set superusers=\"root\"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+### END /etc/grub.d/01_users ###
+";
+
+    fn cfg(cfg: &str, user_cfg: Option<&str>) -> GrubCfg {
+        GrubCfg {
+            cfg: cfg.to_string(),
+            user_cfg: user_cfg.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn test_has_password_grub_cfg() {
+        let custom = "set default=0\nset superusers=\"root\"\npassword_pbkdf2 root grub.pbkdf2.sha512.10000.AB\n";
+        assert!(has_password(&cfg(custom, None)));
+        assert!(!has_password(&cfg("set default=0\n#set superusers=\"root\"\n", None)));
+    }
+
+    #[test]
+    fn test_has_password_user_cfg() {
+        let hash = Some("GRUB2_PASSWORD=grub.pbkdf2.sha512.10000.AB\n");
+        assert!(has_password(&cfg(USERS_BLOCK, hash)));
+        // the 01_users block alone, without user.cfg or with an empty password
+        assert!(!has_password(&cfg(USERS_BLOCK, None)));
+        assert!(!has_password(&cfg(USERS_BLOCK, Some("GRUB2_PASSWORD=\n"))));
+        // user.cfg not sourced by grub.cfg
+        assert!(!has_password(&cfg("set default=0\n", hash)));
+    }
 }

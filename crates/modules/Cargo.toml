@@ -11,6 +11,7 @@ repository.workspace = true
 raudit-core.workspace = true
 
 flate2.workspace = true
+libc.workspace = true
 regex.workspace = true
 serde_json.workspace = true
 

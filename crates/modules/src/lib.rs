@@ -38,6 +38,7 @@ pub mod malloc;
 pub mod modprobe;
 pub mod mount;
 pub mod nginx;
+pub mod ntp;
 pub mod os;
 pub mod pam;
 pub mod podman;

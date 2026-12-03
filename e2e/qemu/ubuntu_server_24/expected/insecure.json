@@ -74925,6 +74925,42 @@
       "type_uid": 200301,
       "type_name": "Compliance Finding: Create",
       "finding_info": {
+        "uid": "SYT_010",
+        "title": "Ensure system clock is synchronized with NTP",
+        "desc": "An accurate clock is required to correlate logs across hosts, validate TLS certificates and their expiration, and for time-based authentication such as Kerberos or TOTP. The kernel only reports the clock as synchronized while an NTP client (chrony, ntpd, systemd-timesyncd...) actively disciplines it, so this detects a missing, stopped or unreachable client, whatever its configuration."
+      },
+      "compliance": {
+        "standards": [
+          "raudit"
+        ],
+        "status_id": 1,
+        "status": "Pass"
+      },
+      "metadata": {
+        "version": "1.9.0",
+        "product": {
+          "name": "raudit",
+          "version": ""
+        }
+      },
+      "remediation": {
+        "desc": "Install and enable an NTP client, for example: systemctl enable --now systemd-timesyncd (or chrony), then verify with: timedatectl show -p NTPSynchronized"
+      },
+      "severity_id": 3,
+      "severity": "Medium",
+      "status_id": 4,
+      "status": "Resolved"
+    },
+    {
+      "activity_id": 1,
+      "activity_name": "Create",
+      "category_uid": 2,
+      "category_name": "Findings",
+      "class_uid": 2003,
+      "class_name": "Compliance Finding",
+      "type_uid": 200301,
+      "type_name": "Compliance Finding: Create",
+      "finding_info": {
         "uid": "SYD_001",
         "title": "Ensure that systemd config `CtrlAltDelBurstAction=none`",
         "desc": "Disables the ability to rapidly trigger system reboots, protecting against accidental or malicious reboot attempts."
@@ -75989,8 +76025,8 @@
     }
   ],
   "stats": {
-    "total": 2066,
-    "pass": 1136,
+    "total": 2067,
+    "pass": 1137,
     "fail": 776,
     "warning": 154,
     "unknown": 0,

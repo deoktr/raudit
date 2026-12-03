@@ -1,6 +1,5 @@
 use raudit_core::check;
 use raudit_core::check::Severity;
-use raudit_core::utils;
 use raudit_modules::{base, os, users};
 
 // TODO: to be consistent with login_defs rules, check 'last_change', 'max_age',
@@ -172,17 +171,13 @@ pub fn add_checks() {
             base::check_file_owner_id(
                 "/etc/shadow",
                 0,
-                if os::is_debian() {
-                    utils::gid_from_name("shadow").unwrap_or(42)
-                } else {
-                    0
-                },
+                users::shadow_files_gid(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("Wrong ownership on `/etc/shadow` lets a non-root principal read every account's password hash for offline cracking, or rewrite hashes to take over arbitrary accounts.")
-    .with_fix("On Debian: `chown root:shadow /etc/shadow`\nOn other distros: `chown root:root /etc/shadow`")
+    .with_fix("On Debian: `chown root:shadow /etc/shadow`\nOn RHEL and other distros: `chown root:root /etc/shadow`")
     .register();
 
     check::Check::new(
@@ -190,11 +185,11 @@ pub fn add_checks() {
         "Ensure `/etc/shadow` file permissions are correct",
         Severity::High,
         vec!["user", "CIS", "server", "workstation"],
-        || base::check_file_permission("/etc/shadow", if os::is_debian() { 0o640 } else { 0o600 }),
+        || base::check_file_permission_or_stricter("/etc/shadow", users::shadow_files_mode()),
         vec![os::init_os_release],
     )
     .with_description("Loose permissions on `/etc/shadow` expose every account's password hash to non-root users, who can then crack them.")
-    .with_fix("On Debian: `chmod 640 /etc/shadow`\nOn other distros: `chmod 600 /etc/shadow`")
+    .with_fix("On Debian: `chmod 640 /etc/shadow`\nOn RHEL: `chmod 000 /etc/shadow`\nOn other distros: `chmod 600 /etc/shadow`")
     .register();
 
     check::Check::new(
@@ -206,17 +201,13 @@ pub fn add_checks() {
             base::check_file_owner_id_ignore_missing(
                 "/etc/shadow-",
                 0,
-                if os::is_debian() {
-                    utils::gid_from_name("shadow").unwrap_or(42)
-                } else {
-                    0
-                },
+                users::shadow_files_gid(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("`/etc/shadow-` is the previous-generation backup of shadow, if its ownership is wrong, an attacker can recover password hashes from the backup that the live file's tighter ownership would have blocked.")
-    .with_fix("On Debian: `chown root:shadow /etc/shadow-`\nOn other distros: `chown root:root /etc/shadow-`")
+    .with_fix("On Debian: `chown root:shadow /etc/shadow-`\nOn RHEL and other distros: `chown root:root /etc/shadow-`")
     .register();
 
     check::Check::new(
@@ -225,20 +216,15 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["user", "CIS", "server", "workstation"],
         || {
-            base::check_file_permission_ignore_missing(
+            base::check_file_permission_or_stricter_ignore_missing(
                 "/etc/shadow-",
-                if os::is_debian() {
-                    // on Debian there is the shadow group owner of the file
-                    0o640
-                } else {
-                    0o600
-                },
+                users::shadow_files_mode(),
             )
         },
         vec![os::init_os_release],
     )
     .with_description("Loose permissions on the shadow backup file leak the same password hashes as the live file.")
-    .with_fix("On Debian: `chmod 640 /etc/shadow-`\nOn other distros: `chmod 600 /etc/shadow-`")
+    .with_fix("On Debian: `chmod 640 /etc/shadow-`\nOn RHEL: `chmod 000 /etc/shadow-`\nOn other distros: `chmod 600 /etc/shadow-`")
     .register();
 
     check::Check::new(

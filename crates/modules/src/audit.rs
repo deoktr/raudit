@@ -83,14 +83,18 @@ pub fn init_audit_rules() {
 }
 
 /// Parse content of `/etc/audit/auditd.conf`.
-fn parse_audit_config(login_defs: String) -> AuditConfig {
-    login_defs
+///
+/// Lines are `key = value`, spaces around `=` are optional. auditd matches the
+/// keys case-insensitively, they are stored lowercase.
+fn parse_audit_config(content: String) -> AuditConfig {
+    content
         .lines()
-        .filter(|line| !line.is_empty())
-        .filter(|line| !line.starts_with("#"))
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .filter_map(|line| {
-            line.split_once(char::is_whitespace)
-                .map(|(key, value)| (key.to_string(), value.trim_start().to_string()))
+            line.split_once('=').map(|(key, value)| {
+                (key.trim().to_ascii_lowercase(), value.trim().to_string())
+            })
         })
         .collect()
 }
@@ -120,20 +124,64 @@ pub fn check_audit_rule(rule: &str) -> check::CheckReturn {
 
 /// Check audit configuration value.
 pub fn check_audit_config(key: &str, value: &str) -> check::CheckReturn {
-    AUDIT_CONFIG.with(|audit_config| match audit_config.get(key) {
-        Some(conf_value) => {
-            if conf_value == value {
-                (check::CheckState::Pass, None)
-            } else {
-                (
-                    check::CheckState::Fail,
-                    Some(format!("`{} != {}`", conf_value, value)),
-                )
-            }
+    AUDIT_CONFIG.with(|audit_config| audit_config_value(audit_config, key, value))
+}
+
+/// Compare an auditd.conf value, case-insensitively like auditd does for the
+/// action keywords.
+fn audit_config_value(audit_config: &AuditConfig, key: &str, value: &str) -> check::CheckReturn {
+    match audit_config.get(&key.to_ascii_lowercase()) {
+        Some(conf_value) if conf_value.eq_ignore_ascii_case(value) => {
+            (check::CheckState::Pass, None)
         }
+        Some(conf_value) => (
+            check::CheckState::Fail,
+            Some(format!("`{} != {}`", conf_value, value)),
+        ),
         None => (
             check::CheckState::Fail,
             Some(format!("key `{}` not present", key)),
         ),
-    })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_audit_config() {
+        let config = parse_audit_config(
+            "# comment
+log_file = /var/log/audit/audit.log
+  disk_full_action = HALT
+disk_error_action=SUSPEND
+Space_Left_Action =  email  \n"
+                .to_string(),
+        );
+        assert_eq!(config.len(), 4);
+        assert_eq!(config["log_file"], "/var/log/audit/audit.log");
+        assert_eq!(config["disk_full_action"], "HALT");
+        assert_eq!(config["disk_error_action"], "SUSPEND");
+        assert_eq!(config["space_left_action"], "email");
+    }
+
+    #[test]
+    fn test_audit_config_value() {
+        let config = parse_audit_config(
+            "disk_full_action = halt\ndisk_error_action = SUSPEND\n".to_string(),
+        );
+        assert_eq!(
+            audit_config_value(&config, "disk_full_action", "HALT"),
+            (check::CheckState::Pass, None)
+        );
+        assert_eq!(
+            audit_config_value(&config, "disk_error_action", "HALT"),
+            (check::CheckState::Fail, Some("`SUSPEND != HALT`".to_string()))
+        );
+        assert_eq!(
+            audit_config_value(&config, "admin_space_left_action", "HALT").0,
+            check::CheckState::Fail
+        );
+    }
 }

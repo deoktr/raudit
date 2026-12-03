@@ -10,6 +10,27 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+### Added
+
+- Add `SYT_010` check to ensure the system clock is synchronized with NTP, using the kernel `adjtimex` state so it works with any NTP client
+
+### Fixed
+
+- Fix apt boolean checks rejecting values apt accepts (`yes`/`no`, `on`/`off`, `with`/`without`, `enable`/`disable`, any case)
+- Fix `APT_103` and `APT_107` tagged `cron` instead of `apt`
+- Fix `USR_101`, `USR_103`, `GRP_103` and `GRP_105` failing on stricter modes
+- Fix shadow file checks (`USR_100`..`USR_103`, `GRP_102`..`GRP_105`) to expect the distro family default: Debian `root:shadow` `0640`, RHEL `root:root` `0000`, others `root:root` `0600`
+- Fix `GRP_102`..`GRP_105` titles promising `root:root` on Debian
+- Fix `GRP_006` and `DCK_031` warning when the group does not exist, a missing group is empty and passes
+- Fix `GRB_001` only reading `/boot/grub/grub.cfg`, now also reads `/boot/grub2/grub.cfg` and accepts a `GRUB2_PASSWORD` in `user.cfg` (RHEL `grub2-setpassword`)
+- Fix `SYT_001` reboot detection being Debian-only, now also asks `needs-restarting -r` (or `dnf needs-restarting -r`) on RHEL and Fedora
+- Fix `AUD_010` never passing, `auditd.conf` is now parsed as `key = value` (spaces optional) and values are compared case-insensitively like auditd
+- Fix `CRN_001` and `CRN_002` only looking for `cron.service`, now also `crond.service` (cronie, RHEL)
+- Fix systemd unit file lookup returning an empty path for a unit that does not exist, the unit checks warned `No such file or directory` instead of `service file not found`
+- Fix `SSH_054` and `SSH_056` rejecting RHEL private host keys in the `ssh_keys` group, now `root:ssh_keys` with `0640` or stricter is accepted
+- Skip apt checks when apt is not installed (no `apt-config` binary or no `/etc/apt`)
+- Skip `CRN_200` and `CRN_201` when there is no `anacron.service`, ex: cronie-anacron starts anacron from `/etc/cron.hourly/0anacron`
+
 ## [0.40.1] - 2026-11-15
 
 ### Added
@@ -221,6 +242,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.40.1]: https://github.com/deoktr/raudit/releases/tag/v0.40.1
 [0.40.0]: https://github.com/deoktr/raudit/releases/tag/v0.40.0
 [0.39.0]: https://github.com/deoktr/raudit/releases/tag/v0.39.0
 [0.38.0]: https://github.com/deoktr/raudit/releases/tag/v0.38.0
