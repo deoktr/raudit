@@ -488,7 +488,7 @@ pub struct HtmlFinding {
     pub time: i64,
 }
 
-/// One host report, as serialized by `raudit --json`.
+/// One host report, as serialized by `raudit --format json`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct HtmlReport {
     /// Hostname extension at the envelope level, if present.
@@ -509,7 +509,7 @@ pub struct HtmlReport {
 }
 
 impl HtmlReport {
-    /// Parse an OCSF JSON report produced by `raudit --json`.
+    /// Parse an OCSF JSON report produced by `raudit --format json`.
     pub fn from_json(input: &str) -> Result<Self, String> {
         let mut report: Self = serde_json::from_str(input).map_err(|err| err.to_string())?;
         report.normalize_audit();
@@ -921,10 +921,10 @@ fn render_host(out: &mut String, report: &HtmlReport, index: usize) {
     if let Some(elapsed) = report.metadata.elapsed {
         meta.push(format!("took {}", format_elapsed(elapsed)));
     }
-    if let Some(username) = &report.metadata.username {
-        if !username.is_empty() {
-            meta.push(format!("by {}", username));
-        }
+    if let Some(username) = &report.metadata.username
+        && !username.is_empty()
+    {
+        meta.push(format!("by {}", username));
     }
     if !meta.is_empty() {
         let _ = writeln!(
@@ -1069,20 +1069,20 @@ fn render_finding(out: &mut String, finding: &HtmlFinding, host: &str) {
             escape_html(message)
         );
     }
-    if let Some(compliance) = &finding.compliance {
-        if !compliance.standards.is_empty() {
-            let standards = compliance
-                .standards
-                .iter()
-                .map(|standard| escape_html(standard))
-                .collect::<Vec<_>>()
-                .join(", ");
-            let _ = write!(
-                out,
-                "<div class=\"finding-standards\">Standards: {}</div>",
-                standards
-            );
-        }
+    if let Some(compliance) = &finding.compliance
+        && !compliance.standards.is_empty()
+    {
+        let standards = compliance
+            .standards
+            .iter()
+            .map(|standard| escape_html(standard))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = write!(
+            out,
+            "<div class=\"finding-standards\">Standards: {}</div>",
+            standards
+        );
     }
     if let Some(remediation) = &finding.remediation {
         let _ = write!(
@@ -1157,10 +1157,10 @@ fn unique_values(
 ) -> Vec<String> {
     let mut values = Vec::new();
     for report in reports {
-        if let Some(value) = value(report) {
-            if !values.contains(&value) {
-                values.push(value);
-            }
+        if let Some(value) = value(report)
+            && !values.contains(&value)
+        {
+            values.push(value);
         }
     }
     values

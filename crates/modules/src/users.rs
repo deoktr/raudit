@@ -727,8 +727,8 @@ mod tests {
                 .to_string(),
         );
         assert_eq!(lines.len(), 1);
-        assert!(lines.get(0).is_some());
-        let line = lines.get(0).unwrap();
+        assert!(!lines.is_empty());
+        let line = lines.first().unwrap();
         assert_eq!(line.username, "systemd-timesync".to_string());
         assert_eq!(line.password, "x".to_string());
         assert_eq!(line.uid, 996);
@@ -762,8 +762,8 @@ systemd-timesync:x:996:996:systemd Time Synchronization:/:/usr/sbin/nologin
             .to_string(),
         );
         assert_eq!(lines.len(), 20);
-        assert!(lines.get(0).is_some());
-        let line = lines.get(0).unwrap();
+        assert!(!lines.is_empty());
+        let line = lines.first().unwrap();
         assert_eq!(line.username, "root".to_string());
         assert_eq!(line.password, "x".to_string());
         assert_eq!(line.uid, 0);
@@ -797,8 +797,8 @@ systemd-timesync:x:996:996:systemd Time Synchronization:/:/usr/sbin/nologin
     fn test_parse_shadow() {
         let lines = parse_shadow("foo:$6$zHvrJMa5Y690smbQ$z5zdL:18009:0:120:7:14::".to_string());
         assert_eq!(lines.len(), 1);
-        assert!(lines.get(0).is_some());
-        let line = lines.get(0).unwrap();
+        assert!(!lines.is_empty());
+        let line = lines.first().unwrap();
         assert_eq!(line.username, "foo".to_string());
         assert_eq!(line.password, "$6$zHvrJMa5Y690smbQ$z5zdL".to_string());
         assert_eq!(line.last_change, 18009);
@@ -825,8 +825,8 @@ proxy:*:19837:0:99999:7:::
             .to_string(),
         );
         assert_eq!(lines.len(), 11);
-        assert!(lines.get(0).is_some());
-        let line = lines.get(0).unwrap();
+        assert!(!lines.is_empty());
+        let line = lines.first().unwrap();
         assert_eq!(line.username, "daemon".to_string());
         assert_eq!(line.password, "*".to_string());
         assert_eq!(line.last_change, 19837);

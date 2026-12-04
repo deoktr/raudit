@@ -610,7 +610,7 @@ def wait_for_clock_sync(distro, ssh_port, timeout=TIMEOUT_CLOCK_SYNC):
         result = ssh_cmd(
             distro,
             ssh_port,
-            f"{VM_RAUDIT_PATH} --json --no-time --filters SYT_010",
+            f"{VM_RAUDIT_PATH} --format json --no-time --filters SYT_010",
             timeout=60,
             check=False,
         )
@@ -633,7 +633,7 @@ def run_raudit(distro, ssh_port, output_path, timeout=TIMEOUT_RAUDIT):
     result = ssh_cmd(
         distro,
         ssh_port,
-        sudo_wrap(distro, f"{VM_RAUDIT_PATH} --json --no-time"),
+        sudo_wrap(distro, f"{VM_RAUDIT_PATH} --format json --no-time"),
         timeout=timeout,
         check=False,
     )

@@ -101,14 +101,14 @@ Generate JSON report following
 [OCSF Compliance Finding (class 2003, schema 1.9.0)](https://schema.ocsf.io/1.9.0/classes/compliance_finding):
 
 ```bash
-raudit --json > report.json
+raudit --format json > report.json
 ```
 
 > [!NOTE]
 > You can also use env vars to control CLI flags:
 >
 > ```bash
-> JSON=true raudit > report.json
+> FORMAT=json raudit > report.json
 > ```
 
 <details>
@@ -116,7 +116,7 @@ raudit --json > report.json
 <summary>Example JSON output:</summary>
 
 ```bash
-raudit --json --filters USR_001
+raudit --format json --filters USR_001
 ```
 
 ```json
@@ -207,7 +207,7 @@ Generate a self-contained HTML report, with every style and script embedded so
 it works offline:
 
 ```bash
-raudit --html -o report.html
+raudit --format html -o report.html
 ```
 
 The report can also be built from existing JSON, one file per host. This
@@ -224,6 +224,8 @@ sections and filter the findings. The report `audit` object records the audit
 start and end time, its duration, and the user that started it, which the HTML
 report shows for each host.
 
+### Full usage
+
 Usage `raudit -h`:
 
 ```text
@@ -236,6 +238,8 @@ Options:
           Comma-separated list of tags to include, '+' requires all tags of a group [env: TAGS=]
       --tags-exclude [<TAGS_EXCLUDE>...]
           Comma-separated list of tags to exclude, '+' requires all tags of a group [env: TAGS_EXCLUDE=]
+      --variant [<VARIANT>...]
+          Comma-separated list of check variants to select (e.g. pqc) [env: VARIANT=]
       --filters [<FILTERS>...]
           Comma-separated list of ID prefixes to include [env: FILTERS=]
       --filters-exclude [<FILTERS_EXCLUDE>...]
@@ -264,14 +268,12 @@ Options:
           Disable timer [env: NO_TIME=]
       --no-skip
           Disable automatic skipping of rules [env: NO_SKIP=]
-      --json
-          Generate JSON output [env: JSON=]
-      --html
-          Generate a self-contained HTML report [env: HTML=]
+      --format <FORMAT>
+          Output format: text (human readable), json (OCSF) or html [env: FORMAT=] [default: text] [possible values: text, json, html]
       --convert <FILE>...
           Convert one or more OCSF JSON reports to a single HTML report [env: CONVERT=]
   -o, --output <FILE>
-          Write the HTML report to FILE instead of stdout [env: OUTPUT=]
+          Write the report to FILE instead of stdout [env: OUTPUT=]
   -h, --help
           Print help (see more with '--help')
   -V, --version
@@ -437,6 +439,7 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 - Add check to avoid check name or ID collision
 - Fix all TODO and FIXME in code
 - Add flag to force printing the description and the fix for all checks
+- Improve documentation
 
 Rules:
 

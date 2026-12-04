@@ -520,9 +520,9 @@ kernel/arch/x86/events/intel/intel-uncore.ko
 ",
         );
         assert_eq!(modules.len(), 3);
-        assert!(modules.contains(&"amd_uncore".to_string()));
-        assert!(modules.contains(&"usbtest".to_string()));
-        assert!(modules.contains(&"intel_uncore".to_string()));
+        assert!(modules.iter().any(|m| m == "amd_uncore"));
+        assert!(modules.iter().any(|m| m == "usbtest"));
+        assert!(modules.iter().any(|m| m == "intel_uncore"));
     }
 
     #[test]
@@ -615,7 +615,7 @@ usb_storage 61440 0 - Live 0x0000000000000000
 ",
         );
         assert_eq!(modules.len(), 3);
-        assert!(modules.contains(&"nf_conntrack_netlink".to_string()));
-        assert!(modules.contains(&"snd_hda_intel".to_string()));
+        assert!(modules.iter().any(|m| m == "nf_conntrack_netlink"));
+        assert!(modules.iter().any(|m| m == "snd_hda_intel"));
     }
 }

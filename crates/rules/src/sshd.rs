@@ -558,17 +558,38 @@ pub fn add_checks() {
         Severity::High,
         vec!["sshd", "mozilla", "server", "crypto"],
         || {
-            sshd::check_sshd_config(
+            sshd::check_sshd_config_algos(
                 "KexAlgorithms",
                 "mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521",
             )
         },
         vec![sshd::init_sshd_config],
     )
+    .variant("standard")
     .skip_when(sshd::skip_no_sshd)
     .skip_when(|| sshd::skip_sshd_before((10, 0, 0)))
     .with_description("Pinning key-exchange algorithms to a vetted modern set blocks downgrade to weak/legacy KEX (e.g. SHA-1-based DH groups) and includes post-quantum hybrids (mlkem, sntrup) so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Older SSH clients that only support legacy algorithms will be unable to connect.")
     .with_fix("In `/etc/ssh/sshd_config` add: `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521`")
+    .register();
+
+    check::Check::new(
+        "SSH_038",
+        "Ensure that sshd is configured with `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`",
+        Severity::High,
+        vec!["sshd", "mozilla", "server", "crypto", "pqc"],
+        || {
+            sshd::check_sshd_config_algos(
+                "KexAlgorithms",
+                "mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com",
+            )
+        },
+        vec![sshd::init_sshd_config],
+    )
+    .variant("pqc")
+    .skip_when(sshd::skip_no_sshd)
+    .skip_when(|| sshd::skip_sshd_before((10, 0, 0)))
+    .with_description("Pinning key-exchange algorithms to a vetted post-quantum cryptography modern set blocks downgrade to non-quantum safe algorithms so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Older SSH clients that only support legacy algorithms will be unable to connect.")
+    .with_fix("In `/etc/ssh/sshd_config` add: `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`")
     .register();
 
     check::Check::new(
@@ -577,7 +598,7 @@ pub fn add_checks() {
         Severity::High,
         vec!["sshd", "mozilla", "server"],
         || {
-            sshd::check_sshd_config(
+            sshd::check_sshd_config_algos(
                 "Ciphers",
                 "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr",
             )
@@ -595,7 +616,7 @@ pub fn add_checks() {
         Severity::High,
         vec!["sshd", "mozilla", "server"],
         || {
-            sshd::check_sshd_config(
+            sshd::check_sshd_config_algos(
                 "MACs",
                 "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com",
             )

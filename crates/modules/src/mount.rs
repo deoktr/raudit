@@ -186,15 +186,16 @@ fn dev_is_luks(dev: &str) -> Option<bool> {
 
 /// Check if a block device, or any device underneath it in the stack (e.g. LVM
 /// on top of LUKS), is a LUKS device.
-fn device_is_luks(dev: &str, depth: usize) -> bool {
+/// Find the LUKS device backing `dev`, walking its slaves recursively.
+fn find_luks_device(dev: &str, depth: usize) -> Option<String> {
     if depth > MAX_DEVICE_DEPTH {
-        return false;
+        return None;
     }
 
     if let Some(is_luks) = dev_is_luks(dev) {
         log_trace!("device {} is luks: {}", dev, is_luks);
         if is_luks {
-            return true;
+            return Some(dev.to_string());
         }
     }
 
@@ -202,14 +203,14 @@ fn device_is_luks(dev: &str, depth: usize) -> bool {
     if let Ok(entries) = fs::read_dir(slaves_path) {
         for entry in entries.flatten() {
             if let Some(name) = entry.file_name().to_str()
-                && device_is_luks(name, depth + 1)
+                && let Some(luks) = find_luks_device(name, depth + 1)
             {
-                return true;
+                return Some(luks);
             }
         }
     }
 
-    false
+    None
 }
 
 /// Ensure the block device backing a mount target is encrypted with LUKS.
@@ -235,10 +236,15 @@ pub fn check_luks_mount(target: &str) -> check::CheckReturn {
             }
         };
 
-        if device_is_luks(&dev, 0) {
-            (check::CheckState::Pass, None)
-        } else {
-            (check::CheckState::Fail, None)
+        match find_luks_device(&dev, 0) {
+            Some(luks) => (
+                check::CheckState::Pass,
+                Some(format!("{} encrypted by /dev/{}", source, luks)),
+            ),
+            None => (
+                check::CheckState::Fail,
+                Some(format!("{} is not encrypted", source)),
+            ),
         }
     })
 }

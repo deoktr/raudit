@@ -162,9 +162,9 @@ vm.watermark_boost_factor = 15000"
                 .to_string(),
         );
         assert_eq!(lines.len(), 5);
-        assert!(lines.get("vm.swappiness").is_some());
+        assert!(lines.contains_key("vm.swappiness"));
         assert_eq!(lines.get("vm.swappiness").unwrap(), &"60".to_string());
-        assert!(lines.get("vm.watermark_boost_factor").is_some());
+        assert!(lines.contains_key("vm.watermark_boost_factor"));
         assert_eq!(
             lines.get("vm.watermark_boost_factor").unwrap(),
             &"15000".to_string()

@@ -10,9 +10,19 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-04
+
 ### Added
 
+- Add `--output` support for every format, including the human readable text report (written without colors)
+- Add check variants: mutually exclusive alternatives sharing one ID, the first registered being the default, selected with `--variant` (env `VARIANT`, no value lists them)
+- Add `pqc` variant of `SSH_038`, pinning `KexAlgorithms` to post-quantum algorithms only (`--variant pqc`)
 - Add `SYT_010` check to ensure the system clock is synchronized with NTP, using the kernel `adjtimex` state so it works with any NTP client
+
+### Changed
+
+- Add disk encryption results on check
+- Replace `--json` and `--html` with `--format text|json|html` (env `FORMAT`), default `text`
 
 ### Fixed
 
@@ -242,6 +252,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.41.0]: https://github.com/deoktr/raudit/releases/tag/v0.41.0
 [0.40.1]: https://github.com/deoktr/raudit/releases/tag/v0.40.1
 [0.40.0]: https://github.com/deoktr/raudit/releases/tag/v0.40.0
 [0.39.0]: https://github.com/deoktr/raudit/releases/tag/v0.39.0

@@ -92,6 +92,10 @@ pub struct Check {
     /// List of tags, can be used to filter the list
     #[serde(skip_serializing)]
     pub tags: Vec<String>,
+    /// Variant name, when several checks share the same ID as alternatives of
+    /// each other. Only one variant per ID is kept, see `resolve_variants`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
     /// Message to give result information
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
@@ -156,6 +160,7 @@ impl Check {
             skip_if: vec![],
             links: vec![],
             tags: tags.iter().map(|t| t.to_string()).collect(),
+            variant: None,
         }
     }
 
@@ -167,6 +172,16 @@ impl Check {
 
     pub fn skip_when(mut self, predicate: SkipFn) -> Self {
         self.skip_if.push(predicate);
+        self
+    }
+
+    /// Mark the check as a named variant of its ID.
+    ///
+    /// Checks sharing an ID are mutually exclusive alternatives: only one of
+    /// them is ever kept. The first registered variant is the default, others
+    /// are selected with `--variant`.
+    pub fn variant(mut self, name: &str) -> Self {
+        self.variant = Some(name.to_string());
         self
     }
 
@@ -244,9 +259,11 @@ impl Default for Report {
     }
 }
 
-impl Severity {
+impl std::str::FromStr for Severity {
+    type Err = String;
+
     /// Parse a severity level from a string (case-insensitive).
-    pub fn from_str(s: &str) -> std::result::Result<Self, String> {
+    fn from_str(s: &str) -> std::result::Result<Self, String> {
         match s.to_lowercase().as_str() {
             "informational" => Ok(Severity::Informational),
             "low" => Ok(Severity::Low),
@@ -259,7 +276,9 @@ impl Severity {
             )),
         }
     }
+}
 
+impl Severity {
     pub fn color(&self) -> &'static str {
         match self {
             Severity::Informational => consts::SEV_INFORMATIONAL_COLOR,

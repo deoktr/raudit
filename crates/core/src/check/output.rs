@@ -18,6 +18,7 @@
 
 use super::types::{Check, CheckState, REPORT, ReportStats, Severity};
 use crate::{config, consts, html, ocsf, utils};
+use std::fmt::Write;
 
 /// Maximum width of a printed line.
 const OUTPUT_WIDTH: usize = 100;
@@ -41,6 +42,27 @@ pub fn print_tags() {
         }
     }
     println!("Available tags: {}.", tags.join(", "));
+}
+
+/// Print list of available variants, with the IDs offering each of them.
+pub fn print_variants() {
+    let report = REPORT.lock().unwrap();
+    let mut variants: Vec<(String, Vec<String>)> = vec![];
+    for check in report.checks.iter() {
+        let Some(name) = &check.variant else { continue };
+        match variants.iter_mut().find(|(n, _)| n == name) {
+            Some((_, ids)) => ids.push(check.id.clone()),
+            None => variants.push((name.clone(), vec![check.id.clone()])),
+        }
+    }
+    if variants.is_empty() {
+        println!("No variants available.");
+        return;
+    }
+    println!("Available variants (first listed per ID is the default):");
+    for (name, ids) in variants {
+        println!("  {}: {}", name, ids.join(", "));
+    }
 }
 
 /// Print list of available ID prefixes.
@@ -113,8 +135,8 @@ fn highlight_code(line: &str, in_code: &mut bool) -> String {
     out
 }
 
-/// Print the check header, wrapping the title to the output width.
-fn print_check_header(check: &Check) {
+/// Write the check header, wrapping the title to the output width.
+fn write_check_header(out: &mut String, check: &Check) {
     let color = check.state_color();
     let reset = if color.is_empty() {
         ""
@@ -125,45 +147,46 @@ fn print_check_header(check: &Check) {
     let lines = utils::wrap_text(&header, OUTPUT_WIDTH);
 
     if let Some((first, rest)) = lines.split_first() {
-        println!("{}{}", first, reset);
+        let _ = writeln!(out, "{}{}", first, reset);
 
         for line in rest {
-            println!("{}{}{}", color, line, reset);
+            let _ = writeln!(out, "{}{}{}", color, line, reset);
         }
     }
 }
 
-/// Print a line belonging to a check, wrapped to the output width.
-fn print_check_line(text: &str) {
+/// Write a line belonging to a check, wrapped to the output width.
+fn write_check_line(out: &mut String, text: &str) {
     let prefix = styled(consts::DIM_COLOR, consts::RESET_COLOR, CHILD_PREFIX);
     let mut in_code = false;
 
     for line in utils::wrap_text(text, CHILD_WIDTH) {
-        println!("{}{}", prefix, highlight_code(&line, &mut in_code));
+        let _ = writeln!(out, "{}{}", prefix, highlight_code(&line, &mut in_code));
     }
 }
 
-/// Print a check detail, with its label in bold, wrapped to the output width.
-fn print_check_detail(label: &str, text: &str) {
+/// Write a check detail, with its label in bold, wrapped to the output width.
+fn write_check_detail(out: &mut String, label: &str, text: &str) {
     let label = styled(consts::BOLD_STYLE, consts::RESET_BOLD_STYLE, label);
-    print_check_line(format!("{} {}", label, text).trim_end());
+    write_check_line(out, format!("{} {}", label, text).trim_end());
 }
 
-/// Print list of checks, with option to skip passed checks.
-pub fn print_checks(skip_passed: bool, no_print_description: bool, no_print_fix: bool) {
+/// Build the human readable list of checks, with option to skip passed checks.
+pub fn build_checks(skip_passed: bool, no_print_description: bool, no_print_fix: bool) -> String {
     let report = REPORT.lock().expect("Checks not initialized");
+    let mut out = String::new();
 
     for check in report.checks.iter() {
         if skip_passed && check.state == CheckState::Pass {
             continue;
         }
 
-        print_check_header(check);
+        write_check_header(&mut out, check);
 
         let mut add_new_line = false;
 
         if let Some(message) = &check.message {
-            print_check_detail("Result:", message);
+            write_check_detail(&mut out, "Result:", message);
             add_new_line = true;
         }
 
@@ -171,7 +194,7 @@ pub fn print_checks(skip_passed: bool, no_print_description: bool, no_print_fix:
             && !no_print_description
             && let Some(description) = &check.description
         {
-            print_check_detail("Description:", description);
+            write_check_detail(&mut out, "Description:", description);
             add_new_line = true;
         }
 
@@ -179,31 +202,33 @@ pub fn print_checks(skip_passed: bool, no_print_description: bool, no_print_fix:
             && !no_print_fix
             && let Some(fix) = &check.fix
         {
-            print_check_detail("Fix:", fix);
+            write_check_detail(&mut out, "Fix:", fix);
             add_new_line = true;
         }
 
         if check.state == CheckState::Fail && !check.links.is_empty() {
-            print_check_detail("Links:", "");
+            write_check_detail(&mut out, "Links:", "");
             for link in &check.links {
-                print_check_line(link);
+                write_check_line(&mut out, link);
             }
             add_new_line = true;
         }
 
         if add_new_line {
-            println!();
+            out.push('\n');
         }
     }
+
+    out
 }
 
-/// Print OCSF-compliant JSON output.
-pub fn print_json(timestamp: i64) {
+/// Build the OCSF JSON report of the registered checks, without a trailing
+/// newline.
+pub fn build_json(timestamp: i64) -> String {
     let mut report = REPORT.lock().expect("Checks not initialized");
     let stats = std::mem::take(&mut report.stats);
     let ocsf_report = ocsf::build_ocsf_report(&report.checks, stats, timestamp);
-    let json = serde_json::to_string(&ocsf_report).expect("Failed to serialize OCSF report");
-    println!("{}", json);
+    serde_json::to_string(&ocsf_report).expect("Failed to serialize OCSF report")
 }
 
 /// Build a self-contained HTML report from the registered checks.
@@ -259,9 +284,10 @@ pub fn calculate_stats() {
     report.stats.fail_informational = fail_informational;
 }
 
-pub fn print_stats() {
+/// Build the human readable stats summary.
+pub fn build_stats() -> String {
     let report = REPORT.lock().unwrap();
-    report.stats.print();
+    report.stats.render()
 }
 
 fn format_percent(val: i32, tot: i32) -> String {
@@ -273,7 +299,8 @@ fn format_percent(val: i32, tot: i32) -> String {
 }
 
 impl ReportStats {
-    pub fn print(&self) {
+    pub fn render(&self) -> String {
+        let mut out = String::new();
         let mut pass = format!(
             "\tPass: {:6}/{} {:>9}",
             self.pass,
@@ -304,9 +331,14 @@ impl ReportStats {
             );
         }
 
-        print!(
+        let _ = write!(
+            out,
             "\n\t{}Result:\n{}\n{}\n{}\n",
-            consts::RESET_COLOR,
+            if config::is_colored_output_enabled() {
+                consts::RESET_COLOR
+            } else {
+                ""
+            },
             pass,
             fail,
             warning,
@@ -342,11 +374,13 @@ impl ReportStats {
                 );
             }
 
-            print!(
+            let _ = write!(
+                out,
                 "\n\tFailed by severity:\n{}\n{}\n{}\n{}\n{}\n",
                 critical, high, medium, low, informational
             );
         }
-        println!();
+        out.push('\n');
+        out
     }
 }

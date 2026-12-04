@@ -133,7 +133,10 @@ fi
     fn test_has_password_grub_cfg() {
         let custom = "set default=0\nset superusers=\"root\"\npassword_pbkdf2 root grub.pbkdf2.sha512.10000.AB\n";
         assert!(has_password(&cfg(custom, None)));
-        assert!(!has_password(&cfg("set default=0\n#set superusers=\"root\"\n", None)));
+        assert!(!has_password(&cfg(
+            "set default=0\n#set superusers=\"root\"\n",
+            None
+        )));
     }
 
     #[test]

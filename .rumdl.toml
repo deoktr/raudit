@@ -1,0 +1,33 @@
+[global]
+editorconfig = true
+respect-gitignore = true
+
+exclude = [
+    ".git",
+    ".github",
+    "node_modules",
+    "vendor",
+    "dist",
+    "build",
+    "CHANGELOG.md",
+    "LICENSE.md",
+]
+
+disable = ["MD033"]
+kxtend-enable = ["MD060"]
+
+# markdown line break format
+[MD013]
+code-blocks = false # fenced and indented code, fences included
+code-spans = false # a line whose only overflow is an inline `code span`
+math-blocks = false # $$ ... $$ display math
+reflow = true # wrap prose on `fmt`, like dprint's textWrap = "always"
+reflow-mode = "normalize"
+
+# table format
+[MD060]
+style = "aligned"
+
+# list format
+[MD004]
+style = "dash"

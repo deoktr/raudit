@@ -242,7 +242,7 @@ dependencies = [
 
 [[package]]
 name = "raudit-cli"
-version = "0.40.1"
+version = "0.41.0"
 dependencies = [
  "clap",
  "raudit-core",
@@ -251,7 +251,7 @@ dependencies = [
 
 [[package]]
 name = "raudit-core"
-version = "0.40.1"
+version = "0.41.0"
 dependencies = [
  "clap",
  "once_cell",
@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "raudit-modules"
-version = "0.40.1"
+version = "0.41.0"
 dependencies = [
  "flate2",
  "libc",
@@ -273,7 +273,7 @@ dependencies = [
 
 [[package]]
 name = "raudit-rules"
-version = "0.40.1"
+version = "0.41.0"
 dependencies = [
  "raudit-core",
  "raudit-modules",

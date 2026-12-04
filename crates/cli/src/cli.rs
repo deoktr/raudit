@@ -42,6 +42,7 @@ const LONG_HELP: &str = r#"Selection:
     raudit --tags              list all tags
     raudit --filters           list all ID prefixes
     raudit --severity-exact    list all severity levels
+    raudit --variant           list all variants
 
 Tags:
 
@@ -64,6 +65,16 @@ Tags:
 
     --tags-exclude slow             drop every slow check
     --tags-exclude slow+server      drop the slow checks targeting servers
+
+Variants:
+
+  Some checks have mutually exclusive alternatives sharing the same ID, for
+  example SSH_038 pins KexAlgorithms either to a modern set (default) or to
+  post-quantum algorithms only. Exactly one variant per ID is ever run: the
+  default one, unless --variant selects another. A variant name applies to
+  every check offering it, and is resolved before any other selection flag:
+
+    --variant pqc                   post-quantum only crypto checks
 
 Filters:
 
@@ -95,39 +106,22 @@ Environment:
 
 Output:
 
-  By default checks are printed to the terminal. --json emits OCSF Compliance
-  Finding JSON, --html emits a self-contained HTML report. Use --output to write
-  the HTML report to a file instead of stdout.
+  --format selects the report format: text (default, human readable), json
+  (OCSF Compliance Finding) or html (self-contained report). The report goes to
+  stdout, use --output to write it to a file instead. A text report written to a
+  file has no colors.
 
   --convert reads one or more OCSF JSON reports, each from a different host, and
   combines them into a single HTML report. Use - as a file name to read a report
   from stdin. The HTML report embeds all of its styles and scripts, so it works
   offline, with no network access.
 
-    raudit --html -o report.html
-    raudit --json > host1.json
+    raudit --format html -o report.html
+    raudit --format json > host1.json
     raudit --convert host1.json host2.json -o report.html
     raudit --convert - < host1.json > report.html
 
-Examples:
-
-  Audit a workstation, without the noisy or expensive families:
-
-    raudit --severity high \
-           --tags workstation \
-           --tags-exclude modprobe,kernel_build_conf,sysctl,audit,kernel
-
-  Audit a server, high severity and above, only show failed or warnings:
-
-    raudit --tags server --severity high --no-print-passed
-
-  Kernel modules that a workstation should have disabled:
-
-    raudit --tags modprobe+workstation
-
-  Machine readable report for a single rule:
-
-    raudit --json --filters USR_001"#;
+"#;
 
 /// Audit Linux systems security configurations
 #[derive(Debug, Parser)]
@@ -140,6 +134,10 @@ struct Cli {
     /// Comma-separated list of tags to exclude, '+' requires all tags of a group
     #[arg(long, value_delimiter = ',', num_args(0..), env = "TAGS_EXCLUDE")]
     tags_exclude: Option<Vec<String>>,
+
+    /// Comma-separated list of check variants to select (e.g. pqc)
+    #[arg(long, value_delimiter = ',', num_args(0..), env = "VARIANT")]
+    variant: Option<Vec<String>>,
 
     /// Comma-separated list of ID prefixes to include
     #[arg(long, value_delimiter = ',', num_args(0..), env = "FILTERS")]
@@ -197,23 +195,9 @@ struct Cli {
     #[arg(long, action = clap::ArgAction::SetTrue, env = "NO_SKIP")]
     no_skip: bool,
 
-    /// Generate JSON output
-    #[arg(
-        long,
-        action = clap::ArgAction::SetTrue,
-        env = "JSON",
-        conflicts_with_all = ["html", "convert"]
-    )]
-    json: bool,
-
-    /// Generate a self-contained HTML report
-    #[arg(
-        long,
-        action = clap::ArgAction::SetTrue,
-        env = "HTML",
-        conflicts_with_all = ["json", "convert"]
-    )]
-    html: bool,
+    /// Output format: text (human readable), json (OCSF) or html
+    #[arg(long, value_enum, value_name = "FORMAT", env = "FORMAT", default_value_t = Format::Text)]
+    format: Format,
 
     /// Convert one or more OCSF JSON reports to a single HTML report
     #[arg(
@@ -221,13 +205,23 @@ struct Cli {
         value_name = "FILE",
         num_args = 1..,
         env = "CONVERT",
-        conflicts_with_all = ["json", "html"]
     )]
     convert: Option<Vec<PathBuf>>,
 
-    /// Write the HTML report to FILE instead of stdout
+    /// Write the report to FILE instead of stdout
     #[arg(short = 'o', long, value_name = "FILE", env = "OUTPUT")]
     output: Option<PathBuf>,
+}
+
+/// Report output format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum Format {
+    /// Human readable report
+    Text,
+    /// OCSF Compliance Finding JSON
+    Json,
+    /// Self-contained HTML report
+    Html,
 }
 
 pub fn cli() {
@@ -236,13 +230,15 @@ pub fn cli() {
 
     let args = Cli::parse();
 
-    if args.output.is_some() && !args.html && args.convert.is_none() {
-        eprintln!("--output requires --html or --convert");
+    if args.convert.is_some() && args.format != Format::Html && args.format != Format::Text {
+        eprintln!("--convert only produces an HTML report");
         std::process::exit(2);
     }
 
     if let Some(ref inputs) = args.convert {
-        if let Err(err) = convert_reports(inputs, args.output.as_deref(), timestamp) {
+        let result = convert_reports(inputs, timestamp)
+            .and_then(|document| write_output(&document, args.output.as_deref()));
+        if let Err(err) = result {
             eprintln!("error: {}", err);
             std::process::exit(1);
         }
@@ -253,11 +249,32 @@ pub fn cli() {
         return;
     }
 
-    config::set_colored_output(!args.no_colors);
+    // No ANSI colors in a report file.
+    let to_file = args
+        .output
+        .as_deref()
+        .is_some_and(|path| path != Path::new("-"));
+    config::set_colored_output(!args.no_colors && !to_file);
 
     logger::set_log_level(args.log_level);
 
     rules::add_all_checks();
+
+    // Resolved first so that tag filters act on the chosen variant only.
+    match args.variant {
+        Some(ref variants) if variants.is_empty() => {
+            check::print_variants();
+            return;
+        }
+        ref variants => {
+            let selected = variants.clone().unwrap_or_default();
+            let unknown = check::resolve_variants(&selected);
+            if !unknown.is_empty() {
+                eprintln!("unknown variant: {}", unknown.join(", "));
+                std::process::exit(1);
+            }
+        }
+    }
 
     match args.tags {
         None => (),
@@ -299,7 +316,7 @@ pub fn cli() {
 
     match args.severity {
         None => (),
-        Some(severity) => match check::Severity::from_str(&severity) {
+        Some(severity) => match severity.parse::<check::Severity>() {
             Ok(min) => check::filter_severity(min),
             Err(e) => {
                 eprintln!("{}", e);
@@ -317,7 +334,7 @@ pub fn cli() {
         Some(ref severity_exact) => {
             let mut levels = Vec::new();
             for s in severity_exact {
-                match check::Severity::from_str(s) {
+                match s.parse::<check::Severity>() {
                     Ok(level) => {
                         if !levels.contains(&level) {
                             levels.push(level);
@@ -340,31 +357,34 @@ pub fn cli() {
     check::run_dependencies(!args.no_parallelization);
     check::run_checks(!args.no_parallelization);
 
-    if args.html {
-        check::calculate_stats();
+    check::calculate_stats();
 
-        let document = check::build_html(timestamp, &utils::hostname());
-        if let Err(err) = write_output(&document, args.output.as_deref()) {
-            eprintln!("error: {}", err);
-            std::process::exit(1);
+    let document = match args.format {
+        Format::Html => check::build_html(timestamp, &utils::hostname()),
+        Format::Json => {
+            let mut document = check::build_json(timestamp);
+            document.push('\n');
+            document
         }
-    } else if args.json {
-        check::calculate_stats();
+        Format::Text => {
+            let mut document = String::new();
+            if !args.no_print_checks {
+                document.push_str(&check::build_checks(
+                    args.no_print_passed,
+                    args.no_print_description,
+                    args.no_print_fix,
+                ));
+            }
+            if !args.no_stats {
+                document.push_str(&check::build_stats());
+            }
+            document
+        }
+    };
 
-        check::print_json(timestamp);
-    } else {
-        if !args.no_print_checks {
-            check::print_checks(
-                args.no_print_passed,
-                args.no_print_description,
-                args.no_print_fix,
-            );
-        }
-
-        if !args.no_stats {
-            check::calculate_stats();
-            check::print_stats();
-        }
+    if let Err(err) = write_output(&document, args.output.as_deref()) {
+        eprintln!("error: {}", err);
+        std::process::exit(1);
     }
 
     if !args.no_time {
@@ -373,11 +393,7 @@ pub fn cli() {
 }
 
 /// Convert one or more OCSF JSON files into a single HTML report.
-fn convert_reports(
-    inputs: &[PathBuf],
-    output: Option<&Path>,
-    timestamp: i64,
-) -> Result<(), String> {
+fn convert_reports(inputs: &[PathBuf], timestamp: i64) -> Result<String, String> {
     let mut reports = Vec::with_capacity(inputs.len());
 
     for input in inputs {
@@ -389,8 +405,7 @@ fn convert_reports(
         reports.push(report);
     }
 
-    let document = html::render(&reports, timestamp);
-    write_output(&document, output)
+    Ok(html::render(&reports, timestamp))
 }
 
 /// Read a report from a file, or from stdin when the path is `-`.
@@ -429,7 +444,7 @@ fn display_input(path: &Path) -> String {
     }
 }
 
-/// Write an HTML document to a file, or to stdout when no path is given.
+/// Write a report to a file, or to stdout when no path is given.
 fn write_output(content: &str, output: Option<&Path>) -> Result<(), String> {
     match output {
         Some(path) if path == Path::new("-") => {

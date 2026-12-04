@@ -237,14 +237,20 @@ mod tests {
     fn test_group_no_members() {
         let groups = parse_group("shadow:x:42:\ndocker:x:999:alice,bob\n".to_string());
 
-        assert_eq!(group_no_members(&groups, "shadow").0, check::CheckState::Pass);
+        assert_eq!(
+            group_no_members(&groups, "shadow").0,
+            check::CheckState::Pass
+        );
         assert_eq!(
             group_no_members(&groups, "docker"),
             (check::CheckState::Fail, Some("alice, bob".to_string()))
         );
         assert_eq!(
             group_no_members(&groups, "ssh_keys"),
-            (check::CheckState::Pass, Some("no `ssh_keys` group".to_string()))
+            (
+                check::CheckState::Pass,
+                Some("no `ssh_keys` group".to_string())
+            )
         );
     }
 
@@ -252,8 +258,8 @@ mod tests {
     fn test_parse_group() {
         let lines = parse_group("wheel:x:1:ping".to_string());
         assert_eq!(lines.len(), 1);
-        assert!(lines.get(0).is_some());
-        let line = lines.get(0).unwrap();
+        assert!(!lines.is_empty());
+        let line = lines.first().unwrap();
         assert_eq!(line.name, "wheel".to_string());
         assert_eq!(line.password, "x".to_string());
         assert_eq!(line.gid, 1);
@@ -278,8 +284,8 @@ avahi:x:999:
             .to_string(),
         );
         assert_eq!(lines.len(), 14);
-        assert!(lines.get(0).is_some());
-        let line = lines.get(0).unwrap();
+        assert!(!lines.is_empty());
+        let line = lines.first().unwrap();
         assert_eq!(line.name, "qemu-libvirtd".to_string());
         assert_eq!(line.password, "x".to_string());
         assert_eq!(line.gid, 301);

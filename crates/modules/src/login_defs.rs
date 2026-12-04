@@ -104,11 +104,11 @@ PASS_WARN_AGE   7
             .to_string(),
         );
         assert_eq!(lines.len(), 4);
-        assert!(lines.get("HOME_MODE").is_some());
+        assert!(lines.contains_key("HOME_MODE"));
         assert_eq!(lines.get("HOME_MODE").unwrap(), &"0750".to_string());
-        assert!(lines.get("PASS_MAX_DAYS").is_some());
+        assert!(lines.contains_key("PASS_MAX_DAYS"));
         assert_eq!(lines.get("PASS_MAX_DAYS").unwrap(), &"99999".to_string());
-        assert!(lines.get("PASS_WARN_AGE").is_some());
+        assert!(lines.contains_key("PASS_WARN_AGE"));
         assert_eq!(lines.get("PASS_WARN_AGE").unwrap(), &"7".to_string());
     }
 }

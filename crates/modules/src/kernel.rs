@@ -228,13 +228,19 @@ pub fn skip_kernel_since(version: (u32, u32, u32)) -> bool {
 /// is required, 1 when one is. Any other result (ex: `dnf` without the
 /// needs-restarting plugin, also status 1) is a warning.
 fn parse_needs_restarting(code: Option<i32>, stdout: &str, stderr: &str) -> check::CheckReturn {
-    let reboot_line = stdout.lines().find(|line| line.contains("Reboot is required"));
+    let reboot_line = stdout
+        .lines()
+        .find(|line| line.contains("Reboot is required"));
     match (code, reboot_line) {
         (Some(0), _) => (check::CheckState::Pass, None),
         (Some(1), Some(line)) => (check::CheckState::Fail, Some(line.trim().to_string())),
         _ => {
             let stderr = stderr.trim();
-            let detail = if stderr.is_empty() { stdout.trim() } else { stderr };
+            let detail = if stderr.is_empty() {
+                stdout.trim()
+            } else {
+                stderr
+            };
             (
                 check::CheckState::Warning,
                 Some(format!("`needs-restarting -r` failed: {}", detail)),

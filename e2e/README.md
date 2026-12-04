@@ -6,14 +6,13 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
   (OpenSSH, ClamAV, cron, apt, groups, login.defs, nginx, PAM, shell timeout,
-  sudo and users),
-  built once on Alpine and once on Ubuntu (apt on Ubuntu only).
+  sudo and users), built once on Alpine and once on Ubuntu (apt on Ubuntu only).
 
 Bugs and limitations found by these tests are collected in
 [findings.md](findings.md), the ones the Ubuntu container images surfaced in
 [findings_ubuntu.md](findings_ubuntu.md) (still open), the ones the Debian VMs
-surfaced in [findings_debian.md](findings_debian.md), the ones the AlmaLinux
-VMs surfaced in [findings_almalinux.md](findings_almalinux.md).
+surfaced in [findings_debian.md](findings_debian.md), the ones the AlmaLinux VMs
+surfaced in [findings_almalinux.md](findings_almalinux.md).
 
 ## QEMU VM tests
 
@@ -39,15 +38,15 @@ Each distro has one directory under `e2e/qemu/<distro>/`, with its setup scripts
 (`hardened-setup.sh`, `insecure-setup.sh`), its generated SSH keys (`keys/`) and
 its expected baselines (`expected/`):
 
-| distro | release | cloud image | notes |
-| --- | --- | --- | --- |
-| `ubuntu_server_24` | noble | `noble-server-cloudimg-amd64.img` | classic sudo |
-| `ubuntu_server_26` | resolute | `resolute-server-cloudimg-amd64.img` | sudo-rs, no `logfile`/`lecture_file` |
-| `debian_12` | bookworm (LTS) | `debian-12-genericcloud-amd64.qcow2` | kernel 6.1, openssh 9.2 |
-| `debian_13` | trixie (stable) | `debian-13-genericcloud-amd64.qcow2` | openssh 10, Kerberos/GSS-API in `openssh-server-gssapi` |
-| `almalinux_8` | 8 (until 2029) | `AlmaLinux-8-GenericCloud-latest.x86_64.qcow2` | kernel 4.18, openssh 8.0 (no `Include`), no yescrypt |
-| `almalinux_9` | 9 (until 2032) | `AlmaLinux-9-GenericCloud-latest.x86_64.qcow2` | kernel 5.14, openssh 8.7, no yescrypt in shadow-utils |
-| `almalinux_10` | 10 (until 2035) | `AlmaLinux-10-GenericCloud-latest.x86_64.qcow2` | kernel 6.12, openssh 9.9 |
+| distro             | release         | cloud image                                     | notes                                                   |
+| ------------------ | --------------- | ----------------------------------------------- | ------------------------------------------------------- |
+| `ubuntu_server_24` | noble           | `noble-server-cloudimg-amd64.img`               | classic sudo                                            |
+| `ubuntu_server_26` | resolute        | `resolute-server-cloudimg-amd64.img`            | sudo-rs, no `logfile`/`lecture_file`                    |
+| `debian_12`        | bookworm (LTS)  | `debian-12-genericcloud-amd64.qcow2`            | kernel 6.1, openssh 9.2                                 |
+| `debian_13`        | trixie (stable) | `debian-13-genericcloud-amd64.qcow2`            | openssh 10, Kerberos/GSS-API in `openssh-server-gssapi` |
+| `almalinux_8`      | 8 (until 2029)  | `AlmaLinux-8-GenericCloud-latest.x86_64.qcow2`  | kernel 4.18, openssh 8.0 (no `Include`), no yescrypt    |
+| `almalinux_9`      | 9 (until 2032)  | `AlmaLinux-9-GenericCloud-latest.x86_64.qcow2`  | kernel 5.14, openssh 8.7, no yescrypt in shadow-utils   |
+| `almalinux_10`     | 10 (until 2035) | `AlmaLinux-10-GenericCloud-latest.x86_64.qcow2` | kernel 6.12, openssh 9.9                                |
 
 The Debian scripts are identical for both releases and derive from the Ubuntu 24
 ones, with the Debian differences handled in place: `cron` is installed (the
@@ -57,26 +56,26 @@ cloud images do not ship it), the `debian` account drives the test, the stock
 `/etc/modprobe.d/blacklist.conf`, the legacy `sources.list`) are not assumed.
 `openssh-server-gssapi` is only installed with openssh 10 (trixie): bookworm's
 openssh 9.2 still has GSS-API built in, and its backports package would pull
-openssh 10. The hardened profile also comments out the stock
-`Subsystem sftp` of `sshd_config`: bookworm's openssh 9.2 rejects the duplicate
-definition of the hardening drop-in, newer releases keep the first one.
+openssh 10. The hardened profile also comments out the stock `Subsystem sftp` of
+`sshd_config`: bookworm's openssh 9.2 rejects the duplicate definition of the
+hardening drop-in, newer releases keep the first one.
 
 Hardened Debian checks that cannot pass because of the platform: `MNT_001` (no
 `/boot` partition), `SYK_029` (`kernel.apparmor_restrict_unprivileged_userns` is
 an Ubuntu kernel patch) and the kernel build config checks (`KM*`, `KNC_*`) that
 differ from the Ubuntu kernels. On bookworm also `SSH_038` (openssh 9.2 has no
-`mlkem768x25519-sha256`), `MNT_002`/`MNT_031`/`MNT_032` (`/tmp` is not a tmpfs by
-default and the hardened `fstab` entry only applies after a reboot, like on
+`mlkem768x25519-sha256`), `MNT_002`/`MNT_031`/`MNT_032` (`/tmp` is not a tmpfs
+by default and the hardened `fstab` entry only applies after a reboot, like on
 Ubuntu) and warnings for the sysctl keys kernel 6.1 does not have (`SYE_002`,
 `SYK_017`, `SYK_028`, `SYK_030`, `SYV_008`).
 
-The AlmaLinux VMs (RHEL rebuild, free cloud images, binary compatible with
-RHEL) cover every supported major release, AlmaLinux has no separate LTS track.
-Their scripts are identical for the three releases and derive from the Debian
-ones, with the RHEL equivalents: `dnf` (and a `dnf.conf` hardening no module
-audits yet), SELinux kept enforcing (permissive in the insecure profile)
-instead of AppArmor, `cronie`, the `nobody` group instead of `nogroup`, root-only
-shadow files. PAM is hardened the RHEL way: `authselect` (`local` profile, or
+The AlmaLinux VMs (RHEL rebuild, free cloud images, binary compatible with RHEL)
+cover every supported major release, AlmaLinux has no separate LTS track. Their
+scripts are identical for the three releases and derive from the Debian ones,
+with the RHEL equivalents: `dnf` (and a `dnf.conf` hardening no module audits
+yet), SELinux kept enforcing (permissive in the insecure profile) instead of
+AppArmor, `cronie`, the `nobody` group instead of `nogroup`, root-only shadow
+files. PAM is hardened the RHEL way: `authselect` (`local` profile, or
 `minimal`/`sssd` when missing) with `with-faillock`, `with-pwhistory` and
 `without-nullok`, the values going to `/etc/security/faillock.conf`,
 `pwhistory.conf` and `pwquality.conf`. The kernel command line is set with
@@ -84,21 +83,21 @@ shadow files. PAM is hardened the RHEL way: `authselect` (`local` profile, or
 `/boot/grub2/grub.cfg`. The stock `nginx.conf` is replaced, it defines its own
 port 80 server. The release differences handled in place: openssh 8.0 on
 AlmaLinux 8 has no `Include`, the hardening is prepended to `sshd_config`, and
-its crypto policy is disabled in `/etc/sysconfig/sshd` (it passes the ciphers
-as `-o` options), `ENCRYPT_METHOD` is `SHA512` on AlmaLinux 8 and 9 (no yescrypt
-in their shadow-utils, the EL9 libxcrypt has it but `chpasswd -c YESCRYPT` is
-rejected). The insecure profile keeps the group of the
-private host keys (`ssh_keys`), sshd refuses them otherwise, and adds `test` to
-`wheel` as there is no `shadow` group.
+its crypto policy is disabled in `/etc/sysconfig/sshd` (it passes the ciphers as
+`-o` options), `ENCRYPT_METHOD` is `SHA512` on AlmaLinux 8 and 9 (no yescrypt in
+their shadow-utils, the EL9 libxcrypt has it but `chpasswd -c YESCRYPT` is
+rejected). The insecure profile keeps the group of the private host keys
+(`ssh_keys`), sshd refuses them otherwise, and adds `test` to `wheel` as there
+is no `shadow` group.
 
 ```bash
 python3 e2e/qemu_test.py all --distro debian_12
 python3 e2e/qemu_test.py all --distro debian_13 --update-baselines
 ```
 
-The hardened scripts are not tuned per distro: they harden as far as the
-system allows, so the baselines show which measures rAudit sees as effective.
-Every hardened profile:
+The hardened scripts are not tuned per distro: they harden as far as the system
+allows, so the baselines show which measures rAudit sees as effective. Every
+hardened profile:
 
 - blacklists or disables every module the `KM*` checks cover (the lists come
   from `crates/rules/src/modprobe.rs`, plus `algif_aead` for CopyFail,
@@ -108,9 +107,9 @@ Every hardened profile:
   `/etc/sysctl.d/zz-hardened-*.conf`, then comments out the keys the running
   kernel does not have (`# not available on kernel <release>`) or refuses
   (`# rejected by kernel <release>`, e.g. `net.core.bpf_jit_enable` with
-  `CONFIG_BPF_JIT_ALWAYS_ON`, or the read-only `mc_forwarding`). The same
-  files apply cleanly on kernel 4.18 and 6.x, and show what a kernel cannot
-  do. rAudit still warns `missing key` for the keys the kernel lacks.
+  `CONFIG_BPF_JIT_ALWAYS_ON`, or the read-only `mc_forwarding`). The same files
+  apply cleanly on kernel 4.18 and 6.x, and show what a kernel cannot do. rAudit
+  still warns `missing key` for the keys the kernel lacks.
 
 ### How it works
 
@@ -120,9 +119,9 @@ Every hardened profile:
 4. Boots QEMU VMs with KVM acceleration (if available)
 5. Waits for SSH
 6. Applies hardening or insecure configuration via SSH
-7. Uploads raudit (built for the musl target, so it is fully static and does
-   not depend on the guest libc), waits for the NTP client to synchronize the
-   clock (so `SYT_010` does not race it), then runs it
+7. Uploads raudit (built for the musl target, so it is fully static and does not
+   depend on the guest libc), waits for the NTP client to synchronize the clock
+   (so `SYT_010` does not race it), then runs it
 8. Collects JSON output
 9. Shuts down VMs
 10. Compares JSON output against expected baselines in
@@ -163,8 +162,9 @@ just e2e_update
    (`hardened-setup.sh`, `insecure-setup.sh`).
 2. Register it in the `DISTROS` dict of `e2e/qemu_test.py` (release, cloud image
    URL and file name, SSH user and password).
-3. Generate the baselines: `python3 e2e/qemu_test.py all --distro <distro>
-   --update-baselines`, they are saved in `e2e/qemu/<distro>/expected/`.
+3. Generate the baselines:
+   `python3 e2e/qemu_test.py all --distro <distro> --update-baselines`, they are
+   saved in `e2e/qemu/<distro>/expected/`.
 
 ## Container tests (single application)
 
@@ -176,47 +176,47 @@ only the checks targeting that app (e.g. `--tags sshd` for OpenSSH). The
 expected baselines live next to the distro Containerfile, in
 `e2e/container/<app>/<distro>/expected/<profile>.json`.
 
-| app | tags | profiles | notes |
-| --- | --- | --- | --- |
-| `openssh` | `sshd` | hardened, weak | sshd runs in the foreground |
-| `clamav` | `clamav` | hardened, weak | hardened runs clamd with a minimal offline signature DB, weak uninstalls ClamAV |
-| `cron` | `cron` | hardened, weak | Debian-style `/etc/cron.*` layout, dcron on Alpine and Vixie cron on Ubuntu |
-| `apt` | `apt` | hardened, weak | Ubuntu only, `apt-config dump` keys and `/etc/apt` file permissions |
-| `group` | `group` | hardened, weak | static group/gshadow databases and file permissions |
-| `login_defs` | `login_defs` | hardened, weak | `/etc/login.defs`, the Alpine weak profile is the stock image without the file |
-| `nginx` | `nginx` | hardened, weak | hardened serves HTTPS behind a redirect with a self-signed cert |
-| `pam` | `pam` | hardened, weak | hardened reproduces the stock Debian `@include` layout, also runs `LDF_002` (tagged `pam`) |
-| `shell` | `shell` | hardened, weak | `TMOUT` in `/etc/profile.d/` |
-| `sudo` | `sudo` | hardened, weak | sudoers drop-ins validated with `visudo -c`, hardened keeps a distro-style `README` and a dot-file drop-in as parser regression guards |
-| `user` | `user` | hardened, weak | static passwd/shadow databases, home directories and file permissions (`USR_100`..`USR_107`) |
+| app          | tags         | profiles       | notes                                                                                                                                  |
+| ------------ | ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `openssh`    | `sshd`       | hardened, weak | sshd runs in the foreground                                                                                                            |
+| `clamav`     | `clamav`     | hardened, weak | hardened runs clamd with a minimal offline signature DB, weak uninstalls ClamAV                                                        |
+| `cron`       | `cron`       | hardened, weak | Debian-style `/etc/cron.*` layout, dcron on Alpine and Vixie cron on Ubuntu                                                            |
+| `apt`        | `apt`        | hardened, weak | Ubuntu only, `apt-config dump` keys and `/etc/apt` file permissions                                                                    |
+| `group`      | `group`      | hardened, weak | static group/gshadow databases and file permissions                                                                                    |
+| `login_defs` | `login_defs` | hardened, weak | `/etc/login.defs`, the Alpine weak profile is the stock image without the file                                                         |
+| `nginx`      | `nginx`      | hardened, weak | hardened serves HTTPS behind a redirect with a self-signed cert                                                                        |
+| `pam`        | `pam`        | hardened, weak | hardened reproduces the stock Debian `@include` layout, also runs `LDF_002` (tagged `pam`)                                             |
+| `shell`      | `shell`      | hardened, weak | `TMOUT` in `/etc/profile.d/`                                                                                                           |
+| `sudo`       | `sudo`       | hardened, weak | sudoers drop-ins validated with `visudo -c`, hardened keeps a distro-style `README` and a dot-file drop-in as parser regression guards |
+| `user`       | `user`       | hardened, weak | static passwd/shadow databases, home directories and file permissions (`USR_100`..`USR_107`)                                           |
 
 ### Why both distros
 
 The same profiles are applied on both, but the two families exercise different
 check paths, which is the point of running both:
 
-| | alpine | ubuntu |
-| --- | --- | --- |
-| base image | `alpine:3.22` (musl) | `ubuntu:24.04`, noble, the release the QEMU VMs run |
-| cron daemon | dcron, `crond` | Vixie cron, `cron` |
-| `SSH_016`..`SSH_020`, `SSH_036`, `SSH_044` | warn, the Alpine openssh build does not report those options (finding 1) | configured by both profiles: they pass in hardened and fail in weak |
-| `SSH_001` (`FingerprintHash`) | the weak profile cannot set `md5`, openssh rejects it | the weak profile sets `md5` and fails |
-| `SSH_038` (`KexAlgorithms`) | passes with the openssh 10.0 defaults | can never pass, openssh 9.6p1 has no `mlkem768x25519-sha256` ([U3](findings_ubuntu.md#u3-ssh_038-pins-a-kexalgorithms-list-that-only-recent-openssh-provides)) |
-| `SSH_042` (sftp-server path) | needs a `/usr/lib/openssh/sftp-server` symlink | native path |
-| `GRP_006` (`shadow` group) | skipped, Alpine is not Debian | runs: empty in hardened, one member in weak |
-| `/etc/shadow`, `/etc/gshadow`, `/etc/gshadow-` | `root:root` `0600`, the hardened profile has no gshadow at all | `root:shadow` `0640`, gshadow populated with locked entries |
-| `USR_016` (root disabled) | root shell is `/sbin/nologin` | root keeps `/bin/bash` with a locked (`*`) shadow entry |
-| `USR_005` (system account shells) | the stock `/sbin/shutdown` and `/sbin/halt` accounts | the stock `/usr/sbin/nologin` set and `sync` |
-| periodic cron scripts | none, dcron ships nothing | the stock `0755` scripts are kept, regression guard for finding 6 |
-| `--tags cron` findings | 26 | 26 |
-| `--tags group` findings | 11 | 12 (`GRP_006`) |
-| `--tags apt` findings | not built, Alpine has no apt | 19 |
-| `/etc/login.defs` | not shipped: the hardened profile adds a minimal one, the weak profile has none and every `LDF_*` warns | the stock noble file with keys edited; in weak, `LDF_009` passes `LOGIN_RETRIES 5` ([U5](findings_ubuntu.md#u5-ldf_009-allows-login_retries-up-to-10-while-its-title-says--3)) |
+|                                                | alpine                                                                                                  | ubuntu                                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| base image                                     | `alpine:3.22` (musl)                                                                                    | `ubuntu:24.04`, noble, the release the QEMU VMs run                                                                                                                            |
+| cron daemon                                    | dcron, `crond`                                                                                          | Vixie cron, `cron`                                                                                                                                                             |
+| `SSH_016`..`SSH_020`, `SSH_036`, `SSH_044`     | warn, the Alpine openssh build does not report those options (finding 1)                                | configured by both profiles: they pass in hardened and fail in weak                                                                                                            |
+| `SSH_001` (`FingerprintHash`)                  | the weak profile cannot set `md5`, openssh rejects it                                                   | the weak profile sets `md5` and fails                                                                                                                                          |
+| `SSH_038` (`KexAlgorithms`)                    | passes with the openssh 10.0 defaults                                                                   | can never pass, openssh 9.6p1 has no `mlkem768x25519-sha256` ([U3](findings_ubuntu.md#u3-ssh_038-pins-a-kexalgorithms-list-that-only-recent-openssh-provides))                 |
+| `SSH_042` (sftp-server path)                   | needs a `/usr/lib/openssh/sftp-server` symlink                                                          | native path                                                                                                                                                                    |
+| `GRP_006` (`shadow` group)                     | skipped, Alpine is not Debian                                                                           | runs: empty in hardened, one member in weak                                                                                                                                    |
+| `/etc/shadow`, `/etc/gshadow`, `/etc/gshadow-` | `root:root` `0600`, the hardened profile has no gshadow at all                                          | `root:shadow` `0640`, gshadow populated with locked entries                                                                                                                    |
+| `USR_016` (root disabled)                      | root shell is `/sbin/nologin`                                                                           | root keeps `/bin/bash` with a locked (`*`) shadow entry                                                                                                                        |
+| `USR_005` (system account shells)              | the stock `/sbin/shutdown` and `/sbin/halt` accounts                                                    | the stock `/usr/sbin/nologin` set and `sync`                                                                                                                                   |
+| periodic cron scripts                          | none, dcron ships nothing                                                                               | the stock `0755` scripts are kept, regression guard for finding 6                                                                                                              |
+| `--tags cron` findings                         | 26                                                                                                      | 26                                                                                                                                                                             |
+| `--tags group` findings                        | 11                                                                                                      | 12 (`GRP_006`)                                                                                                                                                                 |
+| `--tags apt` findings                          | not built, Alpine has no apt                                                                            | 19                                                                                                                                                                             |
+| `/etc/login.defs`                              | not shipped: the hardened profile adds a minimal one, the weak profile has none and every `LDF_*` warns | the stock noble file with keys edited; in weak, `LDF_009` passes `LOGIN_RETRIES 5` ([U5](findings_ubuntu.md#u5-ldf_009-allows-login_retries-up-to-10-while-its-title-says--3)) |
 
-Profile files that are not distro specific (`pam.d`, the sudoers files, the
-cron jobs, `profile.d/timeout.sh`) are duplicated verbatim in both contexts, so
-each context stays self-contained and buildable on its own; keep the two copies
-in sync when a profile changes.
+Profile files that are not distro specific (`pam.d`, the sudoers files, the cron
+jobs, `profile.d/timeout.sh`) are duplicated verbatim in both contexts, so each
+context stays self-contained and buildable on its own; keep the two copies in
+sync when a profile changes.
 
 ```bash
 just e2e_container_hardened   # hardened OpenSSH containers, both distros
@@ -247,7 +247,7 @@ python3 e2e/container_test.py openssh all --runtime podman
    probe like `pidof sshd`, or the `/run/app-ready` marker for apps that are
    pure configuration)
 4. Copies the release raudit binary into the container
-5. Runs `raudit --json --tags <app tags>` inside it
+5. Runs `raudit --format json --tags <app tags>` inside it
 6. Compares the JSON against the baselines in
    `e2e/container/<app>/<distro>/expected/` (`<profile>.json`), with the same
    volatile-field stripping as the QEMU tests
@@ -261,21 +261,21 @@ python3 e2e/container_test.py openssh all --runtime podman
 
 ### Checks that cannot pass in containers
 
-Some checks can never reach `Pass` inside a container, they are recorded as
-such in the baselines (see [findings.md](findings.md) and
+Some checks can never reach `Pass` inside a container, they are recorded as such
+in the baselines (see [findings.md](findings.md) and
 [findings_ubuntu.md](findings_ubuntu.md) for the details):
 
-- OpenSSH on Alpine: `SSH_016`..`SSH_020` (Kerberos/GSSAPI), `SSH_044` (PAM)
-  and `SSH_036` (`PrintLastLog`, no wtmp/lastlog on musl) warn because the
-  current Alpine `openssh-server` build does not report those options in
-  `sshd -T`. On Ubuntu those seven are configured and pass, but `SSH_038`
-  fails instead: noble ships openssh 9.6p1 and the check pins an openssh 10
-  `KexAlgorithms` list ([findings_ubuntu.md](findings_ubuntu.md), `U3`).
-  `SSH_045`/`SSH_046` (systemd unit files) are skipped on both.
+- OpenSSH on Alpine: `SSH_016`..`SSH_020` (Kerberos/GSSAPI), `SSH_044` (PAM) and
+  `SSH_036` (`PrintLastLog`, no wtmp/lastlog on musl) warn because the current
+  Alpine `openssh-server` build does not report those options in `sshd -T`. On
+  Ubuntu those seven are configured and pass, but `SSH_038` fails instead: noble
+  ships openssh 9.6p1 and the check pins an openssh 10 `KexAlgorithms` list
+  ([findings_ubuntu.md](findings_ubuntu.md), `U3`). `SSH_045`/`SSH_046` (systemd
+  unit files) are skipped on both.
 - cron: `CRN_001`/`CRN_002` (systemd unit files) and `CRN_200`..`CRN_203`
   (anacron, not installed) are skipped on both distros.
-- sudo: `SUD_900` warns without auditctl, auditd cannot run in an
-  unprivileged container.
+- sudo: `SUD_900` warns without auditctl, auditd cannot run in an unprivileged
+  container.
 
 Every other check passes in every hardened profile, except `SSH_038` on Ubuntu.
 
@@ -286,18 +286,17 @@ Every other check passes in every hardened profile, except `SSH_038` on Ubuntu.
    profile name as argument. For apps without a daemon, apply the profile,
    `touch /run/app-ready` and `exec sleep infinity`.
 2. Register it in the `APPS` dict of `e2e/container_test.py` (raudit tags,
-   profiles, readiness probe command of each distro). An app that only exists
-   on some distros (apt) creates only those contexts and lists them in
-   `distros`.
-3. Generate the baselines: `python3 e2e/container_test.py <app> all
-   --update-baselines`, they are saved in
-   `e2e/container/<app>/<distro>/expected/`.
+   profiles, readiness probe command of each distro). An app that only exists on
+   some distros (apt) creates only those contexts and lists them in `distros`.
+3. Generate the baselines:
+   `python3 e2e/container_test.py <app> all --update-baselines`, they are saved
+   in `e2e/container/<app>/<distro>/expected/`.
 
 ## TODO
 
 - Install Podman or Docker on hardened and insecure and run containers
 - Add e2e test on the following plateforms: oracle linux, rockylinux, aws linux
-  bazzite, arch, vanillaos, tinycore, tails, pureos, proxmox-ve,
-  popos, mint, opensuse, manjaro, nixos, guix, gentoo, fedora, endless,
-  endeavouros, void, zorin, azurelinux, zorin, centos,  elementary, cachyos,
-  and if possible all the major cloud Linux OS like AWSLinux
+  bazzite, arch, vanillaos, tinycore, tails, pureos, proxmox-ve, popos, mint,
+  opensuse, manjaro, nixos, guix, gentoo, fedora, endless, endeavouros, void,
+  zorin, azurelinux, zorin, centos, elementary, cachyos, and if possible all the
+  major cloud Linux OS like AWSLinux

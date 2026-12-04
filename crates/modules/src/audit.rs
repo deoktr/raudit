@@ -92,9 +92,8 @@ fn parse_audit_config(content: String) -> AuditConfig {
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .filter_map(|line| {
-            line.split_once('=').map(|(key, value)| {
-                (key.trim().to_ascii_lowercase(), value.trim().to_string())
-            })
+            line.split_once('=')
+                .map(|(key, value)| (key.trim().to_ascii_lowercase(), value.trim().to_string()))
         })
         .collect()
 }
@@ -177,7 +176,10 @@ Space_Left_Action =  email  \n"
         );
         assert_eq!(
             audit_config_value(&config, "disk_error_action", "HALT"),
-            (check::CheckState::Fail, Some("`SUSPEND != HALT`".to_string()))
+            (
+                check::CheckState::Fail,
+                Some("`SUSPEND != HALT`".to_string())
+            )
         );
         assert_eq!(
             audit_config_value(&config, "admin_space_left_action", "HALT").0,

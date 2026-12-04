@@ -251,6 +251,41 @@ pub fn check_sshd_config(key_upper: &str, value: &str) -> check::CheckReturn {
     })
 }
 
+/// Check that a comma-separated algorithm list (e.g. `KexAlgorithms`,
+/// `Ciphers`, `MACs`) only contains algorithms from `allowed`.
+///
+/// `allowed` is an "at most" list: algorithms from it may be missing, but any
+/// algorithm not in it makes the check fail.
+pub fn check_sshd_config_algos(key_upper: &str, allowed: &str) -> check::CheckReturn {
+    // command `sshd -T` outputs configuration to lowercase
+    let kl = key_upper.to_lowercase();
+    let key = kl.as_str();
+    SSHD_CONFIG.with(|sshd_config| match sshd_config.get(key) {
+        Some(val) => check_algos_value(val, allowed),
+        None => (
+            check::CheckState::Fail,
+            Some(format!("`{}` not reported by `sshd -T`", key)),
+        ),
+    })
+}
+
+fn check_algos_value(val: &str, allowed: &str) -> check::CheckReturn {
+    let allowed: Vec<&str> = allowed.split(',').map(str::trim).collect();
+    let extra: Vec<&str> = val
+        .split(',')
+        .map(str::trim)
+        .filter(|a| !a.is_empty() && !allowed.contains(a))
+        .collect();
+    if extra.is_empty() {
+        (check::CheckState::Pass, None)
+    } else {
+        (
+            check::CheckState::Fail,
+            Some(format!("not allowed: `{}`", extra.join(","))),
+        )
+    }
+}
+
 /// Check the `subsystem sftp` line reported by `sshd -T` for the logging
 /// options, whatever the sftp-server path is.
 ///
@@ -335,5 +370,19 @@ mod tests {
         assert_eq!(parse_sshd_version("not openssh"), None);
         assert_eq!(parse_sshd_version("OpenSSH_9.6"), None);
         assert_eq!(parse_sshd_version("OpenSSH_9p1"), None);
+    }
+
+    #[test]
+    fn test_check_algos_value() {
+        let allowed = "a,b,c";
+        assert_eq!(
+            check_algos_value("a,b,c", allowed).0,
+            check::CheckState::Pass
+        );
+        assert_eq!(check_algos_value("c,a", allowed).0, check::CheckState::Pass);
+        assert_eq!(check_algos_value("b", allowed).0, check::CheckState::Pass);
+        let (state, msg) = check_algos_value("a,d,c,e", allowed);
+        assert_eq!(state, check::CheckState::Fail);
+        assert_eq!(msg.as_deref(), Some("not allowed: `d,e`"));
     }
 }

@@ -54,6 +54,52 @@ fn matches_selector(tags: &[String], selector: &[Vec<String>]) -> bool {
         .any(|group| group.iter().all(|tag| tags.contains(tag)))
 }
 
+/// Keep a single check per ID among variants.
+///
+/// For every ID registered more than once, the first check whose variant is in
+/// `selected` is kept, otherwise the first registered one (the default). Checks
+/// with a unique ID are untouched. Returns the selected variant names that no
+/// check declares, so the caller can reject typos.
+pub fn resolve_variants(selected: &[String]) -> Vec<String> {
+    let mut report = REPORT.lock().unwrap();
+
+    let unknown = selected
+        .iter()
+        .filter(|name| {
+            !report
+                .checks
+                .iter()
+                .any(|c| c.variant.as_deref() == Some(name.as_str()))
+        })
+        .cloned()
+        .collect();
+
+    // id -> (index kept, whether it was explicitly selected)
+    let mut chosen: HashMap<String, (usize, bool)> = HashMap::new();
+    for (i, check) in report.checks.iter().enumerate() {
+        let is_selected = check.variant.as_ref().is_some_and(|v| selected.contains(v));
+        match chosen.get(&check.id) {
+            None => {
+                chosen.insert(check.id.clone(), (i, is_selected));
+            }
+            Some((_, false)) if is_selected => {
+                chosen.insert(check.id.clone(), (i, true));
+            }
+            Some(_) => (),
+        }
+    }
+
+    let keep: HashSet<usize> = chosen.into_values().map(|(i, _)| i).collect();
+    let mut index = 0;
+    report.checks.retain(|_| {
+        let kept = keep.contains(&index);
+        index += 1;
+        kept
+    });
+
+    unknown
+}
+
 /// Filter checks by their tags.
 pub fn filter_tags(selector: TagSelector) {
     if selector.is_empty() {

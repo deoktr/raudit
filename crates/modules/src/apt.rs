@@ -162,23 +162,19 @@ APT::Sandbox::Seccomp \"1\";
             .to_string(),
         );
         assert_eq!(lines.len(), 3);
-        assert!(lines.get("Acquire::http::AllowRedirect").is_some());
+        assert!(lines.contains_key("Acquire::http::AllowRedirect"));
         assert_eq!(
             lines.get("Acquire::http::AllowRedirect").unwrap(),
             &"false".to_string()
         );
-        assert!(
-            lines
-                .get("Acquire::AllowDowngradeToInsecureRepositories")
-                .is_some()
-        );
+        assert!(lines.contains_key("Acquire::AllowDowngradeToInsecureRepositories"));
         assert_eq!(
             lines
                 .get("Acquire::AllowDowngradeToInsecureRepositories")
                 .unwrap(),
             &"false".to_string()
         );
-        assert!(lines.get("APT::Sandbox::Seccomp").is_some());
+        assert!(lines.contains_key("APT::Sandbox::Seccomp"));
         assert_eq!(
             lines.get("APT::Sandbox::Seccomp").unwrap(),
             &"1".to_string()
