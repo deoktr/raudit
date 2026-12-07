@@ -5,7 +5,7 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
 - **QEMU VM**: full-system audit of hardened and insecure Ubuntu, Debian and
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
-  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, nginx, PAM,
+  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, nginx, PAM, Redis,
   shell timeout, sudo and users), built once on Alpine and once on Ubuntu (apt
   on Ubuntu only).
 
@@ -199,6 +199,7 @@ the same container, baselines `expected/<profile>-<variant>.json` (e.g.
 | `group`      | `group`      | hardened, weak | static group/gshadow databases and file permissions                                                                                    |
 | `login_defs` | `login_defs` | hardened, weak | `/etc/login.defs`, the Alpine weak profile is the stock image without the file                                                         |
 | `nginx`      | `nginx`      | hardened, weak | hardened serves HTTPS behind a redirect with a self-signed cert                                                                        |
+| `redis`      | `redis`      | hardened, weak | TLS listener with a self-signed cert; PQC checks pass on Alpine (OpenSSL 3.5) and fail on noble (OpenSSL 3.0) even in hardened |
 | `pam`        | `pam`        | hardened, weak | hardened reproduces the stock Debian `@include` layout, also runs `LDF_002` (tagged `pam`)                                             |
 | `shell`      | `shell`      | hardened, weak | `TMOUT` in `/etc/profile.d/`                                                                                                           |
 | `sudo`       | `sudo`       | hardened, weak | sudoers drop-ins validated with `visudo -c`, hardened keeps a distro-style `README` and a dot-file drop-in as parser regression guards |

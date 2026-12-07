@@ -41,6 +41,7 @@ pub mod openssh_client;
 pub mod openssh_server;
 pub mod pam;
 pub mod podman;
+pub mod redis;
 pub mod secureboot;
 pub mod shell;
 pub mod sudo;
@@ -75,6 +76,7 @@ pub fn add_all_checks() {
     openssh_server::add_checks();
     pam::add_checks();
     podman::add_checks();
+    redis::add_checks();
     secureboot::add_checks();
     shell::add_checks();
     sudo::add_checks();

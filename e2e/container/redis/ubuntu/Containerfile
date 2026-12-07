@@ -1,0 +1,28 @@
+# Ubuntu image running Redis with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The Ubuntu release is pinned to the LTS the QEMU e2e VMs run (noble). Noble
+# ships OpenSSL 3.0, without ML-KEM, so the post-quantum checks (RDS_009,
+# RDS_011) fail even in the hardened profile. A self-signed certificate is
+# generated at build time for the TLS listener.
+FROM docker.io/ubuntu:24.04
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        redis-server \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/redis/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/redis/tls/e2e.key \
+        -out /etc/redis/tls/e2e.crt \
+    && chown -R redis:redis /etc/redis/tls \
+    && chmod 600 /etc/redis/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

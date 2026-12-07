@@ -95,6 +95,11 @@ APPS = {
         "profiles": ["hardened", "weak"],
         "ready_cmd": {"alpine": ["pidof", "nginx"], "ubuntu": ["pidof", "nginx"]},
     },
+    "redis": {
+        "tags": "redis",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": {"alpine": ["pidof", "redis-server"], "ubuntu": ["pidof", "redis-server"]},
+    },
     "pam": {
         "tags": "pam",
         "profiles": ["hardened", "weak"],

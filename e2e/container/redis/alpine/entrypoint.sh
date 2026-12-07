@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+profile="${1:-hardened}"
+src="/profiles/${profile}"
+
+if [ ! -f "${src}/redis.conf" ]; then
+    echo "unknown profile: ${profile}" >&2
+    exit 1
+fi
+
+cp "${src}/redis.conf" /etc/redis.conf
+chown redis:redis /etc/redis.conf
+
+exec su -s /bin/sh redis -c "exec redis-server /etc/redis.conf"

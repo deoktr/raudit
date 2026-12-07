@@ -1,0 +1,190 @@
+/*
+ * rAudit, a Linux security auditing toolkit
+ * Copyright (C) 2024 - 2025  deoktr
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+//! TLS library detection and helpers shared by the TLS servers modules.
+
+/// TLS library a server runs with.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TlsLibrary {
+    OpenSsl(u32, u32),
+    LibreSsl(u32, u32),
+    BoringSsl,
+    AwsLc,
+    Unknown(String),
+}
+
+impl TlsLibrary {
+    /// Whether the library implements the ML-KEM hybrid key exchange groups.
+    ///
+    /// OpenSSL 3.5, LibreSSL 4.1, BoringSSL and AWS-LC ship X25519MLKEM768.
+    pub fn supports_mlkem(&self) -> bool {
+        match self {
+            TlsLibrary::OpenSsl(major, minor) => (*major, *minor) >= (3, 5),
+            TlsLibrary::LibreSsl(major, minor) => (*major, *minor) >= (4, 1),
+            TlsLibrary::BoringSsl | TlsLibrary::AwsLc => true,
+            TlsLibrary::Unknown(_) => false,
+        }
+    }
+
+    /// Whether the library offers an ML-KEM hybrid group in its default
+    /// group list, used when the server sets no group list.
+    ///
+    /// Only OpenSSL 3.5+ is known to put X25519MLKEM768 first by default.
+    pub fn mlkem_by_default(&self) -> bool {
+        matches!(self, TlsLibrary::OpenSsl(major, minor) if (*major, *minor) >= (3, 5))
+    }
+
+    pub fn name(&self) -> String {
+        match self {
+            TlsLibrary::OpenSsl(major, minor) => format!("OpenSSL {}.{}", major, minor),
+            TlsLibrary::LibreSsl(major, minor) => format!("LibreSSL {}.{}", major, minor),
+            TlsLibrary::BoringSsl => "BoringSSL".to_string(),
+            TlsLibrary::AwsLc => "AWS-LC".to_string(),
+            TlsLibrary::Unknown(line) => line.clone(),
+        }
+    }
+}
+
+/// Parse `major.minor` out of a version string such as `3.5.1`.
+pub fn parse_major_minor(version: &str) -> Option<(u32, u32)> {
+    let mut parts = version.split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts
+        .next()?
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .ok()?;
+    Some((major, minor))
+}
+
+/// Find the first TLS library name followed by its version in `text`, such
+/// as `OpenSSL 3.5.1 1 Jul 2025`, the output of `openssl version`.
+///
+/// `None` when no known library is named, `Unknown` when its version does
+/// not parse.
+pub fn parse_library(text: &str) -> Option<TlsLibrary> {
+    let mut tokens = text.split_whitespace();
+    while let Some(token) = tokens.next() {
+        let version = tokens.clone().next().unwrap_or_default();
+        let versioned = |build: fn(u32, u32) -> TlsLibrary| {
+            parse_major_minor(version).map_or_else(
+                || TlsLibrary::Unknown(text.trim().to_string()),
+                |(major, minor)| build(major, minor),
+            )
+        };
+        match token {
+            "OpenSSL" => return Some(versioned(TlsLibrary::OpenSsl)),
+            "LibreSSL" => return Some(versioned(TlsLibrary::LibreSsl)),
+            "BoringSSL" => return Some(TlsLibrary::BoringSsl),
+            "AWS-LC" | "AWS-LC," => return Some(TlsLibrary::AwsLc),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Whether an OpenSSL group list holds an ML-KEM hybrid group.
+///
+/// OpenSSL 3.5 group lists may use the `:`, `/`, `*`, `?` and `-` syntax,
+/// a removed (`-`) group does not count.
+pub fn curve_list_has_mlkem(value: &str) -> bool {
+    value
+        .split([':', '/', ' '])
+        .map(|group| group.trim())
+        .filter(|group| !group.starts_with('-'))
+        .map(|group| group.trim_start_matches(['*', '?']))
+        .any(|group| group.to_ascii_lowercase().contains("mlkem"))
+}
+
+/// Protocols older than TLS 1.2, broken or deprecated (RFC 8996).
+pub const WEAK_PROTOCOLS: [&str; 4] = ["SSLv2", "SSLv3", "TLSv1", "TLSv1.1"];
+
+/// Cipher string keywords selecting broken or unauthenticated TLS 1.2 ciphers.
+const WEAK_CIPHER_KEYWORDS: [&str; 13] = [
+    "NULL", "eNULL", "aNULL", "EXPORT", "EXP", "RC4", "DES", "3DES", "MD5", "IDEA", "SEED", "LOW",
+    "ADH",
+];
+
+/// Weak entries enabled by an OpenSSL TLS 1.2 cipher string.
+///
+/// Entries prefixed with `!` or `-` remove ciphers and are ignored, an entry
+/// is weak when one of its `+` separated parts names a weak keyword.
+pub fn weak_ciphers(value: &str) -> Vec<String> {
+    value
+        .split([':', ',', ' '])
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty() && !entry.starts_with(['!', '-']))
+        .map(|entry| entry.trim_start_matches('+'))
+        .filter(|entry| {
+            entry.split(['+', '-', '_']).any(|part| {
+                WEAK_CIPHER_KEYWORDS
+                    .iter()
+                    .any(|weak| part.eq_ignore_ascii_case(weak))
+            })
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_library() {
+        assert_eq!(
+            parse_library("OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)"),
+            Some(TlsLibrary::OpenSsl(3, 5))
+        );
+        assert_eq!(
+            parse_library("LibreSSL 4.1.0"),
+            Some(TlsLibrary::LibreSsl(4, 1))
+        );
+        assert!(matches!(
+            parse_library("OpenSSL x"),
+            Some(TlsLibrary::Unknown(_))
+        ));
+        assert_eq!(parse_library("nothing here"), None);
+        assert!(TlsLibrary::OpenSsl(3, 5).supports_mlkem());
+        assert!(!TlsLibrary::OpenSsl(3, 4).supports_mlkem());
+        assert!(!TlsLibrary::LibreSsl(4, 0).supports_mlkem());
+    }
+
+    #[test]
+    fn test_curve_list_has_mlkem() {
+        assert!(curve_list_has_mlkem("X25519MLKEM768:X25519:prime256v1"));
+        assert!(curve_list_has_mlkem("*X25519MLKEM768 / X25519:?secp256r1"));
+        assert!(!curve_list_has_mlkem("X25519:prime256v1"));
+        assert!(!curve_list_has_mlkem("DEFAULT:-X25519MLKEM768"));
+    }
+
+    #[test]
+    fn test_weak_ciphers() {
+        assert!(weak_ciphers("DEFAULT:!MEDIUM:!aNULL:!RC4").is_empty());
+        assert!(
+            weak_ciphers("ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305").is_empty()
+        );
+        assert_eq!(weak_ciphers("HIGH:RC4-SHA"), vec!["RC4-SHA"]);
+        assert_eq!(
+            weak_ciphers("DES-CBC3-SHA:aNULL"),
+            vec!["DES-CBC3-SHA", "aNULL"]
+        );
+    }
+}

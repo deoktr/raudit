@@ -19,6 +19,7 @@
 use std::process;
 use std::process::Stdio;
 
+use crate::tls::{self, TlsLibrary, curve_list_has_mlkem};
 use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
@@ -510,6 +511,188 @@ pub fn init_nginx_config() {
     NGINX_CONFIG.init(get_nginx_config);
 }
 
+static NGINX_TLS_LIBRARY: State<TlsLibrary> = State::new("nginx TLS library");
+
+/// Parse the TLS library out of the `nginx -V` output.
+///
+/// The `running with` line, printed when the runtime library differs from
+/// the build one, wins over `built with`.
+fn parse_tls_library(output: &str) -> Option<TlsLibrary> {
+    let line = output
+        .lines()
+        .find(|line| line.contains("running with"))
+        .or_else(|| output.lines().find(|line| line.starts_with("built with")))?;
+
+    let relevant = line
+        .split_once("running with")
+        .map_or(line, |(_, running)| running);
+    Some(
+        tls::parse_library(relevant)
+            .unwrap_or_else(|| TlsLibrary::Unknown(line.trim().to_string())),
+    )
+}
+
+/// Get the nginx TLS library by running `nginx -V`.
+fn get_nginx_tls_library() -> Result<TlsLibrary, String> {
+    let output = process::Command::new("nginx")
+        .stdin(Stdio::null())
+        .arg("-V")
+        .output()
+        .map_err(|err| format!("failed to run `nginx -V`: {}", err))?;
+
+    // nginx prints its version information on stderr
+    let mut text = String::from_utf8_lossy(&output.stderr).into_owned();
+    text.push_str(&String::from_utf8_lossy(&output.stdout));
+
+    parse_tls_library(&text).ok_or_else(|| "no TLS library found in `nginx -V`".to_string())
+}
+
+/// Init the nginx TLS library by running `nginx -V`.
+pub fn init_nginx_tls_library() {
+    NGINX_TLS_LIBRARY.init(get_nginx_tls_library);
+}
+
+/// Check that nginx runs with a TLS library implementing ML-KEM.
+pub fn check_tls_library_pqc() -> check::CheckReturn {
+    NGINX_TLS_LIBRARY.with(|library| {
+        if library.supports_mlkem() {
+            (check::CheckState::Pass, Some(library.name()))
+        } else {
+            (
+                check::CheckState::Fail,
+                Some(format!(
+                    "`{}` has no ML-KEM hybrid key exchange support",
+                    library.name()
+                )),
+            )
+        }
+    })
+}
+
+/// Whether a server terminates TLS: a `listen` with `ssl` or `quic`, or the
+/// legacy `ssl on`.
+fn server_uses_tls(server: &NginxBlock) -> bool {
+    server
+        .directives
+        .iter()
+        .any(|directive| match directive.name.as_str() {
+            "listen" => directive
+                .value
+                .split_whitespace()
+                .any(|token| token == "ssl" || token == "quic"),
+            "ssl" => directive.value == "on",
+            _ => false,
+        })
+}
+
+/// Walk the tree, `inherited` holds the value of `name` in effect from the
+/// parents, and collect `(server_name, effective value)` for each TLS server.
+fn collect_tls_server_values(
+    block: &NginxBlock,
+    name: &str,
+    inherited: Option<&str>,
+    results: &mut Vec<(String, Option<String>)>,
+) {
+    let effective = block
+        .directives
+        .iter()
+        .rev()
+        .find(|directive| directive.name == name)
+        .map(|directive| directive.value.as_str())
+        .or(inherited);
+
+    if block.name == "server" {
+        if server_uses_tls(block) {
+            results.push((server_name(block), effective.map(str::to_string)));
+        }
+        return;
+    }
+    for child in &block.blocks {
+        collect_tls_server_values(child, name, effective, results);
+    }
+}
+
+/// `(server_name, effective value of name)` for every TLS server, root-level
+/// directives of a flattened `nginx -T` dump are the http-level ones.
+fn tls_server_values(config: &NginxConfig, name: &str) -> Vec<(String, Option<String>)> {
+    let root = config
+        .directives
+        .iter()
+        .rev()
+        .find(|directive| directive.name == name)
+        .map(|directive| directive.value.as_str());
+
+    let mut results = Vec::new();
+    for block in &config.blocks {
+        collect_tls_server_values(block, name, root, &mut results);
+    }
+    results
+}
+
+/// Whether an `ssl_protocols` value enables TLS 1.3, nginx enables it by
+/// default since 1.23.4.
+fn protocols_allow_tls13(value: Option<&str>) -> bool {
+    value.is_none_or(|value| value.split_whitespace().any(|token| token == "TLSv1.3"))
+}
+
+/// Check that every TLS server allows TLS 1.3, the hybrid ML-KEM key
+/// exchange only exists in TLS 1.3.
+pub fn check_tls13_enabled() -> check::CheckReturn {
+    NGINX_CONFIG.with(|config| {
+        let offenders: Vec<String> = tls_server_values(config, "ssl_protocols")
+            .into_iter()
+            .filter(|(_, value)| !protocols_allow_tls13(value.as_deref()))
+            .map(|(server, _)| server)
+            .collect();
+
+        if offenders.is_empty() {
+            (check::CheckState::Pass, None)
+        } else {
+            (
+                check::CheckState::Fail,
+                Some(format!("TLSv1.3 disabled in: `{}`", offenders.join("`, `"))),
+            )
+        }
+    })
+}
+
+/// Check that every TLS server offers an ML-KEM hybrid key exchange group.
+///
+/// An unset or `auto` `ssl_ecdh_curve` uses the TLS library defaults, which
+/// include X25519MLKEM768 with OpenSSL 3.5+.
+pub fn check_ecdh_curve_pqc() -> check::CheckReturn {
+    NGINX_CONFIG.with(|config| {
+        let library = NGINX_TLS_LIBRARY.try_get().ok();
+
+        let mut offenders = Vec::new();
+        for (server, value) in tls_server_values(config, "ssl_ecdh_curve") {
+            let ok = match value.as_deref() {
+                None | Some("auto") => library.is_some_and(TlsLibrary::mlkem_by_default),
+                Some(list) => curve_list_has_mlkem(list),
+            };
+            if !ok {
+                offenders.push(format!(
+                    "{} ({})",
+                    server,
+                    value.unwrap_or_else(|| "library default".to_string())
+                ));
+            }
+        }
+
+        if offenders.is_empty() {
+            (check::CheckState::Pass, None)
+        } else {
+            (
+                check::CheckState::Fail,
+                Some(format!(
+                    "no ML-KEM hybrid group offered by: `{}`",
+                    offenders.join("`, `")
+                )),
+            )
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -751,5 +934,41 @@ http {
         }
         assert!(server_listens_on_http(servers[0]));
         assert!(!block_redirects_to_https(servers[0]));
+    }
+
+    #[test]
+    fn test_parse_tls_library() {
+        assert_eq!(
+            parse_tls_library(
+                "nginx version: nginx/1.28.0\nbuilt with OpenSSL 3.5.1 1 Jul 2025\nTLS SNI support enabled"
+            ),
+            Some(TlsLibrary::OpenSsl(3, 5))
+        );
+        assert_eq!(
+            parse_tls_library(
+                "built with OpenSSL 3.4.0 22 Oct 2024 (running with OpenSSL 3.5.0 8 Apr 2025)"
+            ),
+            Some(TlsLibrary::OpenSsl(3, 5))
+        );
+        assert_eq!(
+            parse_tls_library("built with LibreSSL 4.1.0"),
+            Some(TlsLibrary::LibreSsl(4, 1))
+        );
+    }
+
+    #[test]
+    fn test_tls_server_values_inheritance() {
+        let config = parse_nginx_config(
+            "http {\nssl_ecdh_curve X25519MLKEM768:X25519;\nssl_protocols TLSv1.2;\nserver {\nlisten 80;\n}\nserver {\nlisten 443 ssl;\nserver_name a;\n}\nserver {\nlisten 443 ssl;\nserver_name b;\nssl_ecdh_curve X25519;\nssl_protocols TLSv1.3;\n}\n}\n",
+        );
+        let curves = tls_server_values(&config, "ssl_ecdh_curve");
+        assert_eq!(curves.len(), 2);
+        assert!(curve_list_has_mlkem(curves[0].1.as_deref().unwrap()));
+        assert!(!curve_list_has_mlkem(curves[1].1.as_deref().unwrap()));
+
+        let protocols = tls_server_values(&config, "ssl_protocols");
+        assert!(!protocols_allow_tls13(protocols[0].1.as_deref()));
+        assert!(protocols_allow_tls13(protocols[1].1.as_deref()));
+        assert!(protocols_allow_tls13(None));
     }
 }

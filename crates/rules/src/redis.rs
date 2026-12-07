@@ -1,0 +1,153 @@
+use raudit_core::check;
+use raudit_core::check::Severity;
+use raudit_modules::redis;
+
+// TODO: add rules on ACL, protected-mode, bind and config file permissions
+
+pub fn add_checks() {
+    check::Check::new(
+        "RDS_001",
+        "Redis TLS listener is enabled",
+        Severity::High,
+        vec!["redis", "server", "tls"],
+        redis::check_tls_enabled,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("Redis speaks plaintext by default, exposing data and the `AUTH` password to anyone on the network path. Since Redis 6.0 a TLS listener is enabled by setting `tls-port`, with Redis built with TLS support.")
+    .with_fix("Set `tls-port 6379` with `tls-cert-file`, `tls-key-file` and `tls-ca-cert-file` in the Redis configuration.")
+    .with_link("https://redis.io/docs/latest/operate/oss_and_stack/management/security/encryption/")
+    .register();
+
+    check::Check::new(
+        "RDS_002",
+        "Redis plaintext listener is disabled",
+        Severity::High,
+        vec!["redis", "server", "tls"],
+        redis::check_plaintext_disabled,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("Enabling TLS does not close the plaintext port, Redis listens on the port 6379 unless `port 0` is set, and clients can keep connecting without encryption.")
+    .with_fix("Set `port 0` in the Redis configuration once every client uses TLS.")
+    .register();
+
+    check::Check::new(
+        "RDS_003",
+        "Redis TLS protocols older than TLS 1.2 are disabled",
+        Severity::High,
+        vec!["redis", "server", "tls"],
+        redis::check_no_weak_protocols,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("TLS 1.0 and TLS 1.1 are deprecated (RFC 8996) and rely on broken constructions. Redis enables only TLSv1.2 and TLSv1.3 when `tls-protocols` is unset, an explicit value may re-enable older protocols.")
+    .with_fix("Set `tls-protocols \"TLSv1.2 TLSv1.3\"`, or remove the directive.")
+    .with_link("https://datatracker.ietf.org/doc/html/rfc8996")
+    .register();
+
+    check::Check::new(
+        "RDS_004",
+        "Redis TLS 1.2 cipher list has no weak cipher",
+        Severity::Medium,
+        vec!["redis", "server", "tls"],
+        redis::check_no_weak_ciphers,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("The `tls-ciphers` directive selects the TLS 1.2 cipher suites, it must not enable NULL, anonymous, export, RC4, DES, 3DES, MD5 or other weak ciphers. The OpenSSL defaults, used when unset, exclude them.")
+    .with_fix("Set `tls-ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305`, or remove the directive.")
+    .register();
+
+    check::Check::new(
+        "RDS_005",
+        "Redis TLS server cipher preference is enforced",
+        Severity::Low,
+        vec!["redis", "server", "tls"],
+        redis::check_prefer_server_ciphers,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("By default Redis follows the client cipher preference, a client can then pick the weakest cipher the server allows. `tls-prefer-server-ciphers yes` makes the server order win.")
+    .with_fix("Set `tls-prefer-server-ciphers yes`.")
+    .register();
+
+    check::Check::new(
+        "RDS_006",
+        "Redis TLS clients must present a certificate",
+        Severity::Low,
+        vec!["redis", "server", "tls"],
+        redis::check_auth_clients,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("With `tls-auth-clients yes`, the default, clients and replicas must present a certificate signed by the configured CA, adding mutual TLS authentication on top of the ACL passwords. `no` or `optional` accept unauthenticated clients.")
+    .with_fix("Set `tls-auth-clients yes`, or remove the directive, and issue client certificates.")
+    .register();
+
+    check::Check::new(
+        "RDS_007",
+        "Redis replica connects to its master with TLS",
+        Severity::Medium,
+        vec!["redis", "server", "tls"],
+        redis::check_tls_replication,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("A replica connects to its master in plaintext unless `tls-replication yes` is set, the whole dataset then crosses the network unencrypted. Only servers with `replicaof` are checked.")
+    .with_fix("Set `tls-replication yes` on the replicas, and point `replicaof` at the master TLS port.")
+    .register();
+
+    check::Check::new(
+        "RDS_008",
+        "Redis cluster bus uses TLS",
+        Severity::Medium,
+        vec!["redis", "server", "tls"],
+        redis::check_tls_cluster,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("The cluster bus carries node gossip and failover messages, it stays plaintext unless `tls-cluster yes` is set. Only servers with `cluster-enabled yes` are checked.")
+    .with_fix("Set `tls-cluster yes` on every cluster node.")
+    .register();
+
+    check::Check::new(
+        "RDS_009",
+        "Redis TLS library supports post-quantum key exchange",
+        Severity::Medium,
+        vec!["redis", "server", "tls", "pqc"],
+        redis::check_tls_library_pqc,
+        vec![redis::init_redis_tls_library],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("Post-quantum key exchange protects TLS sessions recorded today against decryption by a future quantum computer (harvest now, decrypt later). Redis delegates the key exchange to its TLS library, which must implement the ML-KEM hybrid groups (X25519MLKEM768): OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or AWS-LC. The library is found with `ldd redis-server` and its version read from the library file.")
+    .with_fix("Upgrade Redis to a build linked against OpenSSL 3.5 or later.")
+    .with_link("https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/")
+    .register();
+
+    check::Check::new(
+        "RDS_010",
+        "Redis TLS 1.3 is enabled",
+        Severity::Medium,
+        vec!["redis", "server", "tls", "pqc"],
+        redis::check_tls13_enabled,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("The hybrid post-quantum key exchange groups are only defined for TLS 1.3, a server restricted to older protocols can never negotiate them. Redis enables TLS 1.3 by default when `tls-protocols` is unset.")
+    .with_fix("Set `tls-protocols \"TLSv1.2 TLSv1.3\"` (or `TLSv1.3` only), or remove the directive.")
+    .register();
+
+    check::Check::new(
+        "RDS_011",
+        "Redis TLS key exchange offers a post-quantum hybrid group",
+        Severity::Medium,
+        vec!["redis", "server", "tls", "pqc"],
+        redis::check_groups_pqc,
+        vec![redis::init_redis_config, redis::init_redis_tls_library],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("The `tls-groups` directive selects the key exchange groups offered by the server, an ML-KEM hybrid group (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024) must be in it for post-quantum clients to negotiate it. The directive only exists in recent Redis releases, older ones and an unset value use the TLS library defaults, which only offer X25519MLKEM768 with OpenSSL 3.5+.")
+    .with_fix("Link Redis against OpenSSL 3.5 or later, and if `tls-groups` is set, include `X25519MLKEM768` in it (e.g. `tls-groups X25519MLKEM768:X25519:prime256v1:secp384r1`).")
+    .register();
+}

@@ -309,7 +309,7 @@ What is supported:
 - Login.defs configuration.
 - Modprobe including blacklisted and disabled modules.
 - PAM rules.
-- OpenSSH server service and configuration.
+- OpenSSH server configuration.
 - OpenSSH client configuration.
 - Sudo configuration.
 - Users and groups.
@@ -327,6 +327,7 @@ What is supported:
 - Cron service and configuration.
 - Exploits mitigations.
 - Nginx.
+- Redis.
 
 Support planned:
 
@@ -334,7 +335,6 @@ Support planned:
 - IP and nftables.
 - Systemd units.
 - Apache.
-- Redis.
 - MySQL.
 - Squid.
 - PostgreSQL.
@@ -443,6 +443,7 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 - Fix all TODO and FIXME in code
 - Add flag to force printing the description and the fix for all checks
 - Improve documentation
+- Add a language/prose/grammar linter
 
 Rules:
 

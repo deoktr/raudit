@@ -72,4 +72,46 @@ pub fn add_checks() {
     .with_description("An HTTP to HTTPS redirect ensures all traffic is encrypted. Without it, users may inadvertently send data over unencrypted connections. Every server listening on the port 80 must hold the redirect, one in an unrelated vhost protects nobody.")
     .with_fix("Add a server block listening on port 80 with 'return 301 https://$host$request_uri;'.")
     .register();
+
+    check::Check::new(
+        "NGX_007",
+        "Nginx TLS library supports post-quantum key exchange",
+        Severity::Medium,
+        vec!["nginx", "server", "tls", "pqc"],
+        nginx::check_tls_library_pqc,
+        vec![nginx::init_nginx_tls_library],
+    )
+    .skip_when(nginx::skip_no_nginx)
+    .with_description("Post-quantum key exchange protects TLS sessions recorded today against decryption by a future quantum computer (harvest now, decrypt later). nginx delegates the key exchange to its TLS library, which must implement the ML-KEM hybrid groups (X25519MLKEM768): OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or AWS-LC. The library nginx runs with is read from `nginx -V`.")
+    .with_fix("Upgrade nginx to a build linked against OpenSSL 3.5 or later, or another TLS library implementing ML-KEM.")
+    .with_link("https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/")
+    .register();
+
+    check::Check::new(
+        "NGX_008",
+        "Nginx TLS 1.3 is enabled",
+        Severity::Medium,
+        vec!["nginx", "server", "tls", "pqc"],
+        nginx::check_tls13_enabled,
+        vec![nginx::init_nginx_config],
+    )
+    .skip_when(nginx::skip_no_nginx)
+    .with_description("The hybrid post-quantum key exchange groups are only defined for TLS 1.3, a server restricted to older protocols can never negotiate them. Every server listening with `ssl` or `quic` is checked with its effective, inherited `ssl_protocols` value. nginx enables TLS 1.3 by default since 1.23.4.")
+    .with_fix("Set `ssl_protocols TLSv1.2 TLSv1.3;` (or `TLSv1.3` only) in the http block, and remove any server-level override dropping TLSv1.3.")
+    .with_link("https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_protocols")
+    .register();
+
+    check::Check::new(
+        "NGX_009",
+        "Nginx TLS key exchange offers a post-quantum hybrid group",
+        Severity::Medium,
+        vec!["nginx", "server", "tls", "pqc"],
+        nginx::check_ecdh_curve_pqc,
+        vec![nginx::init_nginx_config, nginx::init_nginx_tls_library],
+    )
+    .skip_when(nginx::skip_no_nginx)
+    .with_description("The `ssl_ecdh_curve` directive selects the key exchange groups offered by the server, an ML-KEM hybrid group (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024) must be in it for post-quantum clients to negotiate it. Every server listening with `ssl` or `quic` is checked with its effective, inherited value. An unset or `auto` value uses the TLS library defaults, which only offer X25519MLKEM768 with OpenSSL 3.5+.")
+    .with_fix("Set `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;` in the http block, with nginx linked against a TLS library supporting ML-KEM.")
+    .with_link("https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_ecdh_curve")
+    .register();
 }
