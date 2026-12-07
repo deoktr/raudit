@@ -5,7 +5,7 @@ use raudit_modules::shell;
 pub fn add_checks() {
     check::Check::new(
         "SHL_001",
-        "Ensure automatic logout from shells is configured",
+        "Automatic logout from shells is configured",
         Severity::High,
         vec!["shell", "server"],
         shell::check_shell_timeout,

@@ -5,7 +5,7 @@ use raudit_modules::{base, group, os, users};
 pub fn add_checks() {
     check::Check::new(
         "GRP_001",
-        "Ensure `/etc/gshadow` has no usable group password",
+        "`/etc/gshadow` has no usable group password",
         Severity::High,
         vec!["group", "server", "workstation"],
         group::no_usable_gshadow_passwords,
@@ -17,7 +17,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_002",
-        "Ensure no group has a password set",
+        "No group has a password set",
         Severity::High,
         vec!["group", "server", "workstation"],
         group::no_password_in_group,
@@ -29,7 +29,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_003",
-        "Ensure that only root has GID 0",
+        "Only root has GID 0",
         Severity::High,
         vec!["group", "server", "workstation"],
         group::one_gid_zero,
@@ -41,7 +41,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_004",
-        "Ensure no duplicate GIDs exist",
+        "No duplicate GIDs exist",
         Severity::Medium,
         vec!["group", "server", "workstation"],
         group::no_dup_gid,
@@ -53,7 +53,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_005",
-        "Ensure no duplicate group names exist",
+        "No duplicate group names exist",
         Severity::Medium,
         vec!["group", "server", "workstation"],
         group::no_dup_name,
@@ -67,7 +67,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_006",
-        "Ensure `shadow` group is empty",
+        "`shadow` group is empty",
         Severity::Medium,
         vec!["group", "CIS", "STIG", "server", "workstation"],
         || group::no_members("shadow"),
@@ -79,7 +79,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_100",
-        "Ensure `/etc/group` file owner is `root:root`",
+        "`/etc/group` file owner is `root:root`",
         Severity::High,
         vec!["group", "CIS", "server", "workstation"],
         || base::check_file_owner_id("/etc/group", 0, 0),
@@ -91,7 +91,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_101",
-        "Ensure `/etc/group` file permissions are `644`",
+        "`/etc/group` file has permissions `644`",
         Severity::High,
         vec!["group", "CIS", "server", "workstation"],
         || base::check_file_permission("/etc/group", 0o644),
@@ -103,7 +103,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_102",
-        "Ensure `/etc/gshadow` file owner is correct or file is missing",
+        "`/etc/gshadow` file owner is correct or file is missing",
         Severity::Medium,
         vec!["group", "CIS", "server", "workstation"],
         || {
@@ -121,7 +121,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_103",
-        "Ensure `/etc/gshadow` file permissions are correct or file is missing",
+        "`/etc/gshadow` file permissions are correct or file is missing",
         Severity::High,
         vec!["group", "CIS", "server", "workstation"],
         || {
@@ -138,7 +138,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_104",
-        "Ensure `/etc/gshadow-` file owner is correct or file is missing",
+        "`/etc/gshadow-` file owner is correct or file is missing",
         Severity::Medium,
         vec!["group", "CIS", "server", "workstation"],
         || {
@@ -156,7 +156,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "GRP_105",
-        "Ensure `/etc/gshadow-` file permissions are correct or file is missing",
+        "`/etc/gshadow-` file permissions are correct or file is missing",
         Severity::High,
         vec!["group", "CIS", "server", "workstation"],
         || {

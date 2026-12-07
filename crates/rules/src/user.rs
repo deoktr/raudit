@@ -8,7 +8,7 @@ use raudit_modules::{base, os, users};
 pub fn add_checks() {
     check::Check::new(
         "USR_001",
-        "Ensure that root is the only user with UID 0",
+        "Root is the only user with UID 0",
         Severity::Critical,
         vec!["user", "passwd", "server", "workstation"],
         users::no_uid_zero,
@@ -20,7 +20,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_002",
-        "Ensure no duplicate user names exist",
+        "No duplicate user names exist",
         Severity::Medium,
         vec!["user", "passwd", "server", "workstation"],
         users::no_dup_username,
@@ -32,7 +32,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_003",
-        "Ensure no duplicate UIDs exist",
+        "No duplicate UIDs exist",
         Severity::Medium,
         vec!["user", "passwd", "server", "workstation"],
         users::no_dup_uid,
@@ -44,7 +44,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_004",
-        "Ensure that `/etc/securetty` is empty",
+        "`/etc/securetty` is empty",
         Severity::High,
         vec!["user", "server", "workstation"],
         users::empty_securetty,
@@ -56,7 +56,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_005",
-        "Ensure no login is available on system accounts",
+        "Login is disabled for system accounts",
         Severity::High,
         vec!["user", "passwd", "server", "workstation"],
         users::no_login_sys_users,
@@ -68,7 +68,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_006",
-        "Ensure all passwords are hashed with yescrypt",
+        "All passwords are hashed with yescrypt",
         Severity::High,
         vec!["user", "shadow", "server", "workstation"],
         users::yescrypt_hashes,
@@ -80,7 +80,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_007",
-        "Ensure no user account is expired, delete them",
+        "No user account is expired",
         Severity::Low,
         vec!["user", "shadow", "server", "workstation"],
         users::no_expired_account,
@@ -92,7 +92,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_008",
-        "Ensure that all home directories exist",
+        "All home directories exist",
         Severity::Low,
         vec!["user", "passwd", "server", "workstation"],
         users::no_missing_home,
@@ -104,7 +104,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_009",
-        "Ensure `/etc/shadow` password fields are not empty",
+        "`/etc/shadow` password fields are not empty",
         Severity::Critical,
         vec!["user", "shadow", "server", "workstation"],
         users::no_empty_shadow_password,
@@ -116,7 +116,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_010",
-        "Ensure `/etc/passwd` password fields are not empty",
+        "`/etc/passwd` password fields are not empty",
         Severity::Critical,
         vec!["user", "passwd", "server", "workstation"],
         users::no_empty_passwd_password,
@@ -128,7 +128,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_011",
-        "Ensure accounts in `/etc/passwd` use shadowed passwords",
+        "Accounts in `/etc/passwd` use shadowed passwords",
         Severity::High,
         vec!["user", "passwd", "server", "workstation"],
         users::no_password_in_passwd,
@@ -140,7 +140,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_106",
-        "Ensure `/etc/passwd` file permissions are `644`",
+        "`/etc/passwd` file has permissions `644`",
         Severity::High,
         vec!["user", "CIS", "server", "workstation"],
         || base::check_file_permission("/etc/passwd", 0o644),
@@ -152,7 +152,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_107",
-        "Ensure `/etc/passwd` file owner is `root:root` or file is missing",
+        "`/etc/passwd` file owner is `root:root` or file is missing",
         Severity::High,
         vec!["user", "CIS", "server", "workstation"],
         || base::check_file_owner_id_ignore_missing("/etc/passwd", 0, 0),
@@ -164,7 +164,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_100",
-        "Ensure `/etc/shadow` file owner is correct",
+        "`/etc/shadow` file owner is correct",
         Severity::High,
         vec!["user", "CIS", "server", "workstation"],
         || {
@@ -182,7 +182,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_101",
-        "Ensure `/etc/shadow` file permissions are correct",
+        "`/etc/shadow` file permissions are correct",
         Severity::High,
         vec!["user", "CIS", "server", "workstation"],
         || base::check_file_permission_or_stricter("/etc/shadow", users::shadow_files_mode()),
@@ -194,7 +194,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_102",
-        "Ensure `/etc/shadow-` file owner is correct or file is missing",
+        "`/etc/shadow-` file owner is correct or file is missing",
         Severity::Medium,
         vec!["user", "CIS", "server", "workstation"],
         || {
@@ -212,7 +212,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_103",
-        "Ensure `/etc/shadow-` file permissions are correct or file is missing",
+        "`/etc/shadow-` file permissions are correct or file is missing",
         Severity::Medium,
         vec!["user", "CIS", "server", "workstation"],
         || {
@@ -229,7 +229,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_104",
-        "Ensure `/etc/security/opasswd` file owner is `root:root` or file is missing",
+        "`/etc/security/opasswd` file owner is `root:root` or file is missing",
         Severity::Medium,
         vec!["user", "server", "workstation"],
         || base::check_file_owner_id_ignore_missing("/etc/security/opasswd", 0, 0),
@@ -241,7 +241,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_105",
-        "Ensure `/etc/security/opasswd` file permissions are `600` or file is missing",
+        "`/etc/security/opasswd` file has permissions `600` or file is missing",
         Severity::Medium,
         vec!["user", "server", "workstation"],
         || base::check_file_permission_ignore_missing("/etc/security/opasswd", 0o600),
@@ -253,7 +253,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_012",
-        "Ensure no users have `.rhosts` or `.shosts` files",
+        "No users have `.rhosts` or `.shosts` files",
         Severity::High,
         vec!["user", "server", "workstation"],
         users::no_rhosts_files,
@@ -265,7 +265,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_013",
-        "Ensure all users' home directories are owned by their respective user",
+        "All users' home directories are owned by their respective user",
         Severity::Medium,
         vec!["user", "passwd", "server", "workstation"],
         users::home_dirs_correct_ownership,
@@ -277,7 +277,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_014",
-        "Ensure all users' home directories have permissions 750 or stricter",
+        "All users' home directories have permissions 750 or stricter",
         Severity::Medium,
         vec!["user", "passwd", "server", "workstation"],
         users::home_dirs_permissions,
@@ -289,7 +289,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_015",
-        "Ensure no users have world-writable files in their home directory",
+        "No users have world-writable files in their home directory",
         Severity::Medium,
         vec!["user", "server", "workstation", "slow"],
         users::no_world_writable_in_homes,
@@ -301,7 +301,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_016",
-        "Ensure root account is disabled",
+        "Root account is disabled",
         Severity::Critical,
         vec!["user", "passwd", "shadow", "server", "workstation"],
         users::root_account_disabled,
@@ -313,7 +313,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_017",
-        "Ensure account is disabled when password is expired",
+        "Accounts are disabled once their password expires",
         Severity::High,
         vec!["user", "useradd", "server"],
         users::inactivity_is_set,
@@ -325,7 +325,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "USR_018",
-        "Ensure account is disabled when password is expired by default",
+        "New accounts are disabled by default once their password expires",
         Severity::High,
         vec!["user", "useradd", "server"],
         users::useradd_inactive,

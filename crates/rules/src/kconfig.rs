@@ -28,7 +28,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_002",
-        "Ensure kernel build option `CONFIG_EFI` is not set",
+        "Kernel build option `CONFIG_EFI` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_EFI"),
@@ -41,7 +41,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_003",
-        "Ensure kernel build option `CONFIG_CPU_SUP_AMD` is not set",
+        "Kernel build option `CONFIG_CPU_SUP_AMD` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CPU_SUP_AMD"),
@@ -55,7 +55,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_004",
-        "Ensure kernel build option `CONFIG_CPU_SUP_INTEL` is not set",
+        "Kernel build option `CONFIG_CPU_SUP_INTEL` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CPU_SUP_INTEL"),
@@ -69,7 +69,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_005",
-        "Ensure kernel build option `CONFIG_MODULES` is not set",
+        "Kernel build option `CONFIG_MODULES` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional", "paranoid"],
         || kconfig::check_option_is_not_set("CONFIG_MODULES"),
@@ -82,7 +82,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_006",
-        "Ensure kernel build option `CONFIG_DEVMEM` is not set",
+        "Kernel build option `CONFIG_DEVMEM` is not set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_DEVMEM"),
@@ -95,7 +95,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_007",
-        "Ensure kernel build option `CONFIG_BPF_SYSCALL` is not set",
+        "Kernel build option `CONFIG_BPF_SYSCALL` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BPF_SYSCALL"),
@@ -108,7 +108,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_008",
-        "Ensure kernel build option `CONFIG_BUG` is set",
+        "Kernel build option `CONFIG_BUG` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_BUG"),
@@ -121,7 +121,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_009",
-        "Ensure kernel build option `CONFIG_THREAD_INFO_IN_TASK` is set",
+        "Kernel build option `CONFIG_THREAD_INFO_IN_TASK` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_THREAD_INFO_IN_TASK"),
@@ -134,7 +134,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_010",
-        "Ensure kernel build option `CONFIG_IOMMU_SUPPORT` is set",
+        "Kernel build option `CONFIG_IOMMU_SUPPORT` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_IOMMU_SUPPORT"),
@@ -147,7 +147,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_011",
-        "Ensure kernel build option `CONFIG_RANDOMIZE_MEMORY` is set",
+        "Kernel build option `CONFIG_RANDOMIZE_MEMORY` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_RANDOMIZE_MEMORY"),
@@ -162,7 +162,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_012",
-        "Ensure kernel build option `CONFIG_RANDOMIZE_BASE` is set",
+        "Kernel build option `CONFIG_RANDOMIZE_BASE` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_RANDOMIZE_BASE"),
@@ -176,7 +176,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_013",
-        "Ensure kernel build option `CONFIG_LIST_HARDENED` is set",
+        "Kernel build option `CONFIG_LIST_HARDENED` is set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_LIST_HARDENED"),
@@ -190,7 +190,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_014",
-        "Ensure kernel build option `CONFIG_RANDOM_KMALLOC_CACHES` is set",
+        "Kernel build option `CONFIG_RANDOM_KMALLOC_CACHES` is set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_RANDOM_KMALLOC_CACHES"),
@@ -205,7 +205,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_015",
-        "Ensure kernel build option `CONFIG_KMALLOC_PARTITION_CACHES` is set",
+        "Kernel build option `CONFIG_KMALLOC_PARTITION_CACHES` is set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_KMALLOC_PARTITION_CACHES"),
@@ -219,7 +219,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_016",
-        "Ensure kernel build option `CONFIG_SLAB_MERGE_DEFAULT` is not set",
+        "Kernel build option `CONFIG_SLAB_MERGE_DEFAULT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_SLAB_MERGE_DEFAULT"),
@@ -232,7 +232,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_017",
-        "Ensure kernel build option `CONFIG_PAGE_TABLE_CHECK` is set",
+        "Kernel build option `CONFIG_PAGE_TABLE_CHECK` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional", "paranoid"],
         || kconfig::check_option_is_set("CONFIG_PAGE_TABLE_CHECK"),
@@ -246,7 +246,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_018",
-        "Ensure kernel build option `CONFIG_PAGE_TABLE_CHECK_ENFORCED` is set",
+        "Kernel build option `CONFIG_PAGE_TABLE_CHECK_ENFORCED` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional", "paranoid"],
         || kconfig::check_option_is_set_not_missing("CONFIG_PAGE_TABLE_CHECK_ENFORCED"),
@@ -261,7 +261,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_019",
-        "Ensure kernel build option `CONFIG_BUG_ON_DATA_CORRUPTION` is set",
+        "Kernel build option `CONFIG_BUG_ON_DATA_CORRUPTION` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_BUG_ON_DATA_CORRUPTION"),
@@ -274,7 +274,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_020",
-        "Ensure kernel build option `CONFIG_SLAB_FREELIST_HARDENED` is set",
+        "Kernel build option `CONFIG_SLAB_FREELIST_HARDENED` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SLAB_FREELIST_HARDENED"),
@@ -287,7 +287,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_021",
-        "Ensure kernel build option `CONFIG_SLAB_FREELIST_RANDOM` is set",
+        "Kernel build option `CONFIG_SLAB_FREELIST_RANDOM` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SLAB_FREELIST_RANDOM"),
@@ -300,7 +300,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_022",
-        "Ensure kernel build option `CONFIG_SHUFFLE_PAGE_ALLOCATOR` is set",
+        "Kernel build option `CONFIG_SHUFFLE_PAGE_ALLOCATOR` is set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SHUFFLE_PAGE_ALLOCATOR"),
@@ -314,7 +314,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_023",
-        "Ensure kernel build option `CONFIG_FORTIFY_SOURCE` is set",
+        "Kernel build option `CONFIG_FORTIFY_SOURCE` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_FORTIFY_SOURCE"),
@@ -327,7 +327,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_024",
-        "Ensure kernel build option `CONFIG_INIT_ON_ALLOC_DEFAULT_ON` is set",
+        "Kernel build option `CONFIG_INIT_ON_ALLOC_DEFAULT_ON` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_INIT_ON_ALLOC_DEFAULT_ON"),
@@ -341,7 +341,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_025",
-        "Ensure kernel build option `CONFIG_STATIC_USERMODEHELPER` is set",
+        "Kernel build option `CONFIG_STATIC_USERMODEHELPER` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_STATIC_USERMODEHELPER"),
@@ -354,7 +354,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_026",
-        "Ensure kernel build option `CONFIG_SCHED_CORE` is set",
+        "Kernel build option `CONFIG_SCHED_CORE` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SCHED_CORE"),
@@ -369,7 +369,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_027",
-        "Ensure kernel build option `CONFIG_SECURITY_LOCKDOWN_LSM` is set",
+        "Kernel build option `CONFIG_SECURITY_LOCKDOWN_LSM` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SECURITY_LOCKDOWN_LSM"),
@@ -383,7 +383,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_028",
-        "Ensure kernel build option `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY` is set",
+        "Kernel build option `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SECURITY_LOCKDOWN_LSM_EARLY"),
@@ -397,7 +397,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_029",
-        "Ensure kernel build option `CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY` is set",
+        "Kernel build option `CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY"),
@@ -412,7 +412,7 @@ pub fn add_checks() {
     // security policy
     check::Check::new(
         "KNC_030",
-        "Ensure kernel build option `CONFIG_SECURITY` is set",
+        "Kernel build option `CONFIG_SECURITY` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SECURITY"),
@@ -425,7 +425,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_031",
-        "Ensure kernel build option `CONFIG_SECURITY_YAMA` is set",
+        "Kernel build option `CONFIG_SECURITY_YAMA` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SECURITY_YAMA"),
@@ -438,7 +438,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_032",
-        "Ensure kernel build option `CONFIG_SECURITY_LANDLOCK` is set",
+        "Kernel build option `CONFIG_SECURITY_LANDLOCK` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SECURITY_LANDLOCK"),
@@ -452,7 +452,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_033",
-        "Ensure kernel build option `CONFIG_SECURITY_SELINUX_DISABLE` is not set",
+        "Kernel build option `CONFIG_SECURITY_SELINUX_DISABLE` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SECURITY_SELINUX_DISABLE"),
@@ -466,7 +466,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_034",
-        "Ensure kernel build option `CONFIG_SECURITY_SELINUX_BOOTPARAM` is not set",
+        "Kernel build option `CONFIG_SECURITY_SELINUX_BOOTPARAM` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SECURITY_SELINUX_BOOTPARAM"),
@@ -479,7 +479,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_035",
-        "Ensure kernel build option `CONFIG_SECURITY_SELINUX_DEVELOP` is not set",
+        "Kernel build option `CONFIG_SECURITY_SELINUX_DEVELOP` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SECURITY_SELINUX_DEVELOP"),
@@ -492,7 +492,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_036",
-        "Ensure kernel build option `CONFIG_SECURITY_WRITABLE_HOOKS` is not set",
+        "Kernel build option `CONFIG_SECURITY_WRITABLE_HOOKS` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SECURITY_WRITABLE_HOOKS"),
@@ -506,7 +506,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_037",
-        "Ensure kernel build option `CONFIG_SECURITY_SELINUX_DEBUG` is not set",
+        "Kernel build option `CONFIG_SECURITY_SELINUX_DEBUG` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SECURITY_SELINUX_DEBUG"),
@@ -520,7 +520,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_038",
-        "Ensure kernel build option `CONFIG_SECCOMP` is set",
+        "Kernel build option `CONFIG_SECCOMP` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SECCOMP"),
@@ -533,7 +533,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_039",
-        "Ensure kernel build option `CONFIG_SECCOMP_FILTER` is set",
+        "Kernel build option `CONFIG_SECCOMP_FILTER` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_SECCOMP_FILTER"),
@@ -546,7 +546,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_040",
-        "Ensure kernel build option `CONFIG_BPF_UNPRIV_DEFAULT_OFF` is set",
+        "Kernel build option `CONFIG_BPF_UNPRIV_DEFAULT_OFF` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_BPF_UNPRIV_DEFAULT_OFF"),
@@ -560,7 +560,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_041",
-        "Ensure kernel build option `CONFIG_STRICT_DEVMEM` is set",
+        "Kernel build option `CONFIG_STRICT_DEVMEM` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_STRICT_DEVMEM"),
@@ -573,7 +573,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_042",
-        "Ensure kernel build option `CONFIG_X86_INTEL_TSX_MODE_OFF` is set",
+        "Kernel build option `CONFIG_X86_INTEL_TSX_MODE_OFF` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_INTEL_TSX_MODE_OFF"),
@@ -588,7 +588,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_043",
-        "Ensure kernel build option `CONFIG_SECURITY_DMESG_RESTRICT` is set",
+        "Kernel build option `CONFIG_SECURITY_DMESG_RESTRICT` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SECURITY_DMESG_RESTRICT"),
@@ -601,7 +601,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_044",
-        "Ensure kernel build option `CONFIG_ACPI_CUSTOM_METHOD` is not set",
+        "Kernel build option `CONFIG_ACPI_CUSTOM_METHOD` is not set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_ACPI_CUSTOM_METHOD"),
@@ -615,7 +615,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_045",
-        "Ensure kernel build option `CONFIG_COMPAT_BRK` is not set",
+        "Kernel build option `CONFIG_COMPAT_BRK` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_COMPAT_BRK"),
@@ -629,7 +629,7 @@ pub fn add_checks() {
     // TODO: remove?
     check::Check::new(
         "KNC_046",
-        "Ensure kernel build option `CONFIG_DEVKMEM` is not set",
+        "Kernel build option `CONFIG_DEVKMEM` is not set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_DEVKMEM"),
@@ -643,7 +643,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_047",
-        "Ensure kernel build option `CONFIG_BINFMT_MISC` is not set",
+        "Kernel build option `CONFIG_BINFMT_MISC` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BINFMT_MISC"),
@@ -656,7 +656,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_048",
-        "Ensure kernel build option `CONFIG_INET_DIAG` is not set",
+        "Kernel build option `CONFIG_INET_DIAG` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_INET_DIAG"),
@@ -669,7 +669,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_049",
-        "Ensure kernel build option `CONFIG_KEXEC` is not set",
+        "Kernel build option `CONFIG_KEXEC` is not set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_KEXEC"),
@@ -682,7 +682,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_050",
-        "Ensure kernel build option `CONFIG_PROC_KCORE` is not set",
+        "Kernel build option `CONFIG_PROC_KCORE` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_PROC_KCORE"),
@@ -695,7 +695,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_051",
-        "Ensure kernel build option `CONFIG_LEGACY_PTYS` is not set",
+        "Kernel build option `CONFIG_LEGACY_PTYS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_LEGACY_PTYS"),
@@ -708,7 +708,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_052",
-        "Ensure kernel build option `CONFIG_HIBERNATION` is not set",
+        "Kernel build option `CONFIG_HIBERNATION` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_HIBERNATION"),
@@ -721,7 +721,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_053",
-        "Ensure kernel build option `CONFIG_COMPAT` is not set",
+        "Kernel build option `CONFIG_COMPAT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_COMPAT"),
@@ -736,7 +736,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_054",
-        "Ensure kernel build option `CONFIG_IA32_EMULATION` is not set",
+        "Kernel build option `CONFIG_IA32_EMULATION` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_IA32_EMULATION"),
@@ -750,7 +750,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_055",
-        "Ensure kernel build option `CONFIG_X86_X32` is not set",
+        "Kernel build option `CONFIG_X86_X32` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_X86_X32"),
@@ -765,7 +765,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_056",
-        "Ensure kernel build option `CONFIG_X86_X32_ABI` is not set",
+        "Kernel build option `CONFIG_X86_X32_ABI` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_X86_X32_ABI"),
@@ -780,7 +780,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_057",
-        "Ensure kernel build option `CONFIG_MODIFY_LDT_SYSCALL` is not set",
+        "Kernel build option `CONFIG_MODIFY_LDT_SYSCALL` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_MODIFY_LDT_SYSCALL"),
@@ -794,7 +794,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_058",
-        "Ensure kernel build option `CONFIG_OABI_COMPAT` is not set",
+        "Kernel build option `CONFIG_OABI_COMPAT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_OABI_COMPAT"),
@@ -808,7 +808,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_059",
-        "Ensure kernel build option `CONFIG_X86_MSR` is not set",
+        "Kernel build option `CONFIG_X86_MSR` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_X86_MSR"),
@@ -822,7 +822,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_060",
-        "Ensure kernel build option `CONFIG_LEGACY_TIOCSTI` is not set",
+        "Kernel build option `CONFIG_LEGACY_TIOCSTI` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_LEGACY_TIOCSTI"),
@@ -836,7 +836,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_061",
-        "Ensure kernel build option `CONFIG_MODULE_FORCE_LOAD` is not set",
+        "Kernel build option `CONFIG_MODULE_FORCE_LOAD` is not set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_MODULE_FORCE_LOAD"),
@@ -849,7 +849,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_062",
-        "Ensure kernel build option `CONFIG_DRM_LEGACY` is not set",
+        "Kernel build option `CONFIG_DRM_LEGACY` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_DRM_LEGACY"),
@@ -863,7 +863,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_063",
-        "Ensure kernel build option `CONFIG_FB` is not set",
+        "Kernel build option `CONFIG_FB` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_FB"),
@@ -876,7 +876,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_064",
-        "Ensure kernel build option `CONFIG_VT` is not set",
+        "Kernel build option `CONFIG_VT` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_VT"),
@@ -889,7 +889,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_065",
-        "Ensure kernel build option `CONFIG_BLK_DEV_FD` is not set",
+        "Kernel build option `CONFIG_BLK_DEV_FD` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_BLK_DEV_FD"),
@@ -902,7 +902,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_066",
-        "Ensure kernel build option `CONFIG_BLK_DEV_FD_RAWCMD` is not set",
+        "Kernel build option `CONFIG_BLK_DEV_FD_RAWCMD` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BLK_DEV_FD_RAWCMD"),
@@ -916,7 +916,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_067",
-        "Ensure kernel build option `CONFIG_NOUVEAU_LEGACY_CTX_SUPPORT` is not set",
+        "Kernel build option `CONFIG_NOUVEAU_LEGACY_CTX_SUPPORT` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_NOUVEAU_LEGACY_CTX_SUPPORT"),
@@ -931,7 +931,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_068",
-        "Ensure kernel build option `CONFIG_N_GSM` is not set",
+        "Kernel build option `CONFIG_N_GSM` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_N_GSM"),
@@ -945,7 +945,7 @@ pub fn add_checks() {
     // grsec
     check::Check::new(
         "KNC_069",
-        "Ensure kernel build option `CONFIG_ZSMALLOC_STAT` is not set",
+        "Kernel build option `CONFIG_ZSMALLOC_STAT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_ZSMALLOC_STAT"),
@@ -958,7 +958,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_070",
-        "Ensure kernel build option `CONFIG_DEBUG_KMEMLEAK` is not set",
+        "Kernel build option `CONFIG_DEBUG_KMEMLEAK` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_DEBUG_KMEMLEAK"),
@@ -971,7 +971,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_071",
-        "Ensure kernel build option `CONFIG_BINFMT_AOUT` is not set",
+        "Kernel build option `CONFIG_BINFMT_AOUT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BINFMT_AOUT"),
@@ -984,7 +984,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_072",
-        "Ensure kernel build option `CONFIG_KPROBE_EVENTS` is not set",
+        "Kernel build option `CONFIG_KPROBE_EVENTS` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KPROBE_EVENTS"),
@@ -997,7 +997,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_073",
-        "Ensure kernel build option `CONFIG_UPROBE_EVENTS` is not set",
+        "Kernel build option `CONFIG_UPROBE_EVENTS` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_UPROBE_EVENTS"),
@@ -1010,7 +1010,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_074",
-        "Ensure kernel build option `CONFIG_GENERIC_TRACER` is not set",
+        "Kernel build option `CONFIG_GENERIC_TRACER` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_GENERIC_TRACER"),
@@ -1023,7 +1023,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_075",
-        "Ensure kernel build option `CONFIG_FUNCTION_TRACER` is not set",
+        "Kernel build option `CONFIG_FUNCTION_TRACER` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_FUNCTION_TRACER"),
@@ -1036,7 +1036,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_076",
-        "Ensure kernel build option `CONFIG_STACK_TRACER` is not set",
+        "Kernel build option `CONFIG_STACK_TRACER` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_STACK_TRACER"),
@@ -1049,7 +1049,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_077",
-        "Ensure kernel build option `CONFIG_HIST_TRIGGERS` is not set",
+        "Kernel build option `CONFIG_HIST_TRIGGERS` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_HIST_TRIGGERS"),
@@ -1062,7 +1062,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_078",
-        "Ensure kernel build option `CONFIG_BLK_DEV_IO_TRACE` is not set",
+        "Kernel build option `CONFIG_BLK_DEV_IO_TRACE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BLK_DEV_IO_TRACE"),
@@ -1075,7 +1075,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_079",
-        "Ensure kernel build option `CONFIG_PROC_VMCORE` is not set or missing",
+        "Kernel build option `CONFIG_PROC_VMCORE` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         // can be missing if CONFIG_PROC_FS & CONFIG_CRASH_DUMP are not set
@@ -1089,7 +1089,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_080",
-        "Ensure kernel build option `CONFIG_PROC_PAGE_MONITOR` is not set",
+        "Kernel build option `CONFIG_PROC_PAGE_MONITOR` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_PROC_PAGE_MONITOR"),
@@ -1102,7 +1102,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_081",
-        "Ensure kernel build option `CONFIG_USELIB` is not set",
+        "Kernel build option `CONFIG_USELIB` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_USELIB"),
@@ -1116,7 +1116,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_082",
-        "Ensure kernel build option `CONFIG_CHECKPOINT_RESTORE` is not set",
+        "Kernel build option `CONFIG_CHECKPOINT_RESTORE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CHECKPOINT_RESTORE"),
@@ -1129,7 +1129,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_083",
-        "Ensure kernel build option `CONFIG_USERFAULTFD` is not set",
+        "Kernel build option `CONFIG_USERFAULTFD` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_USERFAULTFD"),
@@ -1142,7 +1142,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_084",
-        "Ensure kernel build option `CONFIG_HWPOISON_INJECT` is not set",
+        "Kernel build option `CONFIG_HWPOISON_INJECT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_HWPOISON_INJECT"),
@@ -1155,7 +1155,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_085",
-        "Ensure kernel build option `CONFIG_MEM_SOFT_DIRTY` is not set or missing",
+        "Kernel build option `CONFIG_MEM_SOFT_DIRTY` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_MEM_SOFT_DIRTY"),
@@ -1168,7 +1168,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_086",
-        "Ensure kernel build option `CONFIG_DEVPORT` is not set",
+        "Kernel build option `CONFIG_DEVPORT` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_DEVPORT"),
@@ -1181,7 +1181,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_087",
-        "Ensure kernel build option `CONFIG_DEBUG_FS` is not set",
+        "Kernel build option `CONFIG_DEBUG_FS` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_DEBUG_FS"),
@@ -1194,7 +1194,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_088",
-        "Ensure kernel build option `CONFIG_NOTIFIER_ERROR_INJECTION` is not set",
+        "Kernel build option `CONFIG_NOTIFIER_ERROR_INJECTION` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_NOTIFIER_ERROR_INJECTION"),
@@ -1207,7 +1207,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_089",
-        "Ensure kernel build option `CONFIG_FAIL_FUTEX` is not set or missing",
+        "Kernel build option `CONFIG_FAIL_FUTEX` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_FAIL_FUTEX"),
@@ -1220,7 +1220,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_090",
-        "Ensure kernel build option `CONFIG_PUNIT_ATOM_DEBUG` is not set",
+        "Kernel build option `CONFIG_PUNIT_ATOM_DEBUG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_PUNIT_ATOM_DEBUG"),
@@ -1233,7 +1233,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_091",
-        "Ensure kernel build option `CONFIG_ACPI_CONFIGFS` is not set",
+        "Kernel build option `CONFIG_ACPI_CONFIGFS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_ACPI_CONFIGFS"),
@@ -1246,7 +1246,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_092",
-        "Ensure kernel build option `CONFIG_EDAC_DEBUG` is not set",
+        "Kernel build option `CONFIG_EDAC_DEBUG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_EDAC_DEBUG"),
@@ -1259,7 +1259,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_093",
-        "Ensure kernel build option `CONFIG_DRM_I915_DEBUG` is not set or missing",
+        "Kernel build option `CONFIG_DRM_I915_DEBUG` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_DRM_I915_DEBUG"),
@@ -1272,7 +1272,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_094",
-        "Ensure kernel build option `CONFIG_BCACHE_CLOSURES_DEBUG` is not set",
+        "Kernel build option `CONFIG_BCACHE_CLOSURES_DEBUG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BCACHE_CLOSURES_DEBUG"),
@@ -1286,7 +1286,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_095",
-        "Ensure kernel build option `CONFIG_DVB_C8SECTPFE` is not set or missing",
+        "Kernel build option `CONFIG_DVB_C8SECTPFE` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_DVB_C8SECTPFE"),
@@ -1300,7 +1300,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_096",
-        "Ensure kernel build option `CONFIG_MTD_SLRAM` is not set",
+        "Kernel build option `CONFIG_MTD_SLRAM` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MTD_SLRAM"),
@@ -1313,7 +1313,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_097",
-        "Ensure kernel build option `CONFIG_MTD_PHRAM` is not set",
+        "Kernel build option `CONFIG_MTD_PHRAM` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MTD_PHRAM"),
@@ -1326,7 +1326,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_098",
-        "Ensure kernel build option `CONFIG_IO_URING` is not set",
+        "Kernel build option `CONFIG_IO_URING` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_IO_URING"),
@@ -1340,7 +1340,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_099",
-        "Ensure kernel build option `CONFIG_KCMP` is not set",
+        "Kernel build option `CONFIG_KCMP` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KCMP"),
@@ -1354,7 +1354,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_100",
-        "Ensure kernel build option `CONFIG_RSEQ` is not set",
+        "Kernel build option `CONFIG_RSEQ` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_RSEQ"),
@@ -1367,7 +1367,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_101",
-        "Ensure kernel build option `CONFIG_LATENCYTOP` is not set",
+        "Kernel build option `CONFIG_LATENCYTOP` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_LATENCYTOP"),
@@ -1380,7 +1380,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_102",
-        "Ensure kernel build option `CONFIG_KCOV` is not set",
+        "Kernel build option `CONFIG_KCOV` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_KCOV"),
@@ -1393,7 +1393,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_103",
-        "Ensure kernel build option `CONFIG_PROVIDE_OHCI1394_DMA_INIT` is not set",
+        "Kernel build option `CONFIG_PROVIDE_OHCI1394_DMA_INIT` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_PROVIDE_OHCI1394_DMA_INIT"),
@@ -1406,7 +1406,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_104",
-        "Ensure kernel build option `CONFIG_SUNRPC_DEBUG` is not set",
+        "Kernel build option `CONFIG_SUNRPC_DEBUG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SUNRPC_DEBUG"),
@@ -1419,7 +1419,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_105",
-        "Ensure kernel build option `CONFIG_X86_16BIT` is not set or missing",
+        "Kernel build option `CONFIG_X86_16BIT` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_X86_16BIT"),
@@ -1433,7 +1433,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_106",
-        "Ensure kernel build option `CONFIG_BLK_DEV_UBLK` is not set",
+        "Kernel build option `CONFIG_BLK_DEV_UBLK` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BLK_DEV_UBLK"),
@@ -1447,7 +1447,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_107",
-        "Ensure kernel build option `CONFIG_SMB_SERVER` is not set",
+        "Kernel build option `CONFIG_SMB_SERVER` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SMB_SERVER"),
@@ -1461,7 +1461,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_108",
-        "Ensure kernel build option `CONFIG_XFS_ONLINE_SCRUB_STATS` is not set",
+        "Kernel build option `CONFIG_XFS_ONLINE_SCRUB_STATS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_XFS_ONLINE_SCRUB_STATS"),
@@ -1475,7 +1475,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_109",
-        "Ensure kernel build option `CONFIG_CACHESTAT_SYSCALL` is not set",
+        "Kernel build option `CONFIG_CACHESTAT_SYSCALL` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CACHESTAT_SYSCALL"),
@@ -1489,7 +1489,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_110",
-        "Ensure kernel build option `CONFIG_PREEMPTIRQ_TRACEPOINTS` is not set or missing",
+        "Kernel build option `CONFIG_PREEMPTIRQ_TRACEPOINTS` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_PREEMPTIRQ_TRACEPOINTS"),
@@ -1502,7 +1502,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_111",
-        "Ensure kernel build option `CONFIG_ENABLE_DEFAULT_TRACERS` is not set or missing",
+        "Kernel build option `CONFIG_ENABLE_DEFAULT_TRACERS` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_ENABLE_DEFAULT_TRACERS"),
@@ -1515,7 +1515,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_112",
-        "Ensure kernel build option `CONFIG_PROVE_LOCKING` is not set",
+        "Kernel build option `CONFIG_PROVE_LOCKING` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_PROVE_LOCKING"),
@@ -1528,7 +1528,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_113",
-        "Ensure kernel build option `CONFIG_TEST_DEBUG_VIRTUAL` is not set",
+        "Kernel build option `CONFIG_TEST_DEBUG_VIRTUAL` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_TEST_DEBUG_VIRTUAL"),
@@ -1541,7 +1541,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_114",
-        "Ensure kernel build option `CONFIG_MPTCP` is not set",
+        "Kernel build option `CONFIG_MPTCP` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MPTCP"),
@@ -1555,7 +1555,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_115",
-        "Ensure kernel build option `CONFIG_TLS` is not set",
+        "Kernel build option `CONFIG_TLS` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_TLS"),
@@ -1568,7 +1568,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_116",
-        "Ensure kernel build option `CONFIG_TIPC` is not set",
+        "Kernel build option `CONFIG_TIPC` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_TIPC"),
@@ -1581,7 +1581,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_117",
-        "Ensure kernel build option `CONFIG_IP_SCTP` is not set",
+        "Kernel build option `CONFIG_IP_SCTP` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_IP_SCTP"),
@@ -1594,7 +1594,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_118",
-        "Ensure kernel build option `CONFIG_KGDB` is not set",
+        "Kernel build option `CONFIG_KGDB` is not set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_KGDB"),
@@ -1607,7 +1607,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_119",
-        "Ensure kernel build option `CONFIG_PTDUMP_DEBUGFS` is not set",
+        "Kernel build option `CONFIG_PTDUMP_DEBUGFS` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_PTDUMP_DEBUGFS"),
@@ -1621,7 +1621,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_120",
-        "Ensure kernel build option `CONFIG_X86_PTDUMP` is not set",
+        "Kernel build option `CONFIG_X86_PTDUMP` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_X86_PTDUMP"),
@@ -1637,7 +1637,7 @@ pub fn add_checks() {
     // clipos
     check::Check::new(
         "KNC_121",
-        "Ensure kernel build option `CONFIG_STAGING` is not set",
+        "Kernel build option `CONFIG_STAGING` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_STAGING"),
@@ -1650,7 +1650,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_122",
-        "Ensure kernel build option `CONFIG_KSM` is not set",
+        "Kernel build option `CONFIG_KSM` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KSM"),
@@ -1663,7 +1663,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_123",
-        "Ensure kernel build option `CONFIG_KALLSYMS` is not set",
+        "Kernel build option `CONFIG_KALLSYMS` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KALLSYMS"),
@@ -1676,7 +1676,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_124",
-        "Ensure kernel build option `CONFIG_KEXEC_FILE` is not set",
+        "Kernel build option `CONFIG_KEXEC_FILE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_KEXEC_FILE"),
@@ -1689,7 +1689,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_125",
-        "Ensure kernel build option `CONFIG_CRASH_DUMP` is not set or missing",
+        "Kernel build option `CONFIG_CRASH_DUMP` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_CRASH_DUMP"),
@@ -1702,7 +1702,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_126",
-        "Ensure kernel build option `CONFIG_USER_NS` is not set",
+        "Kernel build option `CONFIG_USER_NS` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_USER_NS"),
@@ -1715,7 +1715,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_127",
-        "Ensure kernel build option `CONFIG_X86_CPUID` is not set",
+        "Kernel build option `CONFIG_X86_CPUID` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_X86_CPUID"),
@@ -1729,7 +1729,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_128",
-        "Ensure kernel build option `CONFIG_X86_IOPL_IOPERM` is not set",
+        "Kernel build option `CONFIG_X86_IOPL_IOPERM` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_X86_IOPL_IOPERM"),
@@ -1744,7 +1744,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_129",
-        "Ensure kernel build option `CONFIG_ACPI_TABLE_UPGRADE` is not set",
+        "Kernel build option `CONFIG_ACPI_TABLE_UPGRADE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_ACPI_TABLE_UPGRADE"),
@@ -1757,7 +1757,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_130",
-        "Ensure kernel build option `CONFIG_EFI_CUSTOM_SSDT_OVERLAYS` is not set",
+        "Kernel build option `CONFIG_EFI_CUSTOM_SSDT_OVERLAYS` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_EFI_CUSTOM_SSDT_OVERLAYS"),
@@ -1771,7 +1771,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_131",
-        "Ensure kernel build option `CONFIG_AIO` is not set",
+        "Kernel build option `CONFIG_AIO` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_AIO"),
@@ -1784,7 +1784,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_132",
-        "Ensure kernel build option `CONFIG_MAGIC_SYSRQ` is not set",
+        "Kernel build option `CONFIG_MAGIC_SYSRQ` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MAGIC_SYSRQ"),
@@ -1797,7 +1797,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_133",
-        "Ensure kernel build option `CONFIG_MAGIC_SYSRQ_DEFAULT_ENABLE` is set to `0x0`",
+        "Kernel build option `CONFIG_MAGIC_SYSRQ_DEFAULT_ENABLE` is set to `0x0`",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value("CONFIG_MAGIC_SYSRQ_DEFAULT_ENABLE", "0x0"),
@@ -1810,7 +1810,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_134",
-        "Ensure kernel build option `CONFIG_MAGIC_SYSRQ_SERIAL` is not set",
+        "Kernel build option `CONFIG_MAGIC_SYSRQ_SERIAL` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MAGIC_SYSRQ_SERIAL"),
@@ -1824,7 +1824,7 @@ pub fn add_checks() {
     // grapheneos
     check::Check::new(
         "KNC_135",
-        "Ensure kernel build option `CONFIG_EFI_TEST` is not set",
+        "Kernel build option `CONFIG_EFI_TEST` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_EFI_TEST"),
@@ -1837,7 +1837,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_136",
-        "Ensure kernel build option `CONFIG_MMIOTRACE_TEST` is not set",
+        "Kernel build option `CONFIG_MMIOTRACE_TEST` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MMIOTRACE_TEST"),
@@ -1850,7 +1850,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_137",
-        "Ensure kernel build option `CONFIG_KPROBES` is not set",
+        "Kernel build option `CONFIG_KPROBES` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KPROBES"),
@@ -1863,7 +1863,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_138",
-        "Ensure kernel build option `CONFIG_MMIOTRACE` is not set",
+        "Kernel build option `CONFIG_MMIOTRACE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_MMIOTRACE"),
@@ -1876,7 +1876,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_139",
-        "Ensure kernel build option `CONFIG_LIVEPATCH` is not set",
+        "Kernel build option `CONFIG_LIVEPATCH` is not set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_LIVEPATCH"),
@@ -1889,7 +1889,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_140",
-        "Ensure kernel build option `CONFIG_IP_DCCP` is not set",
+        "Kernel build option `CONFIG_IP_DCCP` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_IP_DCCP"),
@@ -1903,7 +1903,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_141",
-        "Ensure kernel build option `CONFIG_FTRACE` is not set",
+        "Kernel build option `CONFIG_FTRACE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_FTRACE"),
@@ -1916,7 +1916,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_142",
-        "Ensure kernel build option `CONFIG_VIDEO_VIVID` is not set or missing",
+        "Kernel build option `CONFIG_VIDEO_VIVID` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_VIDEO_VIVID"),
@@ -1929,7 +1929,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_143",
-        "Ensure kernel build option `CONFIG_INPUT_EVBUG` is not set",
+        "Kernel build option `CONFIG_INPUT_EVBUG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_INPUT_EVBUG"),
@@ -1943,7 +1943,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_144",
-        "Ensure kernel build option `CONFIG_CORESIGHT` is not set",
+        "Kernel build option `CONFIG_CORESIGHT` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CORESIGHT"),
@@ -1957,7 +1957,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_145",
-        "Ensure kernel build option `CONFIG_XFS_SUPPORT_V4` is not set",
+        "Kernel build option `CONFIG_XFS_SUPPORT_V4` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_XFS_SUPPORT_V4"),
@@ -1971,7 +1971,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_146",
-        "Ensure kernel build option `CONFIG_BLK_DEV_WRITE_MOUNTED` is not set",
+        "Kernel build option `CONFIG_BLK_DEV_WRITE_MOUNTED` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_BLK_DEV_WRITE_MOUNTED"),
@@ -1985,7 +1985,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_147",
-        "Ensure kernel build option `CONFIG_FAULT_INJECTION` is not set",
+        "Kernel build option `CONFIG_FAULT_INJECTION` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_FAULT_INJECTION"),
@@ -1998,7 +1998,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_148",
-        "Ensure kernel build option `CONFIG_LKDTM` is not set",
+        "Kernel build option `CONFIG_LKDTM` is not set",
         Severity::Low,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_not_set("CONFIG_LKDTM"),
@@ -2011,7 +2011,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_149",
-        "Ensure kernel build option `CONFIG_STRICT_KERNEL_RWX` is set",
+        "Kernel build option `CONFIG_STRICT_KERNEL_RWX` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_STRICT_KERNEL_RWX"),
@@ -2025,7 +2025,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_150",
-        "Ensure kernel build option `CONFIG_STRICT_MODULE_RWX` is set",
+        "Kernel build option `CONFIG_STRICT_MODULE_RWX` is set",
         Severity::High,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_STRICT_MODULE_RWX"),
@@ -2039,7 +2039,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_151",
-        "Ensure kernel build option `CONFIG_MODULE_SIG_FORCE` is set",
+        "Kernel build option `CONFIG_MODULE_SIG_FORCE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MODULE_SIG_FORCE"),
@@ -2053,7 +2053,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_152",
-        "Ensure kernel build option `CONFIG_KSTACK_ERASE` is set",
+        "Kernel build option `CONFIG_KSTACK_ERASE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_KSTACK_ERASE"),
@@ -2068,7 +2068,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_153",
-        "Ensure kernel build option `CONFIG_STACKPROTECTOR` is set",
+        "Kernel build option `CONFIG_STACKPROTECTOR` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "KSPP"],
         || kconfig::check_option_is_set("CONFIG_STACKPROTECTOR"),
@@ -2081,7 +2081,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_154",
-        "Ensure kernel build option `CONFIG_STACKPROTECTOR_STRONG` is set",
+        "Kernel build option `CONFIG_STACKPROTECTOR_STRONG` is set",
         Severity::Medium,
         vec!["kernel", "kconfig"],
         || kconfig::check_option_is_set("CONFIG_STACKPROTECTOR_STRONG"),
@@ -2094,7 +2094,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_155",
-        "Ensure kernel build option `CONFIG_CFI_PERMISSIVE` is not set or missing",
+        "Kernel build option `CONFIG_CFI_PERMISSIVE` is not set or missing",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_CFI_PERMISSIVE"),
@@ -2108,7 +2108,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_156",
-        "Ensure kernel build option `CONFIG_CFI_AUTO_DEFAULT` is not set or missing",
+        "Kernel build option `CONFIG_CFI_AUTO_DEFAULT` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_CFI_AUTO_DEFAULT"),
@@ -2123,7 +2123,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_157",
-        "Ensure kernel build option `CONFIG_HARDENED_USERCOPY_FALLBACK` is not set or missing",
+        "Kernel build option `CONFIG_HARDENED_USERCOPY_FALLBACK` is not set or missing",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_HARDENED_USERCOPY_FALLBACK"),
@@ -2137,7 +2137,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_158",
-        "Ensure kernel build option `CONFIG_HARDENED_USERCOPY_PAGESPAN` is not set or missing",
+        "Kernel build option `CONFIG_HARDENED_USERCOPY_PAGESPAN` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_HARDENED_USERCOPY_PAGESPAN"),
@@ -2151,7 +2151,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_159",
-        "Ensure kernel build option `CONFIG_KSTACK_ERASE_RUNTIME_DISABLE` is not set",
+        "Kernel build option `CONFIG_KSTACK_ERASE_RUNTIME_DISABLE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KSTACK_ERASE_RUNTIME_DISABLE"),
@@ -2165,7 +2165,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_160",
-        "Ensure kernel build option `CONFIG_KSTACK_ERASE_METRICS` is not set",
+        "Kernel build option `CONFIG_KSTACK_ERASE_METRICS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_KSTACK_ERASE_METRICS"),
@@ -2179,7 +2179,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_161",
-        "Ensure kernel build option `CONFIG_STACKLEAK_RUNTIME_DISABLE` is not set",
+        "Kernel build option `CONFIG_STACKLEAK_RUNTIME_DISABLE` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_STACKLEAK_RUNTIME_DISABLE"),
@@ -2193,7 +2193,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_162",
-        "Ensure kernel build option `CONFIG_STACKLEAK_METRICS` is not set",
+        "Kernel build option `CONFIG_STACKLEAK_METRICS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_STACKLEAK_METRICS"),
@@ -2212,7 +2212,7 @@ pub fn add_checks() {
     // enabled, turn harmless driver bugs into panics.
     check::Check::new(
         "KNC_163",
-        "Ensure kernel build option `CONFIG_UBSAN_ALIGNMENT` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_ALIGNMENT` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_ALIGNMENT"),
@@ -2225,7 +2225,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_164",
-        "Ensure kernel build option `CONFIG_UBSAN_BOOL` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_BOOL` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_BOOL"),
@@ -2239,7 +2239,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_165",
-        "Ensure kernel build option `CONFIG_UBSAN_DIV_ZERO` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_DIV_ZERO` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_DIV_ZERO"),
@@ -2253,7 +2253,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_166",
-        "Ensure kernel build option `CONFIG_UBSAN_ENUM` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_ENUM` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_ENUM"),
@@ -2267,7 +2267,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_167",
-        "Ensure kernel build option `CONFIG_UBSAN_INTEGER_WRAP` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_INTEGER_WRAP` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_INTEGER_WRAP"),
@@ -2281,7 +2281,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_168",
-        "Ensure kernel build option `CONFIG_UBSAN_SHIFT` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_SHIFT` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_SHIFT"),
@@ -2295,7 +2295,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_169",
-        "Ensure kernel build option `CONFIG_UBSAN_SIGNED_WRAP` is not set",
+        "Kernel build option `CONFIG_UBSAN_SIGNED_WRAP` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_UBSAN_SIGNED_WRAP"),
@@ -2310,7 +2310,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_170",
-        "Ensure kernel build option `CONFIG_UBSAN_UNREACHABLE` is not set or missing",
+        "Kernel build option `CONFIG_UBSAN_UNREACHABLE` is not set or missing",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set_or_missing("CONFIG_UBSAN_UNREACHABLE"),
@@ -2324,7 +2324,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_171",
-        "Ensure kernel build option `CONFIG_HARDENED_USERCOPY` is set",
+        "Kernel build option `CONFIG_HARDENED_USERCOPY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_HARDENED_USERCOPY"),
@@ -2337,7 +2337,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_172",
-        "Ensure kernel build option `CONFIG_HARDENED_USERCOPY_DEFAULT_ON` is set",
+        "Kernel build option `CONFIG_HARDENED_USERCOPY_DEFAULT_ON` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_HARDENED_USERCOPY_DEFAULT_ON"),
@@ -2351,7 +2351,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_173",
-        "Ensure kernel build option `CONFIG_INIT_ON_FREE_DEFAULT_ON` is set",
+        "Kernel build option `CONFIG_INIT_ON_FREE_DEFAULT_ON` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_INIT_ON_FREE_DEFAULT_ON"),
@@ -2365,7 +2365,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_174",
-        "Ensure kernel build option `CONFIG_INIT_STACK_ALL_ZERO` is set",
+        "Kernel build option `CONFIG_INIT_STACK_ALL_ZERO` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_INIT_STACK_ALL_ZERO"),
@@ -2379,7 +2379,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_175",
-        "Ensure kernel build option `CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT` is set",
+        "Kernel build option `CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT"),
@@ -2393,7 +2393,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_176",
-        "Ensure kernel build option `CONFIG_ZERO_CALL_USED_REGS` is set",
+        "Kernel build option `CONFIG_ZERO_CALL_USED_REGS` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ZERO_CALL_USED_REGS"),
@@ -2407,7 +2407,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_177",
-        "Ensure kernel build option `CONFIG_CFI_CLANG` is set",
+        "Kernel build option `CONFIG_CFI_CLANG` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set_not_missing("CONFIG_CFI_CLANG"),
@@ -2421,7 +2421,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_178",
-        "Ensure kernel build option `CONFIG_SHADOW_CALL_STACK` is set",
+        "Kernel build option `CONFIG_SHADOW_CALL_STACK` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SHADOW_CALL_STACK"),
@@ -2436,7 +2436,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_179",
-        "Ensure kernel build option `CONFIG_RANDSTRUCT_FULL` is set",
+        "Kernel build option `CONFIG_RANDSTRUCT_FULL` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_RANDSTRUCT_FULL"),
@@ -2450,7 +2450,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_180",
-        "Ensure kernel build option `CONFIG_GCC_PLUGIN_LATENT_ENTROPY` is set",
+        "Kernel build option `CONFIG_GCC_PLUGIN_LATENT_ENTROPY` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_GCC_PLUGIN_LATENT_ENTROPY"),
@@ -2463,7 +2463,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_181",
-        "Ensure kernel build option `CONFIG_KFENCE` is set",
+        "Kernel build option `CONFIG_KFENCE` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_KFENCE"),
@@ -2477,7 +2477,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_182",
-        "Ensure kernel build option `CONFIG_KFENCE_SAMPLE_INTERVAL` is set to `100`",
+        "Kernel build option `CONFIG_KFENCE_SAMPLE_INTERVAL` is set to `100`",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value("CONFIG_KFENCE_SAMPLE_INTERVAL", "100"),
@@ -2491,7 +2491,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_183",
-        "Ensure kernel build option `CONFIG_UBSAN_BOUNDS` is set",
+        "Kernel build option `CONFIG_UBSAN_BOUNDS` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set_not_missing("CONFIG_UBSAN_BOUNDS"),
@@ -2505,7 +2505,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_184",
-        "Ensure kernel build option `CONFIG_UBSAN_LOCAL_BOUNDS` is set",
+        "Kernel build option `CONFIG_UBSAN_LOCAL_BOUNDS` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set_not_missing("CONFIG_UBSAN_LOCAL_BOUNDS"),
@@ -2519,7 +2519,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_185",
-        "Ensure kernel build option `CONFIG_UBSAN_TRAP` is set",
+        "Kernel build option `CONFIG_UBSAN_TRAP` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set_not_missing("CONFIG_UBSAN_TRAP"),
@@ -2533,7 +2533,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_186",
-        "Ensure kernel build option `CONFIG_UBSAN_SANITIZE_ALL` is set",
+        "Kernel build option `CONFIG_UBSAN_SANITIZE_ALL` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_UBSAN_SANITIZE_ALL"),
@@ -2547,7 +2547,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_187",
-        "Ensure kernel build option `CONFIG_DEBUG_VIRTUAL` is set",
+        "Kernel build option `CONFIG_DEBUG_VIRTUAL` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_DEBUG_VIRTUAL"),
@@ -2560,7 +2560,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_188",
-        "Ensure kernel build option `CONFIG_DEBUG_SG` is set",
+        "Kernel build option `CONFIG_DEBUG_SG` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_DEBUG_SG"),
@@ -2573,7 +2573,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_189",
-        "Ensure kernel build option `CONFIG_DEBUG_NOTIFIERS` is set",
+        "Kernel build option `CONFIG_DEBUG_NOTIFIERS` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_DEBUG_NOTIFIERS"),
@@ -2586,7 +2586,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_190",
-        "Ensure kernel build option `CONFIG_DEBUG_CREDENTIALS` is set",
+        "Kernel build option `CONFIG_DEBUG_CREDENTIALS` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_DEBUG_CREDENTIALS"),
@@ -2600,7 +2600,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_191",
-        "Ensure kernel build option `CONFIG_SCHED_STACK_END_CHECK` is set",
+        "Kernel build option `CONFIG_SCHED_STACK_END_CHECK` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SCHED_STACK_END_CHECK"),
@@ -2613,7 +2613,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_192",
-        "Ensure kernel build option `CONFIG_PAGE_POISONING_ZERO` is set",
+        "Kernel build option `CONFIG_PAGE_POISONING_ZERO` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_PAGE_POISONING_ZERO"),
@@ -2627,7 +2627,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_193",
-        "Ensure kernel build option `CONFIG_SLAB_BUCKETS` is set",
+        "Kernel build option `CONFIG_SLAB_BUCKETS` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SLAB_BUCKETS"),
@@ -2641,7 +2641,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_194",
-        "Ensure kernel build option `CONFIG_MODULE_SIG` is set",
+        "Kernel build option `CONFIG_MODULE_SIG` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MODULE_SIG"),
@@ -2654,7 +2654,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_195",
-        "Ensure kernel build option `CONFIG_MODULE_SIG_ALL` is set",
+        "Kernel build option `CONFIG_MODULE_SIG_ALL` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MODULE_SIG_ALL"),
@@ -2667,7 +2667,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_196",
-        "Ensure kernel build option `CONFIG_MODULE_SIG_SHA512` is set",
+        "Kernel build option `CONFIG_MODULE_SIG_SHA512` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MODULE_SIG_SHA512"),
@@ -2680,7 +2680,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_197",
-        "Ensure kernel build option `CONFIG_MODULE_SIG_SHA3_512` is set",
+        "Kernel build option `CONFIG_MODULE_SIG_SHA3_512` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MODULE_SIG_SHA3_512"),
@@ -2694,7 +2694,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_198",
-        "Ensure kernel build option `CONFIG_INTEL_IOMMU_DEFAULT_ON` is set",
+        "Kernel build option `CONFIG_INTEL_IOMMU_DEFAULT_ON` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_INTEL_IOMMU_DEFAULT_ON"),
@@ -2708,7 +2708,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_199",
-        "Ensure kernel build option `CONFIG_INTEL_IOMMU_SVM` is set",
+        "Kernel build option `CONFIG_INTEL_IOMMU_SVM` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_INTEL_IOMMU_SVM"),
@@ -2722,7 +2722,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_200",
-        "Ensure kernel build option `CONFIG_AMD_IOMMU_V2` is set",
+        "Kernel build option `CONFIG_AMD_IOMMU_V2` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_AMD_IOMMU_V2"),
@@ -2737,7 +2737,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_201",
-        "Ensure kernel build option `CONFIG_EFI_DISABLE_PCI_DMA` is set",
+        "Kernel build option `CONFIG_EFI_DISABLE_PCI_DMA` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_EFI_DISABLE_PCI_DMA"),
@@ -2751,7 +2751,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_202",
-        "Ensure kernel build option `CONFIG_RESET_ATTACK_MITIGATION` is set",
+        "Kernel build option `CONFIG_RESET_ATTACK_MITIGATION` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_RESET_ATTACK_MITIGATION"),
@@ -2764,7 +2764,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_203",
-        "Ensure kernel build option `CONFIG_MITIGATION_SLS` is set",
+        "Kernel build option `CONFIG_MITIGATION_SLS` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SLS"),
@@ -2779,7 +2779,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_204",
-        "Ensure kernel build option `CONFIG_X86_USER_SHADOW_STACK` is set",
+        "Kernel build option `CONFIG_X86_USER_SHADOW_STACK` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_USER_SHADOW_STACK"),
@@ -2794,7 +2794,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_205",
-        "Ensure kernel build option `CONFIG_ARM64_SW_TTBR0_PAN` is set",
+        "Kernel build option `CONFIG_ARM64_SW_TTBR0_PAN` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_SW_TTBR0_PAN"),
@@ -2808,7 +2808,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_206",
-        "Ensure kernel build option `CONFIG_KASAN_HW_TAGS` is set",
+        "Kernel build option `CONFIG_KASAN_HW_TAGS` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_KASAN_HW_TAGS"),
@@ -2823,7 +2823,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_207",
-        "Ensure kernel build option `CONFIG_PROC_MEM_NO_FORCE` is set",
+        "Kernel build option `CONFIG_PROC_MEM_NO_FORCE` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_PROC_MEM_NO_FORCE"),
@@ -2837,7 +2837,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_208",
-        "Ensure kernel build option `CONFIG_DEBUG_WX` is set",
+        "Kernel build option `CONFIG_DEBUG_WX` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_DEBUG_WX"),
@@ -2850,7 +2850,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_209",
-        "Ensure kernel build option `CONFIG_ARM_DEBUG_WX` is set",
+        "Kernel build option `CONFIG_ARM_DEBUG_WX` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM_DEBUG_WX"),
@@ -2865,7 +2865,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_210",
-        "Ensure kernel build option `CONFIG_VMAP_STACK` is set",
+        "Kernel build option `CONFIG_VMAP_STACK` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_VMAP_STACK"),
@@ -2878,7 +2878,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_211",
-        "Ensure kernel build option `CONFIG_LEGACY_VSYSCALL_NONE` is set",
+        "Kernel build option `CONFIG_LEGACY_VSYSCALL_NONE` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_LEGACY_VSYSCALL_NONE"),
@@ -2892,7 +2892,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_212",
-        "Ensure kernel build option `CONFIG_X86_VSYSCALL_EMULATION` is not set",
+        "Kernel build option `CONFIG_X86_VSYSCALL_EMULATION` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_X86_VSYSCALL_EMULATION"),
@@ -2906,7 +2906,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_213",
-        "Ensure kernel build option `CONFIG_COMPAT_VDSO` is not set",
+        "Kernel build option `CONFIG_COMPAT_VDSO` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_COMPAT_VDSO"),
@@ -2920,7 +2920,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_214",
-        "Ensure kernel build option `CONFIG_IO_STRICT_DEVMEM` is set",
+        "Kernel build option `CONFIG_IO_STRICT_DEVMEM` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set_not_missing("CONFIG_IO_STRICT_DEVMEM"),
@@ -2933,7 +2933,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_215",
-        "Ensure kernel build option `CONFIG_LDISC_AUTOLOAD` is not set",
+        "Kernel build option `CONFIG_LDISC_AUTOLOAD` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_LDISC_AUTOLOAD"),
@@ -2947,7 +2947,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_216",
-        "Ensure kernel build option `CONFIG_BPF_JIT_ALWAYS_ON` is set",
+        "Kernel build option `CONFIG_BPF_JIT_ALWAYS_ON` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_BPF_JIT_ALWAYS_ON"),
@@ -2960,7 +2960,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_217",
-        "Ensure kernel build option `CONFIG_COREDUMP` is not set",
+        "Kernel build option `CONFIG_COREDUMP` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional", "paranoid"],
         || kconfig::check_option_is_not_set("CONFIG_COREDUMP"),
@@ -2973,7 +2973,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_218",
-        "Ensure kernel build option `CONFIG_KVM` is not set",
+        "Kernel build option `CONFIG_KVM` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional", "paranoid"],
         || kconfig::check_option_is_not_set("CONFIG_KVM"),
@@ -2986,7 +2986,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_219",
-        "Ensure kernel build option `CONFIG_IA32_EMULATION_DEFAULT_DISABLED` is set",
+        "Kernel build option `CONFIG_IA32_EMULATION_DEFAULT_DISABLED` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_IA32_EMULATION_DEFAULT_DISABLED"),
@@ -3001,7 +3001,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_220",
-        "Ensure kernel build option `CONFIG_TRIM_UNUSED_KSYMS` is set",
+        "Kernel build option `CONFIG_TRIM_UNUSED_KSYMS` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_TRIM_UNUSED_KSYMS"),
@@ -3014,7 +3014,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_221",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API"),
@@ -3027,7 +3027,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_222",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API_AEAD` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API_AEAD` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API_AEAD"),
@@ -3040,7 +3040,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_223",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API_HASH` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API_HASH` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API_HASH"),
@@ -3053,7 +3053,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_224",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API_RNG` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API_RNG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API_RNG"),
@@ -3066,7 +3066,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_225",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API_RNG_CAVP` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API_RNG_CAVP` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API_RNG_CAVP"),
@@ -3080,7 +3080,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_226",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API_SKCIPHER` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API_SKCIPHER` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API_SKCIPHER"),
@@ -3093,7 +3093,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_227",
-        "Ensure kernel build option `CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE` is not set",
+        "Kernel build option `CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE"),
@@ -3107,7 +3107,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_228",
-        "Ensure kernel build option `CONFIG_DEBUG_CLOSURES` is not set",
+        "Kernel build option `CONFIG_DEBUG_CLOSURES` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_DEBUG_CLOSURES"),
@@ -3121,7 +3121,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_229",
-        "Ensure kernel build option `CONFIG_ARM_PTDUMP_DEBUGFS` is not set",
+        "Kernel build option `CONFIG_ARM_PTDUMP_DEBUGFS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_ARM_PTDUMP_DEBUGFS"),
@@ -3136,7 +3136,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_230",
-        "Ensure kernel build option `CONFIG_ARM_PTDUMP_DEBUGFS` is not set",
+        "Kernel build option `CONFIG_ARM_PTDUMP_DEBUGFS` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_ARM_PTDUMP_DEBUGFS"),
@@ -3150,7 +3150,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_231",
-        "Ensure kernel build option `CONFIG_SECCOMP_CACHE_DEBUG` is not set",
+        "Kernel build option `CONFIG_SECCOMP_CACHE_DEBUG` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_SECCOMP_CACHE_DEBUG"),
@@ -3164,7 +3164,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_232",
-        "Ensure kernel build option `CONFIG_CRASH_DM_CRYPT` is not set",
+        "Kernel build option `CONFIG_CRASH_DM_CRYPT` is not set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         // can be missing if CONFIG_CRASH_DUMP is not set
@@ -3179,7 +3179,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_233",
-        "Ensure kernel build option `CONFIG_LSM` enables a major MAC LSM",
+        "Kernel build option `CONFIG_LSM` enables a major MAC LSM",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value_contains("CONFIG_LSM", &["apparmor", "selinux", "smack", "tomoyo"]),
@@ -3193,7 +3193,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_234",
-        "Ensure kernel build option `CONFIG_LSM` enables `lockdown`",
+        "Kernel build option `CONFIG_LSM` enables `lockdown`",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value_contains("CONFIG_LSM", &["lockdown"]),
@@ -3207,7 +3207,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_235",
-        "Ensure kernel build option `CONFIG_LSM` enables `yama`",
+        "Kernel build option `CONFIG_LSM` enables `yama`",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value_contains("CONFIG_LSM", &["yama"]),
@@ -3221,7 +3221,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_236",
-        "Ensure kernel build option `CONFIG_LSM` enables `landlock`",
+        "Kernel build option `CONFIG_LSM` enables `landlock`",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value_contains("CONFIG_LSM", &["landlock"]),
@@ -3235,7 +3235,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_237",
-        "Ensure kernel build option `CONFIG_IOMMU_DEFAULT_DMA_STRICT` is set",
+        "Kernel build option `CONFIG_IOMMU_DEFAULT_DMA_STRICT` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_IOMMU_DEFAULT_DMA_STRICT"),
@@ -3249,7 +3249,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_238",
-        "Ensure kernel build option `CONFIG_IOMMU_DEFAULT_DMA_LAZY` is not set",
+        "Kernel build option `CONFIG_IOMMU_DEFAULT_DMA_LAZY` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_IOMMU_DEFAULT_DMA_LAZY"),
@@ -3263,7 +3263,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_239",
-        "Ensure kernel build option `CONFIG_IOMMU_DEFAULT_PASSTHROUGH` is not set",
+        "Kernel build option `CONFIG_IOMMU_DEFAULT_PASSTHROUGH` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_IOMMU_DEFAULT_PASSTHROUGH"),
@@ -3276,7 +3276,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_240",
-        "Ensure kernel build option `CONFIG_DEFAULT_MMAP_MIN_ADDR` is set to `65536`",
+        "Kernel build option `CONFIG_DEFAULT_MMAP_MIN_ADDR` is set to `65536`",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value("CONFIG_DEFAULT_MMAP_MIN_ADDR", "65536"),
@@ -3290,7 +3290,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_241",
-        "Ensure kernel build option `CONFIG_ARCH_MMAP_RND_BITS` is set to its maximum",
+        "Kernel build option `CONFIG_ARCH_MMAP_RND_BITS` is set to its maximum",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value("CONFIG_ARCH_MMAP_RND_BITS", "CONFIG_ARCH_MMAP_RND_BITS_MAX"),
@@ -3303,7 +3303,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_242",
-        "Ensure kernel build option `CONFIG_ARCH_MMAP_RND_COMPAT_BITS` is set to its maximum",
+        "Kernel build option `CONFIG_ARCH_MMAP_RND_COMPAT_BITS` is set to its maximum",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value("CONFIG_ARCH_MMAP_RND_COMPAT_BITS", "CONFIG_ARCH_MMAP_RND_COMPAT_BITS_MAX"),
@@ -3316,7 +3316,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_243",
-        "Ensure kernel build option `CONFIG_CPU_MITIGATIONS` is set",
+        "Kernel build option `CONFIG_CPU_MITIGATIONS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_CPU_MITIGATIONS"),
@@ -3331,7 +3331,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_244",
-        "Ensure kernel build option `CONFIG_SPECULATION_MITIGATIONS` is set",
+        "Kernel build option `CONFIG_SPECULATION_MITIGATIONS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SPECULATION_MITIGATIONS"),
@@ -3347,7 +3347,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_245",
-        "Ensure kernel build option `CONFIG_MITIGATION_RETPOLINE` is set",
+        "Kernel build option `CONFIG_MITIGATION_RETPOLINE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_RETPOLINE"),
@@ -3362,7 +3362,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_246",
-        "Ensure kernel build option `CONFIG_RETPOLINE` is set",
+        "Kernel build option `CONFIG_RETPOLINE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_RETPOLINE"),
@@ -3377,7 +3377,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_247",
-        "Ensure kernel build option `CONFIG_MITIGATION_RETHUNK` is set",
+        "Kernel build option `CONFIG_MITIGATION_RETHUNK` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_RETHUNK"),
@@ -3392,7 +3392,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_248",
-        "Ensure kernel build option `CONFIG_MITIGATION_IBPB_ENTRY` is set",
+        "Kernel build option `CONFIG_MITIGATION_IBPB_ENTRY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_IBPB_ENTRY"),
@@ -3407,7 +3407,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_249",
-        "Ensure kernel build option `CONFIG_MITIGATION_IBRS_ENTRY` is set",
+        "Kernel build option `CONFIG_MITIGATION_IBRS_ENTRY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_IBRS_ENTRY"),
@@ -3422,7 +3422,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_250",
-        "Ensure kernel build option `CONFIG_MITIGATION_UNRET_ENTRY` is set",
+        "Kernel build option `CONFIG_MITIGATION_UNRET_ENTRY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_UNRET_ENTRY"),
@@ -3437,7 +3437,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_251",
-        "Ensure kernel build option `CONFIG_MITIGATION_RETBLEED` is set",
+        "Kernel build option `CONFIG_MITIGATION_RETBLEED` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_RETBLEED"),
@@ -3452,7 +3452,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_252",
-        "Ensure kernel build option `CONFIG_MITIGATION_CALL_DEPTH_TRACKING` is set",
+        "Kernel build option `CONFIG_MITIGATION_CALL_DEPTH_TRACKING` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_CALL_DEPTH_TRACKING"),
@@ -3467,7 +3467,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_253",
-        "Ensure kernel build option `CONFIG_MITIGATION_SPECTRE_V1` is set",
+        "Kernel build option `CONFIG_MITIGATION_SPECTRE_V1` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SPECTRE_V1"),
@@ -3482,7 +3482,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_254",
-        "Ensure kernel build option `CONFIG_MITIGATION_SPECTRE_V2` is set",
+        "Kernel build option `CONFIG_MITIGATION_SPECTRE_V2` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SPECTRE_V2"),
@@ -3497,7 +3497,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_255",
-        "Ensure kernel build option `CONFIG_MITIGATION_SPECTRE_BHI` is set",
+        "Kernel build option `CONFIG_MITIGATION_SPECTRE_BHI` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SPECTRE_BHI"),
@@ -3512,7 +3512,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_256",
-        "Ensure kernel build option `CONFIG_MITIGATE_SPECTRE_BRANCH_HISTORY` is set",
+        "Kernel build option `CONFIG_MITIGATE_SPECTRE_BRANCH_HISTORY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATE_SPECTRE_BRANCH_HISTORY"),
@@ -3527,7 +3527,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_257",
-        "Ensure kernel build option `CONFIG_MITIGATION_SSB` is set",
+        "Kernel build option `CONFIG_MITIGATION_SSB` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SSB"),
@@ -3542,7 +3542,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_258",
-        "Ensure kernel build option `CONFIG_MITIGATION_SRBDS` is set",
+        "Kernel build option `CONFIG_MITIGATION_SRBDS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SRBDS"),
@@ -3557,7 +3557,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_259",
-        "Ensure kernel build option `CONFIG_MITIGATION_L1TF` is set",
+        "Kernel build option `CONFIG_MITIGATION_L1TF` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_L1TF"),
@@ -3572,7 +3572,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_260",
-        "Ensure kernel build option `CONFIG_MITIGATION_MDS` is set",
+        "Kernel build option `CONFIG_MITIGATION_MDS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_MDS"),
@@ -3587,7 +3587,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_261",
-        "Ensure kernel build option `CONFIG_MITIGATION_TAA` is set",
+        "Kernel build option `CONFIG_MITIGATION_TAA` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_TAA"),
@@ -3602,7 +3602,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_262",
-        "Ensure kernel build option `CONFIG_MITIGATION_MMIO_STALE_DATA` is set",
+        "Kernel build option `CONFIG_MITIGATION_MMIO_STALE_DATA` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_MMIO_STALE_DATA"),
@@ -3617,7 +3617,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_263",
-        "Ensure kernel build option `CONFIG_MITIGATION_GDS` is set",
+        "Kernel build option `CONFIG_MITIGATION_GDS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_GDS"),
@@ -3632,7 +3632,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_264",
-        "Ensure kernel build option `CONFIG_MITIGATION_RFDS` is set",
+        "Kernel build option `CONFIG_MITIGATION_RFDS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_RFDS"),
@@ -3647,7 +3647,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_265",
-        "Ensure kernel build option `CONFIG_MITIGATION_ITS` is set",
+        "Kernel build option `CONFIG_MITIGATION_ITS` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_ITS"),
@@ -3662,7 +3662,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_266",
-        "Ensure kernel build option `CONFIG_MITIGATION_TSA` is set",
+        "Kernel build option `CONFIG_MITIGATION_TSA` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_TSA"),
@@ -3677,7 +3677,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_267",
-        "Ensure kernel build option `CONFIG_MITIGATION_VMSCAPE` is set",
+        "Kernel build option `CONFIG_MITIGATION_VMSCAPE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_VMSCAPE"),
@@ -3692,7 +3692,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_268",
-        "Ensure kernel build option `CONFIG_MITIGATION_SRSO` is set",
+        "Kernel build option `CONFIG_MITIGATION_SRSO` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_SRSO"),
@@ -3707,7 +3707,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_269",
-        "Ensure kernel build option `CONFIG_CPU_SRSO` is set",
+        "Kernel build option `CONFIG_CPU_SRSO` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_CPU_SRSO"),
@@ -3723,7 +3723,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_270",
-        "Ensure kernel build option `CONFIG_MITIGATION_PAGE_TABLE_ISOLATION` is set",
+        "Kernel build option `CONFIG_MITIGATION_PAGE_TABLE_ISOLATION` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MITIGATION_PAGE_TABLE_ISOLATION"),
@@ -3738,7 +3738,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_271",
-        "Ensure kernel build option `CONFIG_PAGE_TABLE_ISOLATION` is set",
+        "Kernel build option `CONFIG_PAGE_TABLE_ISOLATION` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_PAGE_TABLE_ISOLATION"),
@@ -3753,7 +3753,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_272",
-        "Ensure kernel build option `CONFIG_X86_SMAP` is set",
+        "Kernel build option `CONFIG_X86_SMAP` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_SMAP"),
@@ -3768,7 +3768,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_273",
-        "Ensure kernel build option `CONFIG_X86_UMIP` is set",
+        "Kernel build option `CONFIG_X86_UMIP` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_UMIP"),
@@ -3783,7 +3783,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_274",
-        "Ensure kernel build option `CONFIG_X86_INTEL_UMIP` is set",
+        "Kernel build option `CONFIG_X86_INTEL_UMIP` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_INTEL_UMIP"),
@@ -3798,7 +3798,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_275",
-        "Ensure kernel build option `CONFIG_X86_KERNEL_IBT` is set",
+        "Kernel build option `CONFIG_X86_KERNEL_IBT` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_KERNEL_IBT"),
@@ -3813,7 +3813,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_276",
-        "Ensure kernel build option `CONFIG_AMD_IOMMU` is set",
+        "Kernel build option `CONFIG_AMD_IOMMU` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_AMD_IOMMU"),
@@ -3827,7 +3827,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_277",
-        "Ensure kernel build option `CONFIG_INTEL_IOMMU` is set",
+        "Kernel build option `CONFIG_INTEL_IOMMU` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_INTEL_IOMMU"),
@@ -3841,7 +3841,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_278",
-        "Ensure kernel build option `CONFIG_MICROCODE` is set",
+        "Kernel build option `CONFIG_MICROCODE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MICROCODE"),
@@ -3855,7 +3855,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_279",
-        "Ensure kernel build option `CONFIG_MICROCODE_INTEL` is set",
+        "Kernel build option `CONFIG_MICROCODE_INTEL` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MICROCODE_INTEL"),
@@ -3870,7 +3870,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_280",
-        "Ensure kernel build option `CONFIG_MICROCODE_AMD` is set",
+        "Kernel build option `CONFIG_MICROCODE_AMD` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_MICROCODE_AMD"),
@@ -3885,7 +3885,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_281",
-        "Ensure kernel build option `CONFIG_X86_MCE` is set",
+        "Kernel build option `CONFIG_X86_MCE` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_MCE"),
@@ -3899,7 +3899,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_282",
-        "Ensure kernel build option `CONFIG_X86_MCE_INTEL` is set",
+        "Kernel build option `CONFIG_X86_MCE_INTEL` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_MCE_INTEL"),
@@ -3913,7 +3913,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_283",
-        "Ensure kernel build option `CONFIG_X86_MCE_AMD` is set",
+        "Kernel build option `CONFIG_X86_MCE_AMD` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_X86_MCE_AMD"),
@@ -3927,7 +3927,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_284",
-        "Ensure kernel build option `CONFIG_ARM64_BTI` is set",
+        "Kernel build option `CONFIG_ARM64_BTI` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_BTI"),
@@ -3942,7 +3942,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_285",
-        "Ensure kernel build option `CONFIG_ARM64_BTI_KERNEL` is set",
+        "Kernel build option `CONFIG_ARM64_BTI_KERNEL` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_BTI_KERNEL"),
@@ -3957,7 +3957,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_286",
-        "Ensure kernel build option `CONFIG_ARM64_PAN` is set",
+        "Kernel build option `CONFIG_ARM64_PAN` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_PAN"),
@@ -3972,7 +3972,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_287",
-        "Ensure kernel build option `CONFIG_ARM64_EPAN` is set",
+        "Kernel build option `CONFIG_ARM64_EPAN` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_EPAN"),
@@ -3987,7 +3987,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_288",
-        "Ensure kernel build option `CONFIG_ARM64_E0PD` is set",
+        "Kernel build option `CONFIG_ARM64_E0PD` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_E0PD"),
@@ -4002,7 +4002,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_289",
-        "Ensure kernel build option `CONFIG_ARM64_PTR_AUTH` is set",
+        "Kernel build option `CONFIG_ARM64_PTR_AUTH` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_PTR_AUTH"),
@@ -4017,7 +4017,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_290",
-        "Ensure kernel build option `CONFIG_ARM64_PTR_AUTH_KERNEL` is set",
+        "Kernel build option `CONFIG_ARM64_PTR_AUTH_KERNEL` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_PTR_AUTH_KERNEL"),
@@ -4032,7 +4032,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_291",
-        "Ensure kernel build option `CONFIG_ARM64_MTE` is set",
+        "Kernel build option `CONFIG_ARM64_MTE` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_MTE"),
@@ -4047,7 +4047,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_292",
-        "Ensure kernel build option `CONFIG_ARM64_GCS` is set",
+        "Kernel build option `CONFIG_ARM64_GCS` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM64_GCS"),
@@ -4062,7 +4062,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_293",
-        "Ensure kernel build option `CONFIG_ARM_PAN` is set",
+        "Kernel build option `CONFIG_ARM_PAN` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM_PAN"),
@@ -4077,7 +4077,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_294",
-        "Ensure kernel build option `CONFIG_CPU_SW_DOMAIN_PAN` is set",
+        "Kernel build option `CONFIG_CPU_SW_DOMAIN_PAN` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_CPU_SW_DOMAIN_PAN"),
@@ -4091,7 +4091,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_295",
-        "Ensure kernel build option `CONFIG_UNMAP_KERNEL_AT_EL0` is set",
+        "Kernel build option `CONFIG_UNMAP_KERNEL_AT_EL0` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_UNMAP_KERNEL_AT_EL0"),
@@ -4105,7 +4105,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_296",
-        "Ensure kernel build option `CONFIG_HARDEN_BRANCH_PREDICTOR` is set",
+        "Kernel build option `CONFIG_HARDEN_BRANCH_PREDICTOR` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_HARDEN_BRANCH_PREDICTOR"),
@@ -4119,7 +4119,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_297",
-        "Ensure kernel build option `CONFIG_HARDEN_BRANCH_HISTORY` is set",
+        "Kernel build option `CONFIG_HARDEN_BRANCH_HISTORY` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_HARDEN_BRANCH_HISTORY"),
@@ -4134,7 +4134,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_298",
-        "Ensure kernel build option `CONFIG_HARDEN_EL2_VECTORS` is set",
+        "Kernel build option `CONFIG_HARDEN_EL2_VECTORS` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_HARDEN_EL2_VECTORS"),
@@ -4149,7 +4149,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_299",
-        "Ensure kernel build option `CONFIG_RANDOMIZE_MODULE_REGION_FULL` is set",
+        "Kernel build option `CONFIG_RANDOMIZE_MODULE_REGION_FULL` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_RANDOMIZE_MODULE_REGION_FULL"),
@@ -4163,7 +4163,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_300",
-        "Ensure kernel build option `CONFIG_RODATA_FULL_DEFAULT_ENABLED` is set",
+        "Kernel build option `CONFIG_RODATA_FULL_DEFAULT_ENABLED` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_RODATA_FULL_DEFAULT_ENABLED"),
@@ -4179,7 +4179,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_301",
-        "Ensure kernel build option `CONFIG_ARM_SMMU` is set",
+        "Kernel build option `CONFIG_ARM_SMMU` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM_SMMU"),
@@ -4193,7 +4193,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_302",
-        "Ensure kernel build option `CONFIG_ARM_SMMU_V3` is set",
+        "Kernel build option `CONFIG_ARM_SMMU_V3` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM_SMMU_V3"),
@@ -4207,7 +4207,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_303",
-        "Ensure kernel build option `CONFIG_ARM_SMMU_DISABLE_BYPASS_BY_DEFAULT` is set",
+        "Kernel build option `CONFIG_ARM_SMMU_DISABLE_BYPASS_BY_DEFAULT` is set",
         Severity::High,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_ARM_SMMU_DISABLE_BYPASS_BY_DEFAULT"),
@@ -4222,7 +4222,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_304",
-        "Ensure kernel build option `CONFIG_DEBUG_ALIGN_RODATA` is set",
+        "Kernel build option `CONFIG_DEBUG_ALIGN_RODATA` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_DEBUG_ALIGN_RODATA"),
@@ -4236,7 +4236,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_305",
-        "Ensure kernel build option `CONFIG_RISCV_ISA_XTHEADVECTOR` is not set",
+        "Kernel build option `CONFIG_RISCV_ISA_XTHEADVECTOR` is not set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_not_set("CONFIG_RISCV_ISA_XTHEADVECTOR"),
@@ -4251,7 +4251,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_306",
-        "Ensure kernel build option `CONFIG_STACKPROTECTOR_PER_TASK` is set",
+        "Kernel build option `CONFIG_STACKPROTECTOR_PER_TASK` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_STACKPROTECTOR_PER_TASK"),
@@ -4266,7 +4266,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_307",
-        "Ensure kernel build option `CONFIG_SLUB_DEBUG` is set",
+        "Kernel build option `CONFIG_SLUB_DEBUG` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SLUB_DEBUG"),
@@ -4279,7 +4279,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_308",
-        "Ensure kernel build option `CONFIG_WERROR` is set",
+        "Kernel build option `CONFIG_WERROR` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_WERROR"),
@@ -4293,7 +4293,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_309",
-        "Ensure kernel build option `CONFIG_SYN_COOKIES` is set",
+        "Kernel build option `CONFIG_SYN_COOKIES` is set",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_SYN_COOKIES"),
@@ -4306,7 +4306,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_310",
-        "Ensure kernel build option `CONFIG_HW_RANDOM_TPM` is set",
+        "Kernel build option `CONFIG_HW_RANDOM_TPM` is set",
         Severity::Low,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_is_set("CONFIG_HW_RANDOM_TPM"),
@@ -4319,7 +4319,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNC_311",
-        "Ensure kernel build option `CONFIG_DEFAULT_MMAP_MIN_ADDR` is set to `32768`",
+        "Kernel build option `CONFIG_DEFAULT_MMAP_MIN_ADDR` is set to `32768`",
         Severity::Medium,
         vec!["kernel", "kconfig", "conditional"],
         || kconfig::check_option_value("CONFIG_DEFAULT_MMAP_MIN_ADDR", "32768"),

@@ -5,7 +5,7 @@ use raudit_modules::{base, systemd};
 pub fn add_checks() {
     check::Check::new(
         "SYD_001",
-        "Ensure that systemd config `CtrlAltDelBurstAction=none`",
+        "systemd is configured with `CtrlAltDelBurstAction=none`",
         Severity::Low,
         vec!["systemd", "server", "workstation"],
         || systemd::get_systemd_config_value("CtrlAltDelBurstAction", "none"),
@@ -19,7 +19,7 @@ pub fn add_checks() {
     // NOTE: Nix installs a system service for a user
     check::Check::new(
         "SYD_002",
-        "Ensure /etc/systemd/system/ files permissions are owned by root",
+        "/etc/systemd/system/ files are owned by root",
         Severity::High,
         vec!["systemd", "server", "workstation"],
         || base::check_dir_files_owner_id("/etc/systemd/system", 0, 0),

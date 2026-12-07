@@ -9,7 +9,7 @@ use raudit_modules::login_defs;
 pub fn add_checks() {
     check::Check::new(
         "LDF_001",
-        "Ensure that login.defs `ENCRYPT_METHOD` = `YESCRYPT`",
+        "login.defs `ENCRYPT_METHOD` = `YESCRYPT`",
         Severity::High,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("ENCRYPT_METHOD", "YESCRYPT"),
@@ -21,7 +21,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_002",
-        "Ensure that login.defs `YESCRYPT_COST_FACTOR` >= 5",
+        "login.defs `YESCRYPT_COST_FACTOR` >= 5",
         Severity::High,
         vec![
             "login_defs",
@@ -60,7 +60,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_003",
-        "Ensure that login.defs -1 < `PASS_MAX_DAYS` <= 365",
+        "login.defs `PASS_MAX_DAYS` is between 0 and 365",
         Severity::High,
         vec!["login_defs", "server"],
         || {
@@ -93,7 +93,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_004",
-        "Ensure that login.defs `PASS_MIN_DAYS` >= 1",
+        "login.defs `PASS_MIN_DAYS` >= 1",
         Severity::Medium,
         vec!["login_defs", "server"],
         || {
@@ -126,7 +126,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_005",
-        "Ensure that login.defs `PASS_WARN_AGE` >= 7",
+        "login.defs `PASS_WARN_AGE` >= 7",
         Severity::Low,
         vec!["login_defs", "server", "workstation"],
         || {
@@ -159,7 +159,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_006",
-        "Ensure that login.defs `SYSLOG_SU_ENAB` = `yes`",
+        "login.defs `SYSLOG_SU_ENAB` = `yes`",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("SYSLOG_SU_ENAB", "yes"),
@@ -171,7 +171,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_007",
-        "Ensure that login.defs `SYSLOG_SG_ENAB` = `yes`",
+        "login.defs `SYSLOG_SG_ENAB` = `yes`",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("SYSLOG_SG_ENAB", "yes"),
@@ -183,7 +183,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_008",
-        "Ensure that login.defs `UMASK` = `077`",
+        "login.defs `UMASK` = `077`",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("UMASK", "077"),
@@ -195,7 +195,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_009",
-        "Ensure that login.defs `LOGIN_RETRIES` <= 3",
+        "login.defs `LOGIN_RETRIES` <= 3",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || {
@@ -228,7 +228,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_010",
-        "Ensure that login.defs `LOGIN_TIMEOUT` <= 60",
+        "login.defs `LOGIN_TIMEOUT` <= 60",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || {
@@ -261,7 +261,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_011",
-        "Ensure that login.defs `FAILLOG_ENAB` = `yes`",
+        "login.defs `FAILLOG_ENAB` = `yes`",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("FAILLOG_ENAB", "yes"),
@@ -273,7 +273,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_012",
-        "Ensure that login.defs `LOG_OK_LOGINS` = `yes`",
+        "login.defs `LOG_OK_LOGINS` = `yes`",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("LOG_OK_LOGINS", "yes"),
@@ -285,7 +285,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "LDF_013",
-        "Ensure that login.defs `LOG_UNKFAIL_ENAB` = `no`",
+        "login.defs `LOG_UNKFAIL_ENAB` = `no`",
         Severity::Medium,
         vec!["login_defs", "server", "workstation"],
         || login_defs::check_login_defs("LOG_UNKFAIL_ENAB", "no"),

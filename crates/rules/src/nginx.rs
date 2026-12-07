@@ -7,7 +7,7 @@ use raudit_modules::nginx;
 pub fn add_checks() {
     check::Check::new(
         "NGX_001",
-        "Ensure nginx server_tokens is set to off",
+        "Nginx server_tokens is set to off",
         Severity::Low,
         vec!["nginx", "server"],
         || nginx::check_all_directives("server_tokens", "off"),
@@ -20,7 +20,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "NGX_002",
-        "Ensure nginx X-Frame-Options header is set",
+        "Nginx X-Frame-Options header is set",
         Severity::High,
         vec!["nginx", "server"],
         || nginx::check_header_present("X-Frame-Options"),
@@ -34,7 +34,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "NGX_003",
-        "Ensure nginx X-Content-Type-Options header is set",
+        "Nginx X-Content-Type-Options header is set",
         Severity::High,
         vec!["nginx", "server"],
         || nginx::check_header_present("X-Content-Type-Options"),
@@ -48,7 +48,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "NGX_005",
-        "Ensure nginx Strict-Transport-Security (HSTS) header is set",
+        "Nginx Strict-Transport-Security (HSTS) header is set",
         Severity::High,
         vec!["nginx", "server"],
         || nginx::check_header_present("Strict-Transport-Security"),
@@ -62,7 +62,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "NGX_006",
-        "Ensure nginx HTTP to HTTPS redirect is configured",
+        "Nginx HTTP to HTTPS redirect is configured",
         Severity::High,
         vec!["nginx", "server"],
         nginx::check_https_redirect,

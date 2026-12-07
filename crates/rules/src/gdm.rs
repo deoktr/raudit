@@ -5,7 +5,7 @@ use raudit_modules::gdm;
 pub fn add_checks() {
     check::Check::new(
         "GDM_001",
-        "Ensure no automatic logon to the system via a GUI is possible",
+        "Automatic GUI login is disabled",
         Severity::Medium,
         vec!["gdm", "workstation"],
         gdm::no_gdm_auto_logon,

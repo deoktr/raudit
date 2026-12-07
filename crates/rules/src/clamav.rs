@@ -5,7 +5,7 @@ use raudit_modules::clamav;
 pub fn add_checks() {
     check::Check::new(
         "CAV_001",
-        "Ensure ClamAV is installed",
+        "ClamAV is installed",
         Severity::Low,
         vec!["clamav", "CIS", "useless"],
         clamav::clamav_installed,

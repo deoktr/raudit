@@ -5,7 +5,7 @@ use raudit_modules::mount;
 pub fn add_checks() {
     check::Check::new(
         "MNT_001",
-        "Ensure mount point `/boot` exist",
+        "Mount point `/boot` exists",
         Severity::Medium,
         vec!["mount", "server", "workstation"],
         || mount::check_mount_present("/boot"),
@@ -16,7 +16,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_002",
-        "Ensure mount point `/tmp` exist",
+        "Mount point `/tmp` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/tmp"),
@@ -27,7 +27,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_003",
-        "Ensure mount point `/home` exist",
+        "Mount point `/home` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/home"),
@@ -40,7 +40,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_004",
-        "Ensure mount point `/var` exist",
+        "Mount point `/var` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/var"),
@@ -51,7 +51,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_005",
-        "Ensure mount point `/var/log` exist",
+        "Mount point `/var/log` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/var/log"),
@@ -62,7 +62,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_006",
-        "Ensure mount point `/var/log/audit` exist",
+        "Mount point `/var/log/audit` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/var/log/audit"),
@@ -73,7 +73,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_007",
-        "Ensure mount point `/var/tmp` exist",
+        "Mount point `/var/tmp` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/var/tmp"),
@@ -84,7 +84,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_008",
-        "Ensure mount point `/dev/shm` exist",
+        "Mount point `/dev/shm` exists",
         Severity::Medium,
         vec!["mount", "fs", "CIS", "server", "workstation"],
         || mount::check_mount_present("/dev/shm"),
@@ -97,7 +97,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_020",
-        "Ensure mount option `nodev` is set for `/dev/shm`",
+        "Mount option `nodev` is set for `/dev/shm`",
         Severity::High,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/dev/shm", "nodev"),
@@ -108,7 +108,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_024",
-        "Ensure mount option `nodev` is set for `/boot`",
+        "Mount option `nodev` is set for `/boot`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/boot", "nodev"),
@@ -119,7 +119,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_025",
-        "Ensure mount option `nosuid` is set for `/boot`",
+        "Mount option `nosuid` is set for `/boot`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/boot", "nosuid"),
@@ -132,7 +132,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_026",
-        "Ensure mount option `noexec` is set for `/boot`",
+        "Mount option `noexec` is set for `/boot`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/boot", "noexec"),
@@ -144,7 +144,7 @@ pub fn add_checks() {
     // TODO: optional
     check::Check::new(
         "MNT_027",
-        "Ensure mount option `noauto` is set for `/boot`",
+        "Mount option `noauto` is set for `/boot`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/boot", "noauto"),
@@ -155,7 +155,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_028",
-        "Ensure mount option `nodev` is set for `/home`",
+        "Mount option `nodev` is set for `/home`",
         Severity::Medium,
         vec![
             "mount",
@@ -173,7 +173,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_029",
-        "Ensure mount option `nosuid` is set for `/home`",
+        "Mount option `nosuid` is set for `/home`",
         Severity::Medium,
         vec![
             "mount",
@@ -194,7 +194,7 @@ pub fn add_checks() {
     // TODO: optional
     check::Check::new(
         "MNT_030",
-        "Ensure mount option `noexec` is set for `/home`",
+        "Mount option `noexec` is set for `/home`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/home", "noexec"),
@@ -205,7 +205,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_031",
-        "Ensure mount option `nodev` is set for `/tmp`",
+        "Mount option `nodev` is set for `/tmp`",
         Severity::High,
         vec![
             "mount",
@@ -223,7 +223,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_032",
-        "Ensure mount option `nosuid` is set for `/tmp`",
+        "Mount option `nosuid` is set for `/tmp`",
         Severity::High,
         vec![
             "mount",
@@ -243,7 +243,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_033",
-        "Ensure mount option `noexec` is set for `/tmp`",
+        "Mount option `noexec` is set for `/tmp`",
         Severity::High,
         vec![
             "mount",
@@ -261,7 +261,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_034",
-        "Ensure mount option `nodev` is set for `/var`",
+        "Mount option `nodev` is set for `/var`",
         Severity::Medium,
         vec![
             "mount",
@@ -279,7 +279,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_035",
-        "Ensure mount option `nosuid` is set for `/var`",
+        "Mount option `nosuid` is set for `/var`",
         Severity::Medium,
         vec![
             "mount",
@@ -300,7 +300,7 @@ pub fn add_checks() {
     // TODO: optional
     check::Check::new(
         "MNT_036",
-        "Ensure mount option `noexec` is set for `/var`",
+        "Mount option `noexec` is set for `/var`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/var", "noexec"),
@@ -311,7 +311,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_037",
-        "Ensure mount option `nodev` is set for `/var/log`",
+        "Mount option `nodev` is set for `/var/log`",
         Severity::Medium,
         vec![
             "mount",
@@ -329,7 +329,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_038",
-        "Ensure mount option `nosuid` is set for `/var/log`",
+        "Mount option `nosuid` is set for `/var/log`",
         Severity::Medium,
         vec![
             "mount",
@@ -349,7 +349,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_039",
-        "Ensure mount option `noexec` is set for `/var/log`",
+        "Mount option `noexec` is set for `/var/log`",
         Severity::Medium,
         vec![
             "mount",
@@ -367,7 +367,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_040",
-        "Ensure mount option `nodev` is set for `/var/log/audit`",
+        "Mount option `nodev` is set for `/var/log/audit`",
         Severity::Medium,
         vec![
             "mount",
@@ -385,7 +385,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_041",
-        "Ensure mount option `nosuid` is set for `/var/log/audit`",
+        "Mount option `nosuid` is set for `/var/log/audit`",
         Severity::Medium,
         vec![
             "mount",
@@ -405,7 +405,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_042",
-        "Ensure mount option `noexec` is set for `/var/log/audit`",
+        "Mount option `noexec` is set for `/var/log/audit`",
         Severity::Medium,
         vec![
             "mount",
@@ -423,7 +423,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_043",
-        "Ensure mount option `nodev` is set for `/var/tmp`",
+        "Mount option `nodev` is set for `/var/tmp`",
         Severity::High,
         vec![
             "mount",
@@ -441,7 +441,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_044",
-        "Ensure mount option `nosuid` is set for `/var/tmp`",
+        "Mount option `nosuid` is set for `/var/tmp`",
         Severity::High,
         vec![
             "mount",
@@ -461,7 +461,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_045",
-        "Ensure mount option `noexec` is set for `/var/tmp`",
+        "Mount option `noexec` is set for `/var/tmp`",
         Severity::High,
         vec![
             "mount",
@@ -479,7 +479,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_046",
-        "Ensure mount option `nodev` is set for `/proc`",
+        "Mount option `nodev` is set for `/proc`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/proc", "nodev"),
@@ -490,7 +490,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_047",
-        "Ensure mount option `nosuid` is set for `/proc`",
+        "Mount option `nosuid` is set for `/proc`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/proc", "nosuid"),
@@ -503,7 +503,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_048",
-        "Ensure mount option `noexec` is set for `/proc`",
+        "Mount option `noexec` is set for `/proc`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/proc", "noexec"),
@@ -518,7 +518,7 @@ pub fn add_checks() {
     // https://github.com/systemd/systemd/issues/20848#issuecomment-930185888
     // check::Check::new(
     //     "MNT_049",
-    //     "Ensure mount option `hidepid=invisible` is set for `/proc`",
+    //     "Mount option `hidepid=invisible` is set for `/proc`",
     //     vec![
     //         "mount",
     //         "fs",
@@ -534,7 +534,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_050",
-        "Ensure mount option `nosuid` is set for `/dev`",
+        "Mount option `nosuid` is set for `/dev`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/dev", "nosuid"),
@@ -547,7 +547,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_051",
-        "Ensure mount option `noexec` is set for `/dev`",
+        "Mount option `noexec` is set for `/dev`",
         Severity::Medium,
         vec!["mount", "fs", "mount_option", "server", "workstation"],
         || mount::check_mount_option("/dev", "noexec"),
@@ -558,7 +558,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_053",
-        "Ensure mount option `nosuid` is set for `/dev/shm`",
+        "Mount option `nosuid` is set for `/dev/shm`",
         Severity::High,
         vec![
             "mount",
@@ -578,7 +578,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_054",
-        "Ensure mount option `noexec` is set for `/dev/shm`",
+        "Mount option `noexec` is set for `/dev/shm`",
         Severity::High,
         vec![
             "mount",
@@ -596,7 +596,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "MNT_100",
-        "Ensure `/` partition is encrypted with LUKS",
+        "`/` partition is encrypted with LUKS",
         Severity::Critical,
         vec![
             "mount",

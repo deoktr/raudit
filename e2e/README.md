@@ -5,8 +5,9 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
 - **QEMU VM**: full-system audit of hardened and insecure Ubuntu, Debian and
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
-  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, nginx, PAM, shell timeout,
-  sudo and users), built once on Alpine and once on Ubuntu (apt on Ubuntu only).
+  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, nginx, PAM,
+  shell timeout, sudo and users), built once on Alpine and once on Ubuntu (apt
+  on Ubuntu only).
 
 Bugs and limitations found by these tests are collected in
 [findings.md](findings.md), the ones the Ubuntu container images surfaced in
@@ -106,7 +107,6 @@ hardened profile:
   profile re-enables legacy algorithms in `00-insecure.conf`. raudit runs under
   `sudo`, so the client checks audit the login user (`$SUDO_USER`), who has no
   `~/.ssh/config` and uses the system configuration.
-
 - blacklists or disables every module the `KM*` checks cover (the lists come
   from `crates/rules/src/modprobe.rs`, plus `algif_aead` for CopyFail,
   `CVE-2026-31431`, `EXP_001`), and unloads the ones already loaded at the end
@@ -184,8 +184,8 @@ only the checks targeting that app (e.g. `--tags sshd` for OpenSSH). The
 expected baselines live next to the distro Containerfile, in
 `e2e/container/<app>/<distro>/expected/<profile>.json`.
 
-Apps listing `variants` in `APPS` are also audited with `--variant <variant>`
-in the same container, baselines `expected/<profile>-<variant>.json` (e.g.
+Apps listing `variants` in `APPS` are also audited with `--variant <variant>` in
+the same container, baselines `expected/<profile>-<variant>.json` (e.g.
 `hardened-pqc.json`). Apps can pass extra raudit arguments per profile with
 `args` (the OpenSSH client `user` profile runs with `--user alice,bob`).
 
@@ -282,8 +282,8 @@ in the baselines (see [findings.md](findings.md) and
 - OpenSSH on Alpine: `SSH_016`..`SSH_020` (Kerberos/GSSAPI), `SSH_044` (PAM) and
   `SSH_036` (`PrintLastLog`, no wtmp/lastlog on musl) warn because the current
   Alpine `openssh-server` build does not report those options in `sshd -T`. On
-  Ubuntu those seven are configured and pass. `SSH_045`/`SSH_046` (systemd
-  unit files) are skipped on both.
+  Ubuntu those seven are configured and pass. `SSH_045`/`SSH_046` (systemd unit
+  files) are skipped on both.
 - cron: `CRN_001`/`CRN_002` (systemd unit files) and `CRN_200`..`CRN_203`
   (anacron, not installed) are skipped on both distros.
 - sudo: `SUD_900` warns without auditctl, auditd cannot run in an unprivileged

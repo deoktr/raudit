@@ -6,7 +6,7 @@ use raudit_modules::{base, kernel, ntp};
 pub fn add_checks() {
     check::Check::new(
         "SYT_001",
-        "Ensure no reboot is required",
+        "No pending reboot is required",
         Severity::Informational,
         vec!["system", "server", "workstation"],
         kernel::check_reboot_required,
@@ -18,7 +18,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_002",
-        "Ensure /etc/hostname is owned by root",
+        "/etc/hostname is owned by root",
         Severity::Medium,
         vec!["system", "server", "workstation"],
         || base::check_file_owner_id("/etc/hostname", 0, 0),
@@ -30,7 +30,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_003",
-        "Ensure /etc/hostname has permissions 644",
+        "/etc/hostname has permissions 644",
         Severity::Low,
         vec!["system", "server", "workstation"],
         || base::check_file_permission("/etc/hostname", 0o644),
@@ -42,7 +42,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_004",
-        "Ensure /etc/machine-id is owned by root",
+        "/etc/machine-id is owned by root",
         Severity::Medium,
         vec!["system", "server", "workstation"],
         || base::check_file_owner_id("/etc/machine-id", 0, 0),
@@ -54,7 +54,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_005",
-        "Ensure /etc/machine-id has permissions 444",
+        "/etc/machine-id has permissions 444",
         Severity::Low,
         vec!["system", "server", "workstation"],
         || base::check_file_permission_ignore_missing("/etc/machine-id", 0o444),
@@ -66,7 +66,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_006",
-        "Ensure /etc/hosts file is owned by root",
+        "/etc/hosts file is owned by root",
         Severity::High,
         vec!["system", "server", "workstation"],
         || base::check_file_owner_id("/etc/hosts", 0, 0),
@@ -78,7 +78,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_007",
-        "Ensure /etc/hosts file has permissions 644",
+        "/etc/hosts file has permissions 644",
         Severity::High,
         vec!["system", "server", "workstation"],
         || base::check_file_permission("/etc/hosts", 0o644),
@@ -90,7 +90,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_008",
-        "Ensure /etc/resolv.conf is owned by root or systemd-resolve",
+        "/etc/resolv.conf is owned by root or systemd-resolve",
         Severity::High,
         vec!["system", "server", "workstation"],
         || {
@@ -117,7 +117,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_009",
-        "Ensure /etc/resolv.conf has permissions 644",
+        "/etc/resolv.conf has permissions 644",
         Severity::Medium,
         vec!["system", "server", "workstation"],
         || base::check_file_permission("/etc/resolv.conf", 0o644),
@@ -129,7 +129,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYT_010",
-        "Ensure system clock is synchronized with NTP",
+        "System clock is synchronized with NTP",
         Severity::Medium,
         vec!["system", "ntp", "server", "workstation"],
         ntp::check_clock_synchronized,

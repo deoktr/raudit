@@ -51,7 +51,8 @@ them visible: noble ships the values that trip them.
 - Not affected on purpose: `USR_106` (`/etc/passwd`) and `GRP_101`
   (`/etc/group`), whose descriptions explain that tighter than `0644` breaks
   name resolution for unprivileged tools. `SSH_050`/`SSH_053` already use the
-  or-stricter variants and pass with `0600`, as do `SSH_054`/`SSH_055` (host keys).
+  or-stricter variants and pass with `0600`, as do `SSH_054`/`SSH_055` (host
+  keys).
 
 - Other exact call sites worth reviewing at the same time:
   `/etc/audit/auditd.conf` and `/etc/audit/audit.rules` (`0640`,
@@ -69,9 +70,9 @@ them visible: noble ships the values that trip them.
 
 - Check: `LDF_009`, `src/rules/login_defs.rs:197`.
 
-- Title: "Ensure that login.defs `LOGIN_RETRIES` <= 3", fix text: "Set
-  `LOGIN_RETRIES 3` or lower", but the closure hardcodes `const VAL: i32 = 10`
-  and passes anything `<= 10` (`src/rules/login_defs.rs:202`).
+- Title: "login.defs `LOGIN_RETRIES` <= 3", fix text: "Set `LOGIN_RETRIES 3` or
+  lower", but the closure hardcodes `const VAL: i32 = 10` and passes anything
+  `<= 10` (`src/rules/login_defs.rs:202`).
 
 - A stock Ubuntu 24.04 sits exactly in the gap and is reported compliant with a
   control it does not meet:
@@ -81,7 +82,7 @@ them visible: noble ships the values that trip them.
   $ docker exec probe grep LOGIN_RETRIES /etc/login.defs
   LOGIN_RETRIES		5
   $ docker exec probe raudit --format json --tags login_defs
-  LDF_009 Resolved '5'      # "Ensure that login.defs `LOGIN_RETRIES` <= 3"
+  LDF_009 Resolved '5'      # "login.defs `LOGIN_RETRIES` <= 3"
   LDF_004 New '0 < 1'       # the neighbouring checks do report the real values
   ```
 
@@ -136,16 +137,16 @@ them visible: noble ships the values that trip them.
 
 ### U7. Thirteen checks fail without a message in a container
 
-- A full run (`raudit --format json`, no tag filter) in any e2e container reports these
-  `New` findings with `"message": null`:
+- A full run (`raudit --format json`, no tag filter) in any e2e container
+  reports these `New` findings with `"message": null`:
 
   | check                           | title                                                                                               |
   | ------------------------------- | --------------------------------------------------------------------------------------------------- |
-  | `AUD_001`                       | Ensure `auditd` is running                                                                          |
+  | `AUD_001`                       | `auditd` is running                                                                                 |
   | `HST_002`, `HST_003`, `HST_007` | hosts file entries (`localhost.localdomain`, `local`, `0.0.0.0`)                                    |
-  | `LIB_001`                       | Ensure `scudo` hardened malloc is used system wide                                                  |
-  | `MNT_001`..`MNT_007`            | Ensure mount point `/boot`, `/tmp`, `/home`, `/var`, `/var/log`, `/var/log/audit`, `/var/tmp` exist |
-  | `SCB_001`                       | Ensure Secure Boot is enabled                                                                       |
+  | `LIB_001`                       | Hardened malloc `scudo` is preloaded system-wide                                                    |
+  | `MNT_001`..`MNT_007`            | Mount points `/boot`, `/tmp`, `/home`, `/var`, `/var/log`, `/var/log/audit`, `/var/tmp` exist       |
+  | `SCB_001`                       | Secure Boot is enabled                                                                              |
 
   ```console
   docker exec probe raudit --format json          # raudit-e2e-user-ubuntu, 1585 findings

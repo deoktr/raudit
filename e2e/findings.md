@@ -243,9 +243,9 @@ hardened as the platform allows, yet the check can never reach `Pass`.
 - **Fixed:** renamed to `no_usable_gshadow_passwords`, the check now passes when
   the file is missing or when every entry's password field is locked (`!`/`*`)
   or empty, and reports the groups holding a real hash. Title, description and
-  fix updated ("Ensure `/etc/gshadow` has no usable group password"). The QEMU
-  hardened setup no longer truncates gshadow; the insecure setup sets a real
-  hash on the `games` gshadow entry so the fail path stays covered.
+  fix updated ("`/etc/gshadow` has no usable group password"). The QEMU hardened
+  setup no longer truncates gshadow; the insecure setup sets a real hash on the
+  `games` gshadow entry so the fail path stays covered.
 
 ### 11. USR_017 demands inactivity=0 from every account
 

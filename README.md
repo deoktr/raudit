@@ -133,7 +133,7 @@ raudit --format json --filters USR_001
       "type_name": "Compliance Finding: Create",
       "finding_info": {
         "uid": "USR_001",
-        "title": "Ensure that root is the only user with UID 0",
+        "title": "Root is the only user with UID 0",
         "desc": "Multiple accounts with UID 0 have unrestricted root-level access, making it impossible to trace privileged actions to a specific user."
       },
       "compliance": {

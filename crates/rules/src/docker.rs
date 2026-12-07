@@ -9,7 +9,7 @@ use serde_json::Value;
 pub fn add_checks() {
     check::Check::new(
         "DCK_001",
-        "Ensure docker containers are not started with `--privileged` flag",
+        "Docker containers are not started with the `--privileged` flag",
         Severity::Critical,
         vec!["container", "docker", "server", "workstation"],
         docker::docker_not_privileged,
@@ -21,7 +21,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_002",
-        "Ensure docker containers capabilities are dropped",
+        "Docker containers drop all capabilities",
         Severity::High,
         vec!["container", "docker", "server", "workstation"],
         docker::docker_cap_drop,
@@ -33,7 +33,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_003",
-        "Ensure docker containers are running with a user",
+        "Docker containers run as a specified user",
         Severity::High,
         vec!["container", "docker", "server", "workstation"],
         docker::docker_container_user,
@@ -46,7 +46,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_004",
-        "Ensure docker mount point `/var/lib/docker` exist",
+        "Docker mount point `/var/lib/docker` exists",
         Severity::Medium,
         vec!["container", "docker", "mount", "CIS", "server"], // CIS Docker 1.1.1
         // TODO: get path by running: docker info -f '{{ .DockerRootDir }}'
@@ -61,7 +61,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_005",
-        "Ensure docker network traffic is restricted between containers on the default bridge",
+        "Docker network traffic is restricted between containers on the default bridge",
         Severity::Medium,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.2
         // TODO: and check dockerd config file
@@ -75,7 +75,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_006",
-        "Ensure docker logging level is set to info",
+        "Docker logging level is set to info",
         Severity::Medium,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.3
         // TODO: or check dockerd config file
@@ -90,7 +90,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_007",
-        "Ensure docker is allowed to make changes to iptables",
+        "Docker is allowed to make changes to iptables",
         Severity::High,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.4
         // TODO: and check dockerd config file
@@ -103,7 +103,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_008",
-        "Ensure docker does not allow insecure registry",
+        "Docker does not allow insecure registries",
         Severity::High,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.5
         // TODO: and check dockerd config file
@@ -118,7 +118,7 @@ pub fn add_checks() {
     // TODO: could remove since this driver is no longer supported
     check::Check::new(
         "DCK_009",
-        "Ensure docker storage driver is not aufs",
+        "Docker storage driver is not aufs",
         Severity::Medium,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.6
         // TODO: can also be short '-s'
@@ -132,7 +132,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_010",
-        "Ensure docker storage options `dm.basesize` are not set",
+        "Docker storage option `dm.basesize` is not set",
         Severity::Medium,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.10
         // TODO: and check dockerd config file
@@ -150,7 +150,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_011",
-        "Ensure docker uses an authorization plugin",
+        "Docker uses an authorization plugin",
         Severity::High,
         vec!["container", "docker", "ps", "CIS", "server"], // CIS Docker 2.12
         || docker::check_docker_info_ne("/Plugins/Authorization", Value::Null),
@@ -165,7 +165,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_012",
-        "Ensure docker containers cannot acquire new privileges",
+        "Docker containers cannot acquire new privileges",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 2.14
         || docker::check_docker_info_contains("/SecurityOptions", Value::String("name=no-new-privileges".to_string())),
@@ -179,7 +179,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_113",
-        "Ensure docker builtin seccomp profile is used",
+        "Docker builtin seccomp profile is used",
         Severity::High,
         vec!["container", "docker", "seccomp", "server", "workstation"],
         || docker::check_docker_info_contains("/SecurityOptions", Value::String("name=seccomp,profile=builtin".to_string())),
@@ -193,7 +193,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_013",
-        "Ensure docker live restore is enabled",
+        "Docker live restore is enabled",
         Severity::Low,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.15
         // TODO: or check dockerd config file
@@ -208,7 +208,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_014",
-        "Ensure docker userland proxy is disabled",
+        "Docker userland proxy is disabled",
         Severity::Medium,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.16
         // TODO: or check dockerd config file
@@ -223,7 +223,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_015",
-        "Ensure docker runs without experimental features",
+        "Docker runs without experimental features",
         Severity::Medium,
         vec!["container", "docker", "ps", "CIS", "server", "workstation"], // CIS Docker 2.18
         // TODO: and check dockerd config file
@@ -237,7 +237,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_016",
-        "Ensure docker service file is owned by root",
+        "Docker service file is owned by root",
         Severity::High,
         vec![
             "container",
@@ -262,7 +262,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_017",
-        "Ensure docker service file permissions 644 are set",
+        "Docker service file has permissions 644",
         Severity::High,
         vec![
             "container",
@@ -287,7 +287,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_018",
-        "Ensure systemd docker socket file is owned by root",
+        "systemd docker socket file is owned by root",
         Severity::Critical,
         vec![
             "container",
@@ -312,7 +312,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_019",
-        "Ensure systemd docker socket file permissions 644 are set",
+        "systemd docker socket file has permissions 644",
         Severity::Critical,
         vec![
             "container",
@@ -338,7 +338,7 @@ pub fn add_checks() {
     // TODO: allow missing
     check::Check::new(
         "DCK_020",
-        "Ensure docker etc directory is owned by root",
+        "Docker etc directory is owned by root",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.5
         || base::check_dir_owner_id("/etc/docker", 0, 0),
@@ -351,7 +351,7 @@ pub fn add_checks() {
     // TODO: allow missing
     check::Check::new(
         "DCK_021",
-        "Ensure docker etc directory permissions is 755",
+        "Docker etc directory has permissions 755",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.6
         || base::check_dir_permission("/etc/docker", 0o755),
@@ -364,7 +364,7 @@ pub fn add_checks() {
     // TODO: allow missing
     check::Check::new(
         "DCK_022",
-        "Ensure docker daemon.json config file is owned by root",
+        "Docker daemon.json config file is owned by root",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.17
         || base::check_file_owner_id("/etc/docker/daemon.json", 0, 0),
@@ -377,7 +377,7 @@ pub fn add_checks() {
     // TODO: allow missing
     check::Check::new(
         "DCK_023",
-        "Ensure docker daemon.json config file permissions is 644",
+        "Docker daemon.json config file has permissions 644",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.18
         || base::check_file_permission("/etc/docker/daemon.json", 0o644),
@@ -390,7 +390,7 @@ pub fn add_checks() {
     // TODO: allow missing
     check::Check::new(
         "DCK_024",
-        "Ensure default docker config file is owned by root",
+        "Docker default config file is owned by root",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.19
         || base::check_file_owner_id("/etc/default/docker", 0, 0),
@@ -403,7 +403,7 @@ pub fn add_checks() {
     // TODO: allow missing
     check::Check::new(
         "DCK_025",
-        "Ensure default docker config file permissions is 644",
+        "Docker default config file has permissions 644",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.20
         || base::check_file_permission("/etc/default/docker", 0o644),
@@ -416,7 +416,7 @@ pub fn add_checks() {
     // TODO: only if on RHEL/Centos
     check::Check::new(
         "DCK_026",
-        "Ensure sysconfig docker config file is owned by root",
+        "Docker sysconfig file is owned by root",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.21
         || base::check_file_owner_id("/etc/sysconfig/docker", 0, 0),
@@ -429,7 +429,7 @@ pub fn add_checks() {
     // TODO: only if on RHEL/Centos
     check::Check::new(
         "DCK_027",
-        "Ensure sysconfig docker config file permissions is 644",
+        "Docker sysconfig file has permissions 644",
         Severity::High,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.22
         || base::check_file_permission("/etc/sysconfig/docker", 0o644),
@@ -441,7 +441,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_028",
-        "Ensure docker containerd socket file is owned by root",
+        "Docker containerd socket file is owned by root",
         Severity::Critical,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.23
         || base::check_socket_owner_id("/run/containerd/containerd.sock", 0, 0),
@@ -453,7 +453,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_029",
-        "Ensure docker containerd socket file permissions is 660",
+        "Docker containerd socket file has permissions 660",
         Severity::Critical,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 3.24
         || base::check_socket_permission("/run/containerd/containerd.sock", 0o660),
@@ -465,7 +465,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_030",
-        "Ensure docker swarm is disabled if not needed",
+        "Docker swarm mode is disabled",
         Severity::Medium,
         vec!["container", "docker", "CIS", "server", "workstation"], // CIS Docker 5.1
         || docker::check_docker_info("/Swarm/ControlAvailable", Value::Bool(false)),
@@ -477,7 +477,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_031",
-        "Ensure docker group is empty",
+        "Docker group is empty",
         Severity::Critical,
         vec![
             "container",
@@ -496,7 +496,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_032",
-        "Ensure docker containers root filesystem is mounted as read-only",
+        "Docker containers mount their root filesystem read-only",
         Severity::High,
         vec!["container", "docker", "server", "workstation"],
         docker::docker_readonly_rootfs,
@@ -509,7 +509,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_100",
-        "Ensure audit rule for docker daemon is present",
+        "Audit rule for docker daemon is present",
         Severity::Medium,
         vec![
             "container",
@@ -528,7 +528,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_101",
-        "Ensure audit rule for docker run files and directories is present",
+        "Audit rule for docker run files and directories is present",
         Severity::Medium,
         vec![
             "container",
@@ -547,7 +547,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_102",
-        "Ensure audit rule for docker var lib files and directories is present",
+        "Audit rule for docker var lib files and directories is present",
         Severity::Medium,
         vec![
             "container",
@@ -566,7 +566,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_103",
-        "Ensure audit rule for docker etc files and directories is present",
+        "Audit rule for docker etc files and directories is present",
         Severity::Medium,
         vec![
             "container",
@@ -586,7 +586,7 @@ pub fn add_checks() {
     // TODO: add CIS Docker 1.1.7 to 1.1.9
     check::Check::new(
         "DCK_107",
-        "Ensure audit rule for docker etc default file is present",
+        "Audit rule for docker etc default file is present",
         Severity::Medium,
         vec![
             "container",
@@ -605,7 +605,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_108",
-        "Ensure audit rule for docker etc daemon file is present",
+        "Audit rule for docker etc daemon file is present",
         Severity::Medium,
         vec![
             "container",
@@ -624,7 +624,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_109",
-        "Ensure audit rule for docker etc containerd config file is present",
+        "Audit rule for docker etc containerd config file is present",
         Severity::Medium,
         vec![
             "container",
@@ -643,7 +643,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_110",
-        "Ensure audit rule for docker sysconfig file is present",
+        "Audit rule for docker sysconfig file is present",
         Severity::Medium,
         vec![
             "container",
@@ -662,7 +662,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_111",
-        "Ensure audit rule for docker containerd bin is present",
+        "Audit rule for docker containerd bin is present",
         Severity::Medium,
         vec![
             "container",
@@ -681,7 +681,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "DCK_112",
-        "Ensure audit rule for docker runc bin is present",
+        "Audit rule for docker runc bin is present",
         Severity::Medium,
         vec![
             "container",
@@ -701,21 +701,21 @@ pub fn add_checks() {
     // TODO: what is this rule?
     // check::Check::new(
     //     "DCK_113",
-    //     "Ensure audit rule for docker containerd shim bin is present",
+    //     "Audit rule for docker containerd shim bin is present",
     //     vec!["container", "docker", "audit", "CIS", "server", "workstation"], // CIS Docker 1.1.15
     //     || audit::check_audit_rule("-w /usr/bin/containerd-shim -k docker"),
     //     vec![audit::init_audit_rules],
     // ).register();
     // check::Check::new(
     //     "DCK_114",
-    //     "Ensure audit rule for docker containerd shim v1 bin is present",
+    //     "Audit rule for docker containerd shim v1 bin is present",
     //     vec!["container", "docker", "audit", "CIS", "server", "workstation"], // CIS Docker 1.1.16
     //     || audit::check_audit_rule("-w /usr/bin/containerd-shim-runc-v1 -k docker"),
     //     vec![audit::init_audit_rules],
     // ).register();
     // check::Check::new(
     //     "DCK_115",
-    //     "Ensure audit rule for docker containerd shim v2 bin is present",
+    //     "Audit rule for docker containerd shim v2 bin is present",
     //     vec!["container", "docker", "audit", "CIS", "server", "workstation"], // CIS Docker 1.1.17
     //     || audit::check_audit_rule("-w /usr/bin/containerd-shim-runc-v2 -k docker"),
     //     vec![audit::init_audit_rules],

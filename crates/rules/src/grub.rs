@@ -5,7 +5,7 @@ use raudit_modules::grub;
 pub fn add_checks() {
     check::Check::new(
         "GRB_001",
-        "Ensure that GRUB bootloader password is set",
+        "GRUB bootloader password is set",
         Severity::High,
         vec!["grub", "server", "workstation"],
         grub::password_is_set,

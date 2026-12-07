@@ -55,8 +55,8 @@ status of findings 6 and 7 is out of date.
 
 ### A6. SYK_040 rejects /usr/sbin/modprobe
 
-`SYK_040` "Ensure sysctl `kernel.modprobe = /sbin/modprobe`" fails on AlmaLinux
-9 and 10 (`\`/usr/sbin/modprobe\` !=
+`SYK_040` "sysctl `kernel.modprobe = /sbin/modprobe`" fails on AlmaLinux 9 and
+10 (`\`/usr/sbin/modprobe\` !=
 \`/sbin/modprobe\``), whose kernel default is `/usr/sbin/modprobe` (merged `/usr`, `/sbin` is a symlink to `usr/sbin`). AlmaLinux 8 (kernel 4.18) still uses `/sbin/modprobe` and passes. The check exists to detect a hijacked helper path. The hardened profile sets `kernel.modprobe =
 /sbin/modprobe` explicitly and passes, the insecure one keeps the stock value
 and fails.
@@ -77,15 +77,14 @@ three releases. The message names the file without reading it.
 
 ### A9. PAM_003 does not accept the sufficient control for pam_unix
 
-`PAM_003` "Ensure PAM service `passwd` hashes new passwords with yescrypt" looks
-up `password required pam_unix` and reports `rule not found` on all three
-releases. The authselect stacks use
-`password sufficient pam_unix.so ... use_authtok` followed by
-`password required pam_deny.so`, which behaves the same way. `control_matches`
-(`crates/modules/src/pam.rs`) only accepts `requisite` and the bracketed forms
-in place of `required`, so the rule is never found, whatever hash it sets. On
-AlmaLinux 8 and 9 the check would still fail afterwards (no yescrypt, see A13),
-but for the right reason.
+`PAM_003` "PAM service `passwd` hashes new passwords with yescrypt" looks up
+`password required pam_unix` and reports `rule not found` on all three releases.
+The authselect stacks use `password sufficient pam_unix.so ... use_authtok`
+followed by `password required pam_deny.so`, which behaves the same way.
+`control_matches` (`crates/modules/src/pam.rs`) only accepts `requisite` and the
+bracketed forms in place of `required`, so the rule is never found, whatever
+hash it sets. On AlmaLinux 8 and 9 the check would still fail afterwards (no
+yescrypt, see A13), but for the right reason.
 
 - Fix: accept `sufficient` for `pam_unix` in the `password` stack when it is
   followed by a `required`/`requisite` `pam_deny`, or look the rule up by module

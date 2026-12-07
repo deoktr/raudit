@@ -6,7 +6,7 @@ macro_rules! add_sysctl_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("Ensure sysctl `{} = {}`", $key, $val).as_str(),
+            format!("sysctl `{} = {}`", $key, $val).as_str(),
             $severity,
             $tags,
             || raudit_modules::sysctl::check_sysctl($key, $val),
@@ -23,7 +23,7 @@ macro_rules! add_sysctl_min_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("Ensure sysctl `{} >= {}`", $key, $val).as_str(),
+            format!("sysctl `{} >= {}`", $key, $val).as_str(),
             $severity,
             $tags,
             || {
@@ -55,7 +55,7 @@ macro_rules! add_sysctl_max_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("Ensure sysctl `{} <= {}`", $key, $val).as_str(),
+            format!("sysctl `{} <= {}`", $key, $val).as_str(),
             $severity,
             $tags,
             || {
@@ -159,7 +159,7 @@ pub fn add_checks() {
     // 2 or 3
     check::Check::new(
         "SYK_008",
-        "Ensure sysctl `kernel.perf_event_paranoid` = 2 or 3",
+        "sysctl `kernel.perf_event_paranoid` = 2 or 3",
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
@@ -207,7 +207,7 @@ pub fn add_checks() {
     // 1 or 2
     check::Check::new(
         "SYK_011",
-        "Ensure sysctl `kernel.unprivileged_bpf_disabled` = 1 or 2",
+        "sysctl `kernel.unprivileged_bpf_disabled` = 1 or 2",
         Severity::Medium,
         vec!["sysctl", "bpf", "KSPP", "server", "workstation"],
         || {
@@ -278,7 +278,7 @@ pub fn add_checks() {
     // 2 or 3, CIS recommends 1
     check::Check::new(
         "SYK_016",
-        "Ensure sysctl `kernel.yama.ptrace_scope` >= 1",
+        "sysctl `kernel.yama.ptrace_scope` >= 1",
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
@@ -339,7 +339,7 @@ pub fn add_checks() {
     // TODO: verify kernel version to be above v6.2
     check::Check::new(
         "SYK_020",
-        "Ensure sysctl `kernel.warn_limit` >= 1 and <= 100",
+        "sysctl `kernel.warn_limit` >= 1 and <= 100",
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
@@ -367,7 +367,7 @@ pub fn add_checks() {
     // TODO: kernel >= 6.2
     check::Check::new(
         "SYK_021",
-        "Ensure sysctl `kernel.oops_limit` >= 1 and <= 100",
+        "sysctl `kernel.oops_limit` >= 1 and <= 100",
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
@@ -444,7 +444,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYK_027",
-        "Ensure sysctl `kernel.seccomp.actions_logged` is not empty",
+        "sysctl `kernel.seccomp.actions_logged` is not empty",
         Severity::Low,
         vec!["sysctl", "server", "workstation"],
         || {
@@ -467,7 +467,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYK_028",
-        "Ensure sysctl `kernel.io_uring_group` = -1 or 0",
+        "sysctl `kernel.io_uring_group` = -1 or 0",
         Severity::Informational,
         vec!["sysctl", "server", "workstation"],
         || {
@@ -715,7 +715,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYF_006",
-        "Ensure sysctl `fs.binfmt_misc.status` = 0",
+        "sysctl `fs.binfmt_misc.status` = 0",
         Severity::Medium,
         vec!["sysctl", "fs", "server", "workstation"],
         || {
@@ -878,7 +878,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYU_001",
-        "Ensure sysctl `user.max_user_namespaces` <= 31231",
+        "sysctl `user.max_user_namespaces` <= 31231",
         Severity::High,
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
@@ -1005,7 +1005,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYN_004",
-        "Ensure sysctl `net.core.bpf_jit_limit` != 0",
+        "sysctl `net.core.bpf_jit_limit` != 0",
         Severity::Low,
         vec!["sysctl", "bpf", "KSPP", "server", "workstation"],
         || {
@@ -1200,7 +1200,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYN_064",
-        "Ensure sysctl `net.ipv4.icmp_ratelimit` >= 1 and <= 100",
+        "sysctl `net.ipv4.icmp_ratelimit` >= 1 and <= 100",
         Severity::Medium,
         vec!["sysctl", "ipv4", "server", "workstation"],
         || {
@@ -2249,7 +2249,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SYN_247",
-        "Ensure sysctl `net.ipv6.icmp.ratelimit` >= 1 and <= 100",
+        "sysctl `net.ipv6.icmp.ratelimit` >= 1 and <= 100",
         Severity::High,
         vec!["sysctl", "ipv6", "server", "workstation"],
         || {

@@ -29,7 +29,7 @@ const CIPHERS: &str = "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes1
 pub fn add_checks() {
     check::Check::new(
         "SSC_001",
-        "Ensure that ssh client is configured with `HashKnownHosts yes`",
+        "SSH client is configured with `HashKnownHosts yes`",
         Severity::Low,
         vec!["openssh-client", "ssh", "mozilla"],
         || openssh_client::check_ssh_config("HashKnownHosts", "yes"),
@@ -43,7 +43,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_002",
-        &format!("Ensure that ssh client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS}`"),
+        &format!("SSH client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("HostKeyAlgorithms", HOST_KEY_ALGORITHMS),
@@ -58,7 +58,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_002",
-        &format!("Ensure that ssh client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS_PQC}`"),
+        &format!("SSH client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS_PQC}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "mozilla", "crypto", "pqc"],
         || openssh_client::check_ssh_config_algos("HostKeyAlgorithms", HOST_KEY_ALGORITHMS_PQC),
@@ -74,7 +74,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_003",
-        &format!("Ensure that ssh client is configured with `KexAlgorithms {KEX_ALGORITHMS}`"),
+        &format!("SSH client is configured with `KexAlgorithms {KEX_ALGORITHMS}`"),
         Severity::High,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("KexAlgorithms", KEX_ALGORITHMS),
@@ -89,7 +89,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_003",
-        &format!("Ensure that ssh client is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
+        &format!("SSH client is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
         Severity::High,
         vec!["openssh-client", "ssh", "mozilla", "crypto", "pqc"],
         || openssh_client::check_ssh_config_algos("KexAlgorithms", KEX_ALGORITHMS_PQC),
@@ -105,7 +105,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_004",
-        &format!("Ensure that ssh client is configured with `MACs {MACS}`"),
+        &format!("SSH client is configured with `MACs {MACS}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("MACs", MACS),
@@ -120,7 +120,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_004",
-        &format!("Ensure that ssh client is configured with `MACs {MACS_PQC}`"),
+        &format!("SSH client is configured with `MACs {MACS_PQC}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "crypto", "pqc"],
         || openssh_client::check_ssh_config_algos("MACs", MACS_PQC),
@@ -134,7 +134,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_005",
-        &format!("Ensure that ssh client is configured with `Ciphers {CIPHERS}`"),
+        &format!("SSH client is configured with `Ciphers {CIPHERS}`"),
         Severity::High,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("Ciphers", CIPHERS),
@@ -148,7 +148,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_201",
-        "Ensure that ssh client version supports post-quantum key exchange (OpenSSH >= 10.0)",
+        "SSH client version supports post-quantum key exchange (OpenSSH >= 10.0)",
         Severity::High,
         vec!["openssh-client", "ssh", "crypto", "pqc"],
         || openssh_client::check_ssh_version_since((10, 0, 0)),
@@ -161,7 +161,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_202",
-        "Ensure that ssh client version supports post-quantum signatures (OpenSSH >= 10.6)",
+        "SSH client version supports post-quantum signatures (OpenSSH >= 10.6)",
         Severity::Medium,
         vec!["openssh-client", "ssh", "crypto", "pqc"],
         || openssh_client::check_ssh_version_since((10, 6, 0)),
@@ -174,7 +174,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_203",
-        "Ensure that ssh client version supports strict key exchange against Terrapin (OpenSSH >= 9.6)",
+        "SSH client version supports strict key exchange against Terrapin (OpenSSH >= 9.6)",
         Severity::High,
         vec!["openssh-client", "ssh", "crypto"],
         || openssh_client::check_ssh_version_since((9, 6, 0)),

@@ -5,7 +5,7 @@ use raudit_modules::uptime;
 pub fn add_checks() {
     check::Check::new(
         "UPT_001",
-        "Ensure uptime is no more than 3 months",
+        "System uptime is less than 3 months",
         Severity::Informational,
         vec!["uptime", "server", "workstation"],
         || uptime::uptime_bellow(7776000),

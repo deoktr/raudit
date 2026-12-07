@@ -14,8 +14,9 @@ the e2e harness itself, D5 is fixed.
 
 Every finding was reproduced in a VM booted by the harness with the profile
 applied and the same static musl binary installed, then inspected over SSH
-(`raudit --format json --no-time --filters <ids>`); the cloud images themselves were
-inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`, `/boot/config-*`).
+(`raudit --format json --no-time --filters <ids>`); the cloud images themselves
+were inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`,
+`/boot/config-*`).
 
 ## Summary
 
@@ -32,7 +33,7 @@ inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`, `/boot/config-*`).
 
 ### D1. SYK_041 warns when the kernel has no uevent helper at all
 
-- Check: `SYK_041` "Ensure sysctl `kernel.hotplug = `",
+- Check: `SYK_041` "sysctl `kernel.hotplug = `",
   `crates/rules/src/sysctl.rs:617`, built on `check_sysctl` whose missing-key
   branch returns `Warning "missing key"` (`crates/modules/src/sysctl.rs:94`).
 
@@ -66,7 +67,7 @@ inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`, `/boot/config-*`).
 
 ### D2. EXP_001 reports patched distro kernels as vulnerable
 
-- Check: `EXP_001` "Ensure CopyFail (CVE-2026-31431) is mitigated", Critical,
+- Check: `EXP_001` "CopyFail (CVE-2026-31431) is mitigated", Critical,
   `crates/rules/src/exploit.rs:10`, skipped by
   `kernel::skip_not_vulnerable_copyfail` (`crates/modules/src/kernel.rs:240`)
   when the running kernel is outside `4.14.0..=6.19.12`.
@@ -159,8 +160,7 @@ inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`, `/boot/config-*`).
 
 ### D4. SYK_029 can only pass on Ubuntu kernels
 
-- Check: `SYK_029` "Ensure sysctl
-  `kernel.apparmor_restrict_unprivileged_userns = 1`",
+- Check: `SYK_029` "sysctl `kernel.apparmor_restrict_unprivileged_userns = 1`",
   `crates/rules/src/sysctl.rs:495`. **Platform gap.**
 
 - The key comes from an Ubuntu kernel patch (SAUCE), mainline AppArmor never
@@ -179,10 +179,10 @@ inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`, `/boot/config-*`).
   SYK_030 Resolved
   ```
 
-- Same class as finding 1: the host is as hardened as its kernel allows.
-  The closest knobs elsewhere are `user.max_user_namespaces = 0` (mainline,
-  disables user namespaces entirely) and `kernel.unprivileged_userns_clone = 0`
-  (Debian kernel patch).
+- Same class as finding 1: the host is as hardened as its kernel allows. The
+  closest knobs elsewhere are `user.max_user_namespaces = 0` (mainline, disables
+  user namespaces entirely) and `kernel.unprivileged_userns_clone = 0` (Debian
+  kernel patch).
 
 - Fix: skip it when the kernel is not an Ubuntu one (or when AppArmor lacks the
   knob), and mention the mainline alternatives in the description.

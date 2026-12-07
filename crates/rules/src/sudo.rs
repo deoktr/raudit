@@ -6,7 +6,7 @@ pub fn add_checks() {
     // FIXME: breaks 'sudo apt update'
     check::Check::new(
         "SUD_001",
-        "Ensure that sudo default config `noexec` is set",
+        "sudo default `noexec` is set",
         Severity::High,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("noexec"),
@@ -22,7 +22,7 @@ pub fn add_checks() {
     // <https://github.com/trifectatechfoundation/sudo-rs/issues/1245>
     check::Check::new(
         "SUD_002",
-        "Ensure that sudo default config `requiretty` is set",
+        "sudo default `requiretty` is set",
         Severity::Low,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("requiretty"),
@@ -36,7 +36,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_003",
-        "Ensure that sudo default config `use_pty` is set",
+        "sudo default `use_pty` is set",
         Severity::Medium,
         vec!["sudo", "CIS", "server", "workstation"],
         || sudo::check_sudo_defaults("use_pty"),
@@ -49,7 +49,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_004",
-        "Ensure that sudo default config `umask=0027` is set",
+        "sudo default `umask=0027` is set",
         Severity::High,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("umask=0027"),
@@ -62,7 +62,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_005",
-        "Ensure that sudo default config `ignore_dot` is set",
+        "sudo default `ignore_dot` is set",
         Severity::High,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("ignore_dot"),
@@ -75,7 +75,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_006",
-        "Ensure that sudo default config `passwd_timeout=1` is set",
+        "sudo default `passwd_timeout=1` is set",
         Severity::Informational,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("passwd_timeout=1"),
@@ -88,7 +88,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_007",
-        "Ensure that sudo default config `env_reset` is set",
+        "sudo default `env_reset` is set",
         Severity::High,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("env_reset"),
@@ -101,7 +101,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_008",
-        "Ensure that sudo default config `timestamp_timeout=0` is set",
+        "sudo default `timestamp_timeout=0` is set",
         Severity::High,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("timestamp_timeout=0"),
@@ -114,7 +114,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_010",
-        "Ensure that sudo default config `mail_badpass` is set",
+        "sudo default `mail_badpass` is set",
         Severity::Medium,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("mail_badpass"),
@@ -128,7 +128,7 @@ pub fn add_checks() {
     // sudo-rs does not support logfile, it sends all it's logs to syslog
     check::Check::new(
         "SUD_011",
-        "Ensure that sudo default config `logfile=\"/var/log/sudo.log\"` is set",
+        "sudo default `logfile=\"/var/log/sudo.log\"` is set",
         Severity::Medium,
         vec!["sudo", "CIS", "server", "workstation"],
         || sudo::check_sudo_defaults("logfile=\"/var/log/sudo.log\""),
@@ -142,7 +142,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_012",
-        "Ensure that sudo default config `secure_path` is set",
+        "sudo default `secure_path` is set",
         Severity::High,
         vec!["sudo", "CIS", "server", "workstation"],
         sudo::check_secure_path_set,
@@ -155,7 +155,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_013",
-        "Ensure that sudo default config `lecture=\"always\"` is set",
+        "sudo default `lecture=\"always\"` is set",
         Severity::Informational,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("lecture=\"always\""),
@@ -168,7 +168,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_014",
-        "Ensure that sudo default config `lecture_file=\"/usr/share/doc/sudo_lecture.txt\"` is set",
+        "sudo default `lecture_file=\"/usr/share/doc/sudo_lecture.txt\"` is set",
         Severity::Informational,
         vec!["sudo", "server", "workstation"],
         // TODO: should also check the content of the file
@@ -182,7 +182,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_015",
-        "Ensure that sudoers config does not contain `NOPASSWD`",
+        "sudoers config does not contain `NOPASSWD`",
         Severity::Critical,
         vec!["sudo", "CIS", "server", "workstation"],
         sudo::check_has_no_nopaswd,
@@ -197,7 +197,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_016",
-        "Ensure that sudoers re authentication is not disabled",
+        "sudoers does not disable re-authentication",
         Severity::Critical,
         vec!["sudo", "server", "workstation"],
         sudo::check_re_authentication_not_disabled,
@@ -210,7 +210,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_017",
-        "Ensure that sudo default config `!pwfeedback` is not set",
+        "sudo default `!pwfeedback` is not set",
         Severity::Low,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_no_defaults("!pwfeedback"),
@@ -224,7 +224,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_018",
-        "Ensure that sudo default config `pwfeedback` is set",
+        "sudo default `pwfeedback` is set",
         Severity::Low,
         vec!["sudo", "server", "workstation"],
         || sudo::check_sudo_defaults("pwfeedback"),
@@ -238,7 +238,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_200",
-        "Ensure sudoers config file permissions are 440 or stricter",
+        "sudoers config file has permissions 440 or stricter",
         Severity::High,
         vec!["sudo", "fs", "server", "workstation"],
         || base::check_file_permission_or_stricter("/etc/sudoers", 0o440),
@@ -251,7 +251,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_201",
-        "Ensure /etc/sudoers config file is owned by root",
+        "/etc/sudoers config file is owned by root",
         Severity::High,
         vec!["sudo", "fs", "server", "workstation"],
         || base::check_file_owner_id("/etc/sudoers", 0, 0),
@@ -264,7 +264,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_202",
-        "Ensure /etc/sudoers.d/ files permissions are 440 or stricter",
+        "/etc/sudoers.d/ files have permissions 440 or stricter",
         Severity::High,
         vec!["sudo", "fs", "server", "workstation"],
         sudo::check_sudoers_d_files_permission,
@@ -277,7 +277,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_203",
-        "Ensure /etc/sudoers.d/ files are owned by root",
+        "/etc/sudoers.d/ files are owned by root",
         Severity::High,
         vec!["sudo", "fs", "server", "workstation"],
         sudo::check_sudoers_d_files_owner,
@@ -290,7 +290,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_204",
-        "Ensure /etc/sudoers.d directory is owned by root",
+        "/etc/sudoers.d directory is owned by root",
         Severity::Critical,
         vec!["sudo", "fs", "server", "workstation"],
         || base::check_dir_owner_id("/etc/sudoers.d", 0, 0),
@@ -303,7 +303,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_205",
-        "Ensure /etc/sudoers.d directory permissions are 750 or stricter",
+        "/etc/sudoers.d directory has permissions 750 or stricter",
         Severity::Critical,
         vec!["sudo", "fs", "server", "workstation"],
         || base::check_dir_permission_or_stricter("/etc/sudoers.d", 0o750),
@@ -316,7 +316,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SUD_900",
-        "Ensure audit rule for sudo log file is present",
+        "Audit rule for sudo log file is present",
         Severity::Medium,
         vec!["sudo", "audit", "server"],
         || audit::check_audit_rule("-w /var/log/sudo.log -p wa -k log_file"),

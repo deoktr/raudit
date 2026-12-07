@@ -10,6 +10,10 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+### Changed
+
+- Removed `Ensure ` from every check titles
+
 ## [0.42.0] - 2026-12-07
 
 Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning a user's configuration.

@@ -6,7 +6,7 @@ pub fn add_checks() {
     // TODO: add a way to give an allow list to avoid having this always as fail
     check::Check::new(
         "BIN_001",
-        "Ensure all SUID/SGID executables are allowed",
+        "All SUID/SGID executables are allowlisted",
         Severity::High,
         vec!["bin", "slow", "server", "workstation"],
         // TODO: ideally should check the entire fs, but could be extremely slow

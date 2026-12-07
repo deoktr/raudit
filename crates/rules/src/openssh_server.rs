@@ -24,7 +24,7 @@ const MACS_PQC: &str = "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.
 pub fn add_checks() {
     check::Check::new(
         "SSH_001",
-        "Ensure that sshd is configured with `FingerprintHash SHA256`",
+        "sshd is configured with `FingerprintHash SHA256`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("FingerprintHash", "SHA256"),
@@ -37,7 +37,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_002",
-        "Ensure that sshd is configured with `SyslogFacility AUTH`",
+        "sshd is configured with `SyslogFacility AUTH`",
         Severity::Low,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("SyslogFacility", "AUTH"),
@@ -50,7 +50,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_003",
-        "Ensure that sshd is configured with `LogLevel VERBOSE`",
+        "sshd is configured with `LogLevel VERBOSE`",
         Severity::Low,
         vec!["openssh-server", "sshd", "CIS", "mozilla", "server"],
         || openssh_server::check_sshd_config("LogLevel", "VERBOSE"),
@@ -63,7 +63,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_004",
-        "Ensure that sshd is configured with `LoginGraceTime` <= 60",
+        "sshd is configured with `LoginGraceTime` <= 60",
         Severity::Medium,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || {
@@ -94,7 +94,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_005",
-        "Ensure that sshd is configured with `PermitRootLogin no`",
+        "sshd is configured with `PermitRootLogin no`",
         Severity::Critical,
         vec!["openssh-server", "sshd", "CIS", "mozilla", "server"],
         || openssh_server::check_sshd_config("PermitRootLogin", "no"),
@@ -107,7 +107,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_006",
-        "Ensure that sshd is configured with `StrictModes yes`",
+        "sshd is configured with `StrictModes yes`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("StrictModes", "yes"),
@@ -120,7 +120,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_007",
-        "Ensure that sshd is configured with `MaxAuthTries` <= 4",
+        "sshd is configured with `MaxAuthTries` <= 4",
         Severity::Medium,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || {
@@ -151,7 +151,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_008",
-        "Ensure that sshd is configured with `MaxSessions` <= 5",
+        "sshd is configured with `MaxSessions` <= 5",
         Severity::Low,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || {
@@ -182,7 +182,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_009",
-        "Ensure that sshd is configured with `HostbasedAuthentication no`",
+        "sshd is configured with `HostbasedAuthentication no`",
         Severity::High,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || openssh_server::check_sshd_config("HostbasedAuthentication", "no"),
@@ -196,7 +196,7 @@ pub fn add_checks() {
     // TODO: removed configuration
     // check::Check::new(
     //     "SSH_010",
-    //     "Ensure that sshd is configured with `ignorerhosts` = `yes`",
+    //     "sshd is configured with `ignorerhosts` = `yes`",
     //     vec!["sshd", "CIS", "server"],
     //     || openssh_server::check_sshd_config("ignorerhosts", "yes"),
     //     vec![openssh_server::init_sshd_config],
@@ -205,7 +205,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_011",
-        "Ensure that sshd is configured with `IgnoreUserKnownHosts yes`",
+        "sshd is configured with `IgnoreUserKnownHosts yes`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("IgnoreUserKnownHosts", "yes"),
@@ -218,7 +218,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_012",
-        "Ensure that sshd is configured with `PubkeyAuthentication yes`",
+        "sshd is configured with `PubkeyAuthentication yes`",
         Severity::Critical,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("PubkeyAuthentication", "yes"),
@@ -231,7 +231,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_013",
-        "Ensure that sshd is configured with `PasswordAuthentication no`",
+        "sshd is configured with `PasswordAuthentication no`",
         Severity::Critical,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("PasswordAuthentication", "no"),
@@ -244,7 +244,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_014",
-        "Ensure that sshd is configured with `KbdInteractiveAuthentication no`",
+        "sshd is configured with `KbdInteractiveAuthentication no`",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("KbdInteractiveAuthentication", "no"),
@@ -257,7 +257,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_015",
-        "Ensure that sshd is configured with `PermitEmptyPasswords no`",
+        "sshd is configured with `PermitEmptyPasswords no`",
         Severity::Critical,
         vec!["openssh-server", "sshd", "CIS", "STIG", "server"],
         || openssh_server::check_sshd_config("PermitEmptyPasswords", "no"),
@@ -270,7 +270,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_016",
-        "Ensure that sshd is configured with `KerberosAuthentication no`",
+        "sshd is configured with `KerberosAuthentication no`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("KerberosAuthentication", "no"),
@@ -283,7 +283,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_017",
-        "Ensure that sshd is configured with `KerberosOrLocalPasswd no`",
+        "sshd is configured with `KerberosOrLocalPasswd no`",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("KerberosOrLocalPasswd", "no"),
@@ -296,7 +296,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_018",
-        "Ensure that sshd is configured with `KerberosTicketCleanup yes`",
+        "sshd is configured with `KerberosTicketCleanup yes`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("KerberosTicketCleanup", "yes"),
@@ -309,7 +309,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_019",
-        "Ensure that sshd is configured with `GSSAPIAuthentication no`",
+        "sshd is configured with `GSSAPIAuthentication no`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || openssh_server::check_sshd_config("GSSAPIAuthentication", "no"),
@@ -322,7 +322,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_020",
-        "Ensure that sshd is configured with `GSSAPICleanupCredentials yes`",
+        "sshd is configured with `GSSAPICleanupCredentials yes`",
         Severity::Low,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("GSSAPICleanupCredentials", "yes"),
@@ -335,7 +335,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_044",
-        "Ensure that sshd is configured with `UsePAM yes`",
+        "sshd is configured with `UsePAM yes`",
         Severity::Critical,
         vec!["openssh-server", "sshd", "CIS", "STIG", "server"],
         || openssh_server::check_sshd_config("UsePAM", "yes"),
@@ -348,7 +348,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_025",
-        "Ensure that sshd is configured with `DisableForwarding yes`",
+        "sshd is configured with `DisableForwarding yes`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || openssh_server::check_sshd_config("DisableForwarding", "yes"),
@@ -361,7 +361,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_021",
-        "Ensure that sshd is configured with `X11Forwarding no`",
+        "sshd is configured with `X11Forwarding no`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("X11Forwarding", "no"),
@@ -374,7 +374,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_026",
-        "Ensure that sshd is configured with `GatewayPorts no`",
+        "sshd is configured with `GatewayPorts no`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("GatewayPorts", "no"),
@@ -387,7 +387,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_027",
-        "Ensure that sshd is configured with `X11UseLocalhost yes`",
+        "sshd is configured with `X11UseLocalhost yes`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("X11UseLocalhost", "yes"),
@@ -400,7 +400,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_028",
-        "Ensure that sshd is configured with `PrintMotd no`",
+        "sshd is configured with `PrintMotd no`",
         Severity::Low,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("PrintMotd", "no"),
@@ -413,7 +413,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_029",
-        "Ensure that sshd is configured with `PermitUserEnvironment no`",
+        "sshd is configured with `PermitUserEnvironment no`",
         Severity::High,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || openssh_server::check_sshd_config("PermitUserEnvironment", "no"),
@@ -426,7 +426,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_030",
-        "Ensure that sshd is configured with `ClientAliveInterval` <= 15",
+        "sshd is configured with `ClientAliveInterval` <= 15",
         Severity::Medium,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || {
@@ -457,7 +457,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_031",
-        "Ensure that sshd is configured with `ClientAliveCountMax 3`",
+        "sshd is configured with `ClientAliveCountMax 3`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("ClientAliveCountMax", "3"),
@@ -470,7 +470,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_032",
-        "Ensure that sshd is configured with `TCPKeepAlive no`",
+        "sshd is configured with `TCPKeepAlive no`",
         Severity::Low,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("TCPKeepAlive", "no"),
@@ -483,7 +483,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_033",
-        "Ensure that sshd is configured with `UseDNS no`",
+        "sshd is configured with `UseDNS no`",
         Severity::Low,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("UseDNS", "no"),
@@ -496,7 +496,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_034",
-        "Ensure that sshd is configured with `PermitTunnel no`",
+        "sshd is configured with `PermitTunnel no`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("PermitTunnel", "no"),
@@ -509,7 +509,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_035",
-        "Ensure that sshd is configured with `MaxStartups 10:30:60`",
+        "sshd is configured with `MaxStartups 10:30:60`",
         Severity::Medium,
         vec!["openssh-server", "sshd", "CIS", "server"],
         || openssh_server::check_sshd_config("MaxStartups", "10:30:60"),
@@ -522,7 +522,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_036",
-        "Ensure that sshd is configured with `PrintLastLog yes`",
+        "sshd is configured with `PrintLastLog yes`",
         Severity::Low,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_sshd_config("PrintLastLog", "yes"),
@@ -537,7 +537,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_037",
-        "Ensure that sshd is configured with `AllowGroups sshusers`",
+        "sshd is configured with `AllowGroups sshusers`",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         // TODO: ensure the group also exist
@@ -552,7 +552,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_038",
-        &format!("Ensure that sshd is configured with `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 10.0) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"),
+        &format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 10.0) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"),
         Severity::High,
         vec!["openssh-server", "sshd", "mozilla", "server", "crypto"],
         || {
@@ -576,7 +576,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_038",
-        &format!("Ensure that sshd is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
+        &format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
         Severity::High,
         vec!["openssh-server", "sshd", "mozilla", "server", "crypto", "pqc"],
         || {
@@ -596,7 +596,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_039",
-        &format!("Ensure that sshd is configured with `Ciphers {CIPHERS}`"),
+        &format!("sshd is configured with `Ciphers {CIPHERS}`"),
         Severity::High,
         vec!["openssh-server", "sshd", "mozilla", "server", "crypto"],
         || {
@@ -614,7 +614,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_040",
-        &format!("Ensure that sshd is configured with `MACs {MACS}`"),
+        &format!("sshd is configured with `MACs {MACS}`"),
         Severity::Medium,
         vec!["openssh-server", "sshd", "mozilla", "server", "crypto"],
         || {
@@ -633,7 +633,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_040",
-        &format!("Ensure that sshd is configured with `MACs {MACS_PQC}`"),
+        &format!("sshd is configured with `MACs {MACS_PQC}`"),
         Severity::Medium,
         vec!["openssh-server", "sshd", "server", "crypto", "pqc"],
         || openssh_server::check_sshd_config_algos("MACs", MACS_PQC),
@@ -647,7 +647,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_041",
-        "Ensure that sshd is configured with `AuthenticationMethods publickey`",
+        "sshd is configured with `AuthenticationMethods publickey`",
         Severity::Critical,
         vec!["openssh-server", "sshd", "mozilla", "server"],
         || openssh_server::check_sshd_config("AuthenticationMethods", "publickey"),
@@ -660,7 +660,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_042",
-        "Ensure that sshd is configured with `Subsystem sftp <ftp-server> -f AUTHPRIV -l INFO`",
+        "sshd is configured with `Subsystem sftp <ftp-server> -f AUTHPRIV -l INFO`",
         Severity::Low,
         vec!["openssh-server", "sshd", "mozilla", "server"],
         || openssh_server::check_sshd_sftp_subsystem("AUTHPRIV", "INFO"),
@@ -673,7 +673,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_045",
-        "Ensure sshd service file is owned by root",
+        "sshd service file is owned by root",
         Severity::High,
         vec!["openssh-server", "sshd", "systemd", "server"],
         || match systemd::get_service_file("sshd") {
@@ -693,7 +693,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_046",
-        "Ensure sshd service file permissions 644 or stricter are set",
+        "sshd service file has permissions 644 or stricter",
         Severity::High,
         vec!["openssh-server", "sshd", "systemd", "server"],
         || match systemd::get_service_file("sshd") {
@@ -713,7 +713,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_047",
-        "Ensure `/etc/ssh` directory is owned by root",
+        "`/etc/ssh` directory is owned by root",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_dir_owner_id("/etc/ssh", 0, 0),
@@ -726,7 +726,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_048",
-        "Ensure `/etc/ssh` directory permissions is 755",
+        "`/etc/ssh` directory has permissions 755",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_dir_permission("/etc/ssh", 0o755),
@@ -739,7 +739,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_049",
-        "Ensure `/etc/ssh/sshd_config` file is owned by root",
+        "`/etc/ssh/sshd_config` file is owned by root",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_file_owner_id("/etc/ssh/sshd_config", 0, 0),
@@ -752,7 +752,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_050",
-        "Ensure `/etc/ssh/sshd_config` file permissions is 644 or stricter",
+        "`/etc/ssh/sshd_config` file has permissions 644 or stricter",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_file_permission_or_stricter("/etc/ssh/sshd_config", 0o644),
@@ -765,7 +765,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_051",
-        "Ensure `/etc/ssh/sshd_config.d/` directory is owned by root",
+        "`/etc/ssh/sshd_config.d/` directory is owned by root",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_dir_owner_id("/etc/ssh/sshd_config.d", 0, 0),
@@ -778,7 +778,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_052",
-        "Ensure `/etc/ssh/sshd_config.d/` files are owned by root",
+        "`/etc/ssh/sshd_config.d/` files are owned by root",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_dir_files_owner_id("/etc/ssh/sshd_config.d/", 0, 0),
@@ -791,7 +791,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_053",
-        "Ensure `/etc/ssh/sshd_config.d/` files permissions are 644 or stricter",
+        "`/etc/ssh/sshd_config.d/` files have permissions 644 or stricter",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || base::check_dir_files_permission_or_stricter("/etc/ssh/sshd_config.d/", 0o644),
@@ -805,7 +805,7 @@ pub fn add_checks() {
     // TODO: get the path of server's keys from the configuration
     check::Check::new(
         "SSH_054",
-        "Ensure SSH private host key files have permissions 600 or stricter (640 for the `ssh_keys` group)",
+        "SSH private host key files have permissions 600 or stricter (640 for the `ssh_keys` group)",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || openssh_server::check_host_private_keys(true),
@@ -819,7 +819,7 @@ pub fn add_checks() {
     // TODO: get the path of server's keys from the configuration
     check::Check::new(
         "SSH_055",
-        "Ensure SSH public host key files have permissions 644 or stricter",
+        "SSH public host key files have permissions 644 or stricter",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server"],
         || {
@@ -848,7 +848,7 @@ pub fn add_checks() {
     // TODO: get the path of server's keys from the configuration
     check::Check::new(
         "SSH_056",
-        "Ensure SSH host key files are owned by root (private keys may use the `ssh_keys` group)",
+        "SSH host key files are owned by root (private keys may use the `ssh_keys` group)",
         Severity::High,
         vec!["openssh-server", "sshd", "server"],
         || {
@@ -873,7 +873,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_201",
-        "Ensure that sshd version supports post-quantum key exchange (OpenSSH >= 10.0)",
+        "sshd version supports post-quantum key exchange (OpenSSH >= 10.0)",
         Severity::High,
         vec!["openssh-server", "sshd", "server", "crypto", "pqc"],
         || openssh_server::check_sshd_version_since((10, 0, 0)),
@@ -886,7 +886,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_202",
-        "Ensure that sshd version supports post-quantum signatures (OpenSSH >= 10.6)",
+        "sshd version supports post-quantum signatures (OpenSSH >= 10.6)",
         Severity::Medium,
         vec!["openssh-server", "sshd", "server", "crypto", "pqc"],
         || openssh_server::check_sshd_version_since((10, 6, 0)),
@@ -899,7 +899,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_203",
-        "Ensure that sshd version supports strict key exchange against Terrapin (OpenSSH >= 9.6)",
+        "sshd version supports strict key exchange against Terrapin (OpenSSH >= 9.6)",
         Severity::High,
         vec!["openssh-server", "sshd", "server", "crypto"],
         || openssh_server::check_sshd_version_since((9, 6, 0)),
@@ -920,7 +920,7 @@ pub fn add_checks() {
     // own forwarders.
     // check::Check::new(
     //     "SSH_022",
-    //     "Ensure that sshd is configured with `allowagentforwarding` = `no`",
+    //     "sshd is configured with `allowagentforwarding` = `no`",
     //     vec!["sshd", "server"],
     //     || openssh_server::check_sshd_config("allowagentforwarding", "no"),
     //     vec![openssh_server::init_sshd_config],
@@ -930,7 +930,7 @@ pub fn add_checks() {
     // their own forwarders.
     // check::Check::new(
     //     "SSH_023",
-    //     "Ensure that sshd is configured with `allowstreamlocalforwarding` = `no`",
+    //     "sshd is configured with `allowstreamlocalforwarding` = `no`",
     //     vec!["sshd", "server"],
     //     || openssh_server::check_sshd_config("allowstreamlocalforwarding", "no"),
     //     vec![openssh_server::init_sshd_config],
@@ -940,7 +940,7 @@ pub fn add_checks() {
     // forwarders.
     // check::Check::new(
     //     "SSH_024",
-    //     "Ensure that sshd is configured with `allowtcpforwarding` = `no`",
+    //     "sshd is configured with `allowtcpforwarding` = `no`",
     //     vec!["sshd", "server"],
     //     || openssh_server::check_sshd_config("allowtcpforwarding", "no"),
     //     vec![openssh_server::init_sshd_config],

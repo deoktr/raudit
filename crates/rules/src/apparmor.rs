@@ -7,7 +7,7 @@ use raudit_modules::apparmor;
 pub fn add_checks() {
     check::Check::new(
         "AAR_001",
-        "Ensure AppArmor is enabled",
+        "AppArmor is enabled",
         Severity::High,
         vec!["apparmor", "server", "workstation"],
         apparmor::apparmor_enabled,

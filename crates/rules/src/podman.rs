@@ -5,7 +5,7 @@ use raudit_modules::{mount, podman};
 pub fn add_checks() {
     check::Check::new(
         "PDM_001",
-        "Ensure podman containers are not started with `--privileged` flag",
+        "Podman containers are not started with the `--privileged` flag",
         Severity::High,
         vec!["container", "podman", "server", "workstation"],
         podman::podman_not_privileged,
@@ -18,7 +18,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_002",
-        "Ensure podman containers capabilities are dropped",
+        "Podman containers drop all capabilities",
         Severity::High,
         vec!["container", "podman", "server", "workstation"],
         podman::podman_cap_drop,
@@ -31,7 +31,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_003",
-        "Ensure podman containers are started with a user",
+        "Podman containers run as a specified user",
         Severity::High,
         vec!["container", "podman", "server", "workstation"],
         podman::podman_user,
@@ -44,7 +44,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_004",
-        "Ensure podman mount point `/var/lib/containers` exist",
+        "Podman mount point `/var/lib/containers` exists",
         Severity::Medium,
         vec!["container", "podman", "mount", "server", "workstation"],
         // TODO: get path by running: podman info -f '{{ .Store.RunRoot }}'
@@ -58,7 +58,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_005",
-        "Ensure apparmor is enabled for podman",
+        "AppArmor is enabled for podman",
         Severity::Medium,
         vec!["container", "podman", "apparmor", "server", "workstation"],
         || {
@@ -76,7 +76,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_006",
-        "Ensure podman containers are started with an apparmor profile",
+        "Podman containers are started with an AppArmor profile",
         Severity::Medium,
         vec!["container", "podman", "apparmor", "server", "workstation"],
         podman::podman_apparmor,
@@ -89,7 +89,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_007",
-        "Ensure podman containers root filesystem is mounted as read-only",
+        "Podman containers mount their root filesystem read-only",
         Severity::High,
         vec!["container", "podman", "server", "workstation"],
         podman::podman_readonly_rootfs,

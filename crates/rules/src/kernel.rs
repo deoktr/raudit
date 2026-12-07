@@ -5,7 +5,7 @@ use raudit_modules::{arch, kernel};
 pub fn add_checks() {
     check::Check::new(
         "KNP_001",
-        "Ensure that kernel flag `slab_nomerge` is present",
+        "Kernel boot parameter `slab_nomerge` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("slab_nomerge"),
@@ -17,7 +17,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_002",
-        "Ensure that kernel flag `slab_debug=FZ` is present",
+        "Kernel boot parameter `slab_debug=FZ` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("slab_debug=FZ"),
@@ -30,7 +30,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_004",
-        "Ensure that kernel flag `page_alloc.shuffle=1` is present",
+        "Kernel boot parameter `page_alloc.shuffle=1` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("page_alloc.shuffle=1"),
@@ -42,7 +42,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_005",
-        "Ensure that kernel flag `init_on_alloc=1` is present",
+        "Kernel boot parameter `init_on_alloc=1` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "conditional"],
         || kernel::check_kernel_params("init_on_alloc=1"),
@@ -56,7 +56,7 @@ pub fn add_checks() {
     // NOTE: after 5.3 replaced by `init_on_alloc=1 init_on_free=1`
     check::Check::new(
         "KNP_003",
-        "Ensure that kernel flag `page_poison=1` is present",
+        "Kernel boot parameter `page_poison=1` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("page_poison=1"),
@@ -68,7 +68,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_006",
-        "Ensure that kernel flag `init_on_free=1` is present",
+        "Kernel boot parameter `init_on_free=1` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("init_on_free=1"),
@@ -81,7 +81,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_007",
-        "Ensure that kernel flag `pti=on` is present",
+        "Kernel boot parameter `pti=on` is present",
         Severity::High,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("pti=on"),
@@ -94,7 +94,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_008",
-        "Ensure that kernel flag `randomize_kstack_offset=on` is present",
+        "Kernel boot parameter `randomize_kstack_offset=on` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("randomize_kstack_offset=on"),
@@ -107,7 +107,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_009",
-        "Ensure that kernel flag `vsyscall=none` is present",
+        "Kernel boot parameter `vsyscall=none` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("vsyscall=none"),
@@ -120,7 +120,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_010",
-        "Ensure that kernel flag `debugfs=off` is present",
+        "Kernel boot parameter `debugfs=off` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("debugfs=off"),
@@ -132,7 +132,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_011",
-        "Ensure that kernel flag `oops=panic` is present",
+        "Kernel boot parameter `oops=panic` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("oops=panic"),
@@ -144,7 +144,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_012",
-        "Ensure that kernel flag `module.sig_enforce=1` is present",
+        "Kernel boot parameter `module.sig_enforce=1` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("module.sig_enforce=1"),
@@ -159,7 +159,7 @@ pub fn add_checks() {
     // TODO: check in /sys/kernel/security/lockdown instead ?
     check::Check::new(
         "KNP_013",
-        "Ensure that kernel flag `lockdown=integrity` or `lockdown=confidentiality` is present",
+        "Kernel boot parameter `lockdown=integrity` or `lockdown=confidentiality` is present",
         Severity::High,
         vec!["kernel", "KSPP", "server", "workstation"],
         // arch wiki: It is recommended to use integrity, unless your specific
@@ -174,7 +174,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_014",
-        "Ensure that kernel flag `mce=0` is present",
+        "Kernel boot parameter `mce=0` is present",
         Severity::Low,
         vec!["kernel", "server", "workstation", "tails"],
         || kernel::check_kernel_params("mce=0"),
@@ -186,7 +186,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_015",
-        "Ensure that kernel flag `kfence.sample_interval=100` is present",
+        "Kernel boot parameter `kfence.sample_interval=100` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("kfence.sample_interval=100"),
@@ -199,7 +199,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_017",
-        "Ensure that kernel flag `vdso32=0` is present",
+        "Kernel boot parameter `vdso32=0` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("vdso32=0"),
@@ -212,7 +212,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_018",
-        "Ensure that kernel flag `amd_iommu=force_isolation` is present",
+        "Kernel boot parameter `amd_iommu=force_isolation` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("amd_iommu=force_isolation"),
@@ -224,7 +224,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_019",
-        "Ensure that kernel flag `intel_iommu=on` is present",
+        "Kernel boot parameter `intel_iommu=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("intel_iommu=on"),
@@ -236,7 +236,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_020",
-        "Ensure that kernel flag `iommu=force` is present",
+        "Kernel boot parameter `iommu=force` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("iommu=force"),
@@ -248,7 +248,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_021",
-        "Ensure that kernel flag `iommu.passthrough=0` is present",
+        "Kernel boot parameter `iommu.passthrough=0` is present",
         Severity::High,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("iommu.passthrough=0"),
@@ -260,7 +260,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_022",
-        "Ensure that kernel flag `iommu.strict=1` is present",
+        "Kernel boot parameter `iommu.strict=1` is present",
         Severity::High,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("iommu.strict=1"),
@@ -272,7 +272,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_023",
-        "Ensure that kernel flag `efi=disable_early_pci_dma` is present",
+        "Kernel boot parameter `efi=disable_early_pci_dma` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("efi=disable_early_pci_dma"),
@@ -284,7 +284,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_024",
-        "Ensure that kernel flag `random.trust_bootloader=off` is present",
+        "Kernel boot parameter `random.trust_bootloader=off` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("random.trust_bootloader=off"),
@@ -296,7 +296,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_025",
-        "Ensure that kernel flag `random.trust_cpu=off` is present",
+        "Kernel boot parameter `random.trust_cpu=off` is present",
         Severity::Medium,
         vec!["kernel", "paranoid", "server", "workstation"],
         || kernel::check_kernel_params("random.trust_cpu=off"),
@@ -308,7 +308,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_026",
-        "Ensure that kernel flag `extra_latent_entropy` is present",
+        "Kernel boot parameter `extra_latent_entropy` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("extra_latent_entropy"),
@@ -320,7 +320,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_028",
-        "Ensure that kernel flag `ipv6.disable=1` is present",
+        "Kernel boot parameter `ipv6.disable=1` is present",
         Severity::Informational,
         vec!["kernel", "server", "workstation", "conditional"],
         || kernel::check_kernel_params("ipv6.disable=1"),
@@ -332,7 +332,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_029",
-        "Ensure that kernel flag `ia32_emulation=0` is present",
+        "Kernel boot parameter `ia32_emulation=0` is present",
         Severity::Medium,
         vec!["kernel", "paranoid", "server", "workstation"],
         || kernel::check_kernel_params("ia32_emulation=0"),
@@ -344,7 +344,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_016",
-        "Ensure that kernel flag `cfi=kcfi` is present",
+        "Kernel boot parameter `cfi=kcfi` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("cfi=kcfi"),
@@ -357,7 +357,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_064",
-        "Ensure that kernel flag `hardened_usercopy=1` is present",
+        "Kernel boot parameter `hardened_usercopy=1` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("hardened_usercopy=1"),
@@ -370,7 +370,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_027",
-        "Ensure that kernel flag `remountsecure=3` is present",
+        "Kernel boot parameter `remountsecure=3` is present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("remountsecure=3"),
@@ -382,7 +382,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_030",
-        "Ensure that kernel flag `mitigations=auto` is present",
+        "Kernel boot parameter `mitigations=auto` is present",
         Severity::High,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params("mitigations=auto"),
@@ -395,7 +395,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_069",
-        "Ensure that kernel flag `mitigations=auto,nosmt` is present",
+        "Kernel boot parameter `mitigations=auto,nosmt` is present",
         Severity::High,
         vec!["kernel", "paranoid", "server", "workstation"],
         || kernel::check_kernel_params("mitigations=auto,nosmt"),
@@ -407,7 +407,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_031",
-        "Ensure that kernel flag `nosmt` is present",
+        "Kernel boot parameter `nosmt` is present",
         Severity::High,
         vec![
             "kernel",
@@ -429,7 +429,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_032",
-        "Ensure that kernel flag `spectre_v2=on` is present",
+        "Kernel boot parameter `spectre_v2=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("spectre_v2=on"),
@@ -442,7 +442,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_033",
-        "Ensure that kernel flag `spectre_bhi=on` is present",
+        "Kernel boot parameter `spectre_bhi=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("spectre_bhi=on"),
@@ -455,7 +455,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_034",
-        "Ensure that kernel flag `spec_store_bypass_disable=on` is present",
+        "Kernel boot parameter `spec_store_bypass_disable=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation", "tails"],
         || kernel::check_kernel_params("spec_store_bypass_disable=on"),
@@ -469,7 +469,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_035",
-        "Ensure that kernel flag `l1tf=full,force` is present",
+        "Kernel boot parameter `l1tf=full,force` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("l1tf=full,force"),
@@ -481,7 +481,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_036",
-        "Ensure that kernel flag `mds=full` is present",
+        "Kernel boot parameter `mds=full` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("mds=full"),
@@ -493,7 +493,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_065",
-        "Ensure that kernel flag `mds=full,nosm` is present",
+        "Kernel boot parameter `mds=full,nosm` is present",
         Severity::High,
         vec!["kernel", "paranoid", "server", "workstation"],
         || kernel::check_kernel_params("mds=full,nosm"),
@@ -505,7 +505,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_037",
-        "Ensure that kernel flag `tsx=off` is present",
+        "Kernel boot parameter `tsx=off` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("tsx=off"),
@@ -517,7 +517,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_038",
-        "Ensure that kernel flag `tsx_async_abort=full` is present",
+        "Kernel boot parameter `tsx_async_abort=full` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("tsx_async_abort=full"),
@@ -529,7 +529,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_066",
-        "Ensure that kernel flag `tsx_async_abort=full,nosmt` is present",
+        "Kernel boot parameter `tsx_async_abort=full,nosmt` is present",
         Severity::High,
         vec!["kernel", "server", "workstation", "paranoid"],
         || kernel::check_kernel_params("tsx_async_abort=full,nosmt"),
@@ -541,7 +541,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_039",
-        "Ensure that kernel flag `kvm.nx_huge_pages=force` is present",
+        "Kernel boot parameter `kvm.nx_huge_pages=force` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("kvm.nx_huge_pages=force"),
@@ -553,7 +553,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_040",
-        "Ensure that kernel flag `l1d_flush=on` is present",
+        "Kernel boot parameter `l1d_flush=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("l1d_flush=on"),
@@ -565,7 +565,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_041",
-        "Ensure that kernel flag `mmio_stale_data=full` is present",
+        "Kernel boot parameter `mmio_stale_data=full` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("mmio_stale_data=full"),
@@ -577,7 +577,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_067",
-        "Ensure that kernel flag `mmio_stale_data=full,nosmt` is present",
+        "Kernel boot parameter `mmio_stale_data=full,nosmt` is present",
         Severity::High,
         vec!["kernel", "paranoid", "server", "workstation"],
         || kernel::check_kernel_params("mmio_stale_data=full,nosmt"),
@@ -589,7 +589,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_042",
-        "Ensure that kernel flag `retbleed=auto` is present",
+        "Kernel boot parameter `retbleed=auto` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("retbleed=auto"),
@@ -601,7 +601,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_068",
-        "Ensure that kernel flag `retbleed=auto,nosmt` is present",
+        "Kernel boot parameter `retbleed=auto,nosmt` is present",
         Severity::High,
         vec!["kernel", "paranoid", "server", "workstation"],
         || kernel::check_kernel_params("retbleed=auto,nosmt"),
@@ -613,7 +613,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_043",
-        "Ensure that kernel flag `spec_rstack_overflow=safe-ret` is present",
+        "Kernel boot parameter `spec_rstack_overflow=safe-ret` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("spec_rstack_overflow=safe-ret"),
@@ -625,7 +625,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_044",
-        "Ensure that kernel flag `gather_data_sampling=force` is present",
+        "Kernel boot parameter `gather_data_sampling=force` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("gather_data_sampling=force"),
@@ -637,7 +637,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_045",
-        "Ensure that kernel flag `reg_file_data_sampling=on` is present",
+        "Kernel boot parameter `reg_file_data_sampling=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("reg_file_data_sampling=on"),
@@ -650,7 +650,7 @@ pub fn add_checks() {
     // from: kernel-hardening-checker
     check::Check::new(
         "KNP_050",
-        "Ensure that kernel flag `spectre_v2_user=on` is present",
+        "Kernel boot parameter `spectre_v2_user=on` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("spectre_v2_user=on"),
@@ -662,7 +662,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_051",
-        "Ensure that kernel flag `srbds=auto,nosmt` is present",
+        "Kernel boot parameter `srbds=auto,nosmt` is present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("srbds=auto,nosmt"),
@@ -679,7 +679,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_060",
-        "Ensure that kernel flag `loglevel=0` is present",
+        "Kernel boot parameter `loglevel=0` is present",
         Severity::Low,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("loglevel=0"),
@@ -693,7 +693,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_061",
-        "Ensure that kernel flag `quiet` is present",
+        "Kernel boot parameter `quiet` is present",
         Severity::Low,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params("quiet"),
@@ -707,7 +707,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_062",
-        "Ensure that kernel flag `slub_debug=FZ` is present",
+        "Kernel boot parameter `slub_debug=FZ` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("slub_debug=FZ"),
@@ -719,7 +719,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_063",
-        "Ensure that kernel flag `hash_pointers=always` is present",
+        "Kernel boot parameter `hash_pointers=always` is present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation", "tails"],
         || kernel::check_kernel_params("hash_pointers=always"),
@@ -732,7 +732,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_200",
-        "Ensure that kernel flag `nokaslr` is not present",
+        "Kernel boot parameter `nokaslr` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nokaslr"),
@@ -744,7 +744,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_201",
-        "Ensure that kernel flag `slab_merge` is not present",
+        "Kernel boot parameter `slab_merge` is not present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params_absent("slab_merge"),
@@ -756,7 +756,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_202",
-        "Ensure that kernel flag `slub_merge` is not present",
+        "Kernel boot parameter `slub_merge` is not present",
         Severity::Medium,
         vec!["kernel", "KSPP", "server", "workstation"],
         || kernel::check_kernel_params_absent("slub_merge"),
@@ -768,7 +768,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_203",
-        "Ensure that kernel flag `nopti` is not present",
+        "Kernel boot parameter `nopti` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nopti"),
@@ -780,7 +780,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_204",
-        "Ensure that kernel flag `kpti` is not one of `kpti=off`, `kpti=0`",
+        "Kernel boot parameter `kpti` is not one of `kpti=off`, `kpti=0`",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("kpti", &["off", "0"]),
@@ -792,7 +792,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_205",
-        "Ensure that kernel flag `nosmap` is not present",
+        "Kernel boot parameter `nosmap` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nosmap"),
@@ -804,7 +804,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_206",
-        "Ensure that kernel flag `nosmep` is not present",
+        "Kernel boot parameter `nosmep` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nosmep"),
@@ -816,7 +816,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_207",
-        "Ensure that kernel flag `nospectre_v1` is not present",
+        "Kernel boot parameter `nospectre_v1` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nospectre_v1"),
@@ -828,7 +828,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_208",
-        "Ensure that kernel flag `nospectre_v2` is not present",
+        "Kernel boot parameter `nospectre_v2` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nospectre_v2"),
@@ -840,7 +840,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_209",
-        "Ensure that kernel flag `nospec_store_bypass_disable` is not present",
+        "Kernel boot parameter `nospec_store_bypass_disable` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nospec_store_bypass_disable"),
@@ -852,7 +852,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_210",
-        "Ensure that kernel flag `ssbd` is not one of `ssbd=off`",
+        "Kernel boot parameter `ssbd` is not one of `ssbd=off`",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("ssbd", &["off", "0"]),
@@ -864,7 +864,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_211",
-        "Ensure that kernel flag `nospectre_bhb` is not present",
+        "Kernel boot parameter `nospectre_bhb` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("nospectre_bhb"),
@@ -876,7 +876,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_212",
-        "Ensure that kernel flag `clearcpuid` is not present",
+        "Kernel boot parameter `clearcpuid` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("clearcpuid"),
@@ -888,7 +888,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_213",
-        "Ensure that kernel flag `setcpuid` is not present",
+        "Kernel boot parameter `setcpuid` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("setcpuid"),
@@ -900,7 +900,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_214",
-        "Ensure that kernel flag `dis_ucode_ldr` is not present",
+        "Kernel boot parameter `dis_ucode_ldr` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("dis_ucode_ldr"),
@@ -912,7 +912,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_215",
-        "Ensure that kernel flag `no_hash_pointers` is not present",
+        "Kernel boot parameter `no_hash_pointers` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("no_hash_pointers"),
@@ -924,7 +924,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_216",
-        "Ensure that kernel flag `norandmaps` is not present",
+        "Kernel boot parameter `norandmaps` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("norandmaps"),
@@ -936,7 +936,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_217",
-        "Ensure that kernel flag `sysrq_always_enabled` is not present",
+        "Kernel boot parameter `sysrq_always_enabled` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("sysrq_always_enabled"),
@@ -948,7 +948,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_218",
-        "Ensure that kernel flag `arm64.nobti` is not present",
+        "Kernel boot parameter `arm64.nobti` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("arm64.nobti"),
@@ -960,7 +960,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_219",
-        "Ensure that kernel flag `arm64.nopauth` is not present",
+        "Kernel boot parameter `arm64.nopauth` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("arm64.nopauth"),
@@ -972,7 +972,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_220",
-        "Ensure that kernel flag `arm64.nomte` is not present",
+        "Kernel boot parameter `arm64.nomte` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("arm64.nomte"),
@@ -984,7 +984,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_221",
-        "Ensure that kernel flag `arm64.nogcs` is not present",
+        "Kernel boot parameter `arm64.nogcs` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_absent("arm64.nogcs"),
@@ -996,7 +996,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_222",
-        "Ensure that kernel flag `slab_common.usercopy_fallback` is not present",
+        "Kernel boot parameter `slab_common.usercopy_fallback` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation", "KSPP"],
         || kernel::check_kernel_params_absent("slab_common.usercopy_fallback"),
@@ -1008,7 +1008,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_223",
-        "Ensure that kernel flags `proc_mem.force_override=on` or `proc_mem.force_override=always` are not present",
+        "Kernel boot parameters `proc_mem.force_override=on` or `proc_mem.force_override=always` are not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation", "KSPP"],
         || kernel::check_kernel_params_value_absent("proc_mem.force_override", &["on", "always"]),
@@ -1020,7 +1020,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_224",
-        "Ensure that kernel flags `rodata=off` or `rodata=0` are not present",
+        "Kernel boot parameters `rodata=off` or `rodata=0` are not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("rodata", &["off", "0"]),
@@ -1032,7 +1032,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_225",
-        "Ensure that kernel flag `tsa=off` is not present",
+        "Kernel boot parameter `tsa=off` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("tsa", &["off"]),
@@ -1044,7 +1044,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_226",
-        "Ensure that kernel flag `vmscape=off` is not present",
+        "Kernel boot parameter `vmscape=off` is not present",
         Severity::High,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("vmscape", &["off"]),
@@ -1056,7 +1056,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_227",
-        "Ensure that kernel flag `indirect_target_selection=off` is not present",
+        "Kernel boot parameter `indirect_target_selection=off` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("indirect_target_selection", &["off"]),
@@ -1068,7 +1068,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "KNP_228",
-        "Ensure that kernel flag `bdev_allow_write_mounted=1` is not present",
+        "Kernel boot parameter `bdev_allow_write_mounted=1` is not present",
         Severity::Medium,
         vec!["kernel", "server", "workstation"],
         || kernel::check_kernel_params_value_absent("bdev_allow_write_mounted", &["1"]),

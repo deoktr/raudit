@@ -9,7 +9,7 @@ const ANACRON_DESCRIPTION: &str = "The anacron service file must be configured t
 pub fn add_checks() {
     check::Check::new(
         "CRN_001",
-        "Ensure cron service file is owned by root",
+        "Cron service file is owned by root",
         Severity::Medium,
         vec!["cron", "systemd", "server", "workstation"],
         || match cron::get_cron_service_file() {
@@ -29,7 +29,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_002",
-        "Ensure cron service file permissions 644 are set",
+        "Cron service file has permissions 644",
         Severity::Medium,
         vec!["cron", "systemd", "server", "workstation"],
         || match cron::get_cron_service_file() {
@@ -49,7 +49,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_003",
-        "Ensure `/etc/cron.d` directory is owned by root",
+        "`/etc/cron.d` directory is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_owner_id_ignore_missing("/etc/cron.d", 0, 0),
@@ -62,7 +62,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_004",
-        "Ensure `/etc/cron.d` directory permissions is 755 or stricter",
+        "`/etc/cron.d` directory has permissions 755 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_permission_or_stricter_ignore_missing("/etc/cron.d", 0o755),
@@ -75,7 +75,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_005",
-        "Ensure all `/etc/cron.d/` files have 644 permissions or stricter",
+        "All `/etc/cron.d/` files have permissions 644 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/cron.d", 0o644),
@@ -88,7 +88,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_006",
-        "Ensure all `/etc/cron.d/` files are owned by root",
+        "All `/etc/cron.d/` files are owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_owner_id_ignore_missing("/etc/cron.d/", 0, 0),
@@ -101,7 +101,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_007",
-        "Ensure `/etc/cron.hourly` directory is owned by root",
+        "`/etc/cron.hourly` directory is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_owner_id_ignore_missing("/etc/cron.hourly", 0, 0),
@@ -114,7 +114,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_008",
-        "Ensure `/etc/cron.hourly` directory permissions is 755 or stricter",
+        "`/etc/cron.hourly` directory has permissions 755 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_permission_or_stricter_ignore_missing("/etc/cron.hourly", 0o755),
@@ -127,7 +127,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_009",
-        "Ensure all `/etc/cron.hourly/` files have 644 permissions",
+        "All `/etc/cron.hourly/` files have permissions 644",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_permission("/etc/cron.hourly/", 0o644),
@@ -140,7 +140,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_010",
-        "Ensure all `/etc/cron.hourly/` files are owned by root",
+        "All `/etc/cron.hourly/` files are owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_owner_id_ignore_missing("/etc/cron.hourly/", 0, 0),
@@ -153,7 +153,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_011",
-        "Ensure `/etc/cron.daily` directory is owned by root",
+        "`/etc/cron.daily` directory is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_owner_id_ignore_missing("/etc/cron.daily", 0, 0),
@@ -166,7 +166,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_012",
-        "Ensure `/etc/cron.daily` directory permissions is 755 or stricter",
+        "`/etc/cron.daily` directory has permissions 755 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_permission_or_stricter_ignore_missing("/etc/cron.daily", 0o755),
@@ -179,7 +179,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_013",
-        "Ensure all `/etc/cron.daily/` files have 644 permissions",
+        "All `/etc/cron.daily/` files have permissions 644",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_permission("/etc/cron.daily/", 0o644),
@@ -192,7 +192,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_014",
-        "Ensure all `/etc/cron.daily/` files are owned by root",
+        "All `/etc/cron.daily/` files are owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_owner_id_ignore_missing("/etc/cron.daily/", 0, 0),
@@ -205,7 +205,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_015",
-        "Ensure `/etc/cron.weekly` directory is owned by root",
+        "`/etc/cron.weekly` directory is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_owner_id_ignore_missing("/etc/cron.weekly", 0, 0),
@@ -218,7 +218,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_016",
-        "Ensure `/etc/cron.weekly` directory permissions is 755 or stricter",
+        "`/etc/cron.weekly` directory has permissions 755 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_permission_or_stricter_ignore_missing("/etc/cron.weekly", 0o755),
@@ -231,7 +231,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_017",
-        "Ensure all `/etc/cron.weekly/` files have 644 permissions",
+        "All `/etc/cron.weekly/` files have permissions 644",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_permission("/etc/cron.weekly/", 0o644),
@@ -244,7 +244,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_018",
-        "Ensure all `/etc/cron.weekly/` files are owned by root",
+        "All `/etc/cron.weekly/` files are owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_owner_id_ignore_missing("/etc/cron.weekly/", 0, 0),
@@ -257,7 +257,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_019",
-        "Ensure `/etc/cron.monthly` directory is owned by root",
+        "`/etc/cron.monthly` directory is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_owner_id_ignore_missing("/etc/cron.monthly", 0, 0),
@@ -270,7 +270,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_020",
-        "Ensure `/etc/cron.monthly` directory permissions is 755 or stricter",
+        "`/etc/cron.monthly` directory has permissions 755 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_permission_or_stricter_ignore_missing("/etc/cron.monthly", 0o755),
@@ -283,7 +283,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_021",
-        "Ensure all `/etc/cron.monthly/` files have 644 permissions",
+        "All `/etc/cron.monthly/` files have permissions 644",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_permission("/etc/cron.monthly/", 0o644),
@@ -296,7 +296,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_022",
-        "Ensure all `/etc/cron.monthly/` files are owned by root",
+        "All `/etc/cron.monthly/` files are owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_owner_id_ignore_missing("/etc/cron.monthly/", 0, 0),
@@ -309,7 +309,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_023",
-        "Ensure `/etc/cron.yearly` directory is owned by root",
+        "`/etc/cron.yearly` directory is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_owner_id_ignore_missing("/etc/cron.yearly", 0, 0),
@@ -322,7 +322,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_024",
-        "Ensure `/etc/cron.yearly` directory permissions is 755 or stricter",
+        "`/etc/cron.yearly` directory has permissions 755 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_permission_or_stricter_ignore_missing("/etc/cron.yearly", 0o755),
@@ -335,7 +335,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_025",
-        "Ensure all `/etc/cron.yearly/` files have 644 permissions",
+        "All `/etc/cron.yearly/` files have permissions 644",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_permission("/etc/cron.yearly/", 0o644),
@@ -348,7 +348,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_026",
-        "Ensure all `/etc/cron.yearly/` files are owned by root",
+        "All `/etc/cron.yearly/` files are owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_dir_files_owner_id_ignore_missing("/etc/cron.yearly/", 0, 0),
@@ -361,7 +361,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_027",
-        "Ensure `/etc/crontab` is owned by root",
+        "`/etc/crontab` is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_file_owner_id_ignore_missing("/etc/crontab", 0, 0),
@@ -374,7 +374,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_028",
-        "Ensure `/etc/crontab` has permissions 644 or stricter",
+        "`/etc/crontab` has permissions 644 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_file_permission_or_stricter_ignore_missing("/etc/crontab", 0o644),
@@ -387,7 +387,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_200",
-        "Ensure anacron service file is owned by root",
+        "Anacron service file is owned by root",
         Severity::Medium,
         vec!["cron", "systemd", "server", "workstation"],
         || match systemd::get_service_file("anacron") {
@@ -408,7 +408,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_201",
-        "Ensure anacron service file permissions 644 are set",
+        "Anacron service file has permissions 644",
         Severity::Medium,
         vec!["cron", "systemd", "server", "workstation"],
         || match systemd::get_service_file("anacron") {
@@ -429,7 +429,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_202",
-        "Ensure /etc/anacrontab is owned by root",
+        "/etc/anacrontab is owned by root",
         Severity::Medium,
         vec!["cron", "server", "workstation"],
         || base::check_file_owner_id_ignore_missing("/etc/anacrontab", 0, 0),
@@ -442,7 +442,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_203",
-        "Ensure /etc/anacrontab has permissions 644 or stricter",
+        "/etc/anacrontab has permissions 644 or stricter",
         Severity::High,
         vec!["cron", "server", "workstation"],
         || base::check_file_permission_or_stricter_ignore_missing("/etc/anacrontab", 0o644),

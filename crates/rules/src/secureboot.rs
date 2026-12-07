@@ -5,7 +5,7 @@ use raudit_modules::secureboot;
 pub fn add_checks() {
     check::Check::new(
         "SCB_001",
-        "Ensure Secure Boot is enabled",
+        "Secure Boot is enabled",
         Severity::High,
         vec!["secureboot", "server", "workstation"],
         secureboot::is_secureboot_enabled,

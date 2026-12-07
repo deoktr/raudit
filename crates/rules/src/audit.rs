@@ -5,7 +5,7 @@ use raudit_modules::{audit, base, ps};
 pub fn add_checks() {
     check::Check::new(
         "AUD_001",
-        "Ensure `auditd` is running",
+        "Audit is running",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || ps::check_is_running("auditd"),
@@ -17,7 +17,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_010",
-        "Ensure that audit is configured with `disk_full_action = HALT`",
+        "Audit is configured with `disk_full_action = HALT`",
         Severity::Medium,
         vec!["audit", "paranoid"],
         || audit::check_audit_config("disk_full_action", "HALT"),
@@ -30,7 +30,7 @@ pub fn add_checks() {
     // FIXME: see audit module FIXME
     check::Check::new(
         "AUD_100",
-        "Ensure audit rules are immutable",
+        "Audit rules are immutable",
         Severity::High,
         vec!["audit", "STIG", "server", "workstation"],
         || audit::check_audit_rule("-e 2"),
@@ -41,7 +41,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_101",
-        "Ensure /etc/audit/auditd.conf is owned by root",
+        "/etc/audit/auditd.conf is owned by root",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_file_owner_id("/etc/audit/auditd.conf", 0, 0),
@@ -53,7 +53,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_102",
-        "Ensure /etc/audit/auditd.conf has permissions 640",
+        "/etc/audit/auditd.conf has permissions 640",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_file_permission("/etc/audit/auditd.conf", 0o640),
@@ -65,7 +65,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_103",
-        "Ensure /etc/audit/audit.rules is owned by root",
+        "/etc/audit/audit.rules is owned by root",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_file_owner_id("/etc/audit/audit.rules", 0, 0),
@@ -77,7 +77,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_104",
-        "Ensure /etc/audit/audit.rules has permissions 640",
+        "/etc/audit/audit.rules has permissions 640",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_file_permission("/etc/audit/audit.rules", 0o640),
@@ -89,7 +89,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_105",
-        "Ensure audit log directory is owned by root",
+        "Audit log directory is owned by root",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_dir_owner_id("/var/log/audit", 0, 0),
@@ -101,7 +101,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_106",
-        "Ensure audit log directory has permissions 700",
+        "Audit log directory has permissions 700",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_dir_permission("/var/log/audit", 0o700),
@@ -113,7 +113,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_107",
-        "Ensure audit log files are owned by root",
+        "Audit log files are owned by root",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_dir_files_owner_id("/var/log/audit", 0, 0),
@@ -125,7 +125,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "AUD_108",
-        "Ensure audit log files have permissions 600",
+        "Audit log files have permissions 600",
         Severity::High,
         vec!["audit", "server", "workstation"],
         || base::check_dir_files_permission("/var/log/audit", 0o600),

@@ -9,7 +9,7 @@ use raudit_modules::{apt, base};
 pub fn add_checks() {
     check::Check::new(
         "APT_001",
-        "Ensure apt is configured with `Acquire::http::AllowRedirect` = `false`",
+        "APT is configured with `Acquire::http::AllowRedirect` = `false`",
         Severity::Medium,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("Acquire::http::AllowRedirect", false),
@@ -23,7 +23,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_002",
-        "Ensure apt is configured with `APT::Get::AllowUnauthenticated` = `false`",
+        "APT is configured with `APT::Get::AllowUnauthenticated` = `false`",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("APT::Get::AllowUnauthenticated", false),
@@ -37,7 +37,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_003",
-        "Ensure apt is configured with `APT::Periodic::AutocleanInterval` = `7`",
+        "APT is configured with `APT::Periodic::AutocleanInterval` = `7`",
         Severity::Low,
         vec!["apt", "server", "workstation"],
         || apt::check_apt("APT::Periodic::AutocleanInterval", "7"),
@@ -51,7 +51,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_004",
-        "Ensure apt is configured with `APT::Get::AutomaticRemove` = `true`",
+        "APT is configured with `APT::Get::AutomaticRemove` = `true`",
         Severity::Low,
         vec!["apt", "workstation"],
         || apt::check_apt_bool("APT::Get::AutomaticRemove", true),
@@ -65,7 +65,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_005",
-        "Ensure apt is configured with `APT::Install-Recommends` = `false`",
+        "APT is configured with `APT::Install-Recommends` = `false`",
         Severity::Medium,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("APT::Install-Recommends", false),
@@ -81,7 +81,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_006",
-        "Ensure apt is configured with `APT::Install-Suggests` = `false`",
+        "APT is configured with `APT::Install-Suggests` = `false`",
         Severity::Medium,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("APT::Install-Suggests", false),
@@ -97,7 +97,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_007",
-        "Ensure apt is configured with `Acquire::AllowInsecureRepositories` = `false`",
+        "APT is configured with `Acquire::AllowInsecureRepositories` = `false`",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("Acquire::AllowInsecureRepositories", false),
@@ -111,7 +111,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_008",
-        "Ensure apt is configured with `Acquire::AllowDowngradeToInsecureRepositories` = `false`",
+        "APT is configured with `Acquire::AllowDowngradeToInsecureRepositories` = `false`",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("Acquire::AllowDowngradeToInsecureRepositories", false),
@@ -127,7 +127,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_009",
-        "Ensure apt is configured with `APT::Sandbox::Seccomp` = `true`",
+        "APT is configured with `APT::Sandbox::Seccomp` = `true`",
         Severity::Medium,
         vec!["apt", "server", "workstation"],
         || apt::check_apt_bool("APT::Sandbox::Seccomp", true),
@@ -142,7 +142,7 @@ pub fn add_checks() {
     // unattended-upgrade
     check::Check::new(
         "APT_010",
-        "Ensure apt is configured with `Unattended-Upgrade::Remove-Unused-Dependencies` = `true`",
+        "APT is configured with `Unattended-Upgrade::Remove-Unused-Dependencies` = `true`",
         Severity::Medium,
         vec!["apt", "workstation", "unattended-upgrade"],
         || apt::check_apt_bool("Unattended-Upgrade::Remove-Unused-Dependencies", true),
@@ -156,7 +156,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_011",
-        "Ensure apt is configured with `Unattended-Upgrade::Remove-Unused-Kernel-Packages` = `true`",
+        "APT is configured with `Unattended-Upgrade::Remove-Unused-Kernel-Packages` = `true`",
         Severity::Medium,
         vec!["apt", "workstation", "unattended-upgrade"],
         || apt::check_apt_bool("Unattended-Upgrade::Remove-Unused-Kernel-Packages", true),
@@ -171,7 +171,7 @@ pub fn add_checks() {
     // fs
     check::Check::new(
         "APT_100",
-        "Ensure /etc/apt/sources.list file have 644 permission",
+        "/etc/apt/sources.list file has permissions 644",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_file_permission("/etc/apt/sources.list", 0o644),
@@ -185,7 +185,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_101",
-        "Ensure /etc/apt/sources.list is owned by root",
+        "/etc/apt/sources.list is owned by root",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_file_owner_id("/etc/apt/sources.list", 0, 0),
@@ -199,7 +199,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_102",
-        "Ensure all /etc/apt/sources.list.d/ files have 644 permissions",
+        "All /etc/apt/sources.list.d/ files have permissions 644",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_dir_files_permission("/etc/apt/sources.list.d/", 0o644),
@@ -213,7 +213,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_103",
-        "Ensure all /etc/apt/sources.list.d/ files are owned by root",
+        "All /etc/apt/sources.list.d/ files are owned by root",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_dir_files_owner_id("/etc/apt/sources.list.d/", 0, 0),
@@ -227,7 +227,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_104",
-        "Ensure /etc/apt/apt.conf file have 644 permission",
+        "/etc/apt/apt.conf file has permissions 644",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_file_permission_ignore_missing("/etc/apt/apt.conf", 0o644),
@@ -241,7 +241,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_105",
-        "Ensure /etc/apt/apt.conf is owned by root",
+        "/etc/apt/apt.conf is owned by root",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_file_owner_id_ignore_missing("/etc/apt/apt.conf", 0, 0),
@@ -255,7 +255,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_106",
-        "Ensure all /etc/apt/apt.conf.d/ files have 644 permissions",
+        "All /etc/apt/apt.conf.d/ files have permissions 644",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_dir_files_permission("/etc/apt/apt.conf.d/", 0o644),
@@ -269,7 +269,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "APT_107",
-        "Ensure all /etc/apt/apt.conf.d/ files are owned by root",
+        "All /etc/apt/apt.conf.d/ files are owned by root",
         Severity::High,
         vec!["apt", "server", "workstation"],
         || base::check_dir_files_owner_id("/etc/apt/apt.conf.d/", 0, 0),

@@ -17,7 +17,7 @@ use raudit_modules::pam;
 pub fn add_checks() {
     check::Check::new(
         "PAM_001",
-        "Ensure PAM service `passwd` has rule `account required pam_unix`",
+        "PAM service `passwd` has rule `account required pam_unix`",
         Severity::High,
         vec!["pam", "server", "workstation"],
         || pam::check_rule("passwd", "account", "required", "pam_unix"),
@@ -31,7 +31,7 @@ pub fn add_checks() {
     // written on the rule are seen here
     check::Check::new(
         "PAM_002",
-        "Ensure PAM service `passwd` enforces password quality with `pam_pwquality`",
+        "PAM service `passwd` enforces password quality with `pam_pwquality`",
         Severity::High,
         vec!["pam", "server", "workstation"],
         || {
@@ -62,7 +62,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PAM_003",
-        "Ensure PAM service `passwd` hashes new passwords with yescrypt",
+        "PAM service `passwd` hashes new passwords with yescrypt",
         Severity::High,
         vec!["pam", "server", "workstation"],
         || pam::check_yescrypt("passwd", "password", "required", "pam_unix"),
@@ -74,7 +74,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PAM_004",
-        "Ensure no PAM `auth` rule of `pam_unix` has flag `nullok`",
+        "No PAM `auth` rule of `pam_unix` has flag `nullok`",
         Severity::High,
         vec!["pam", "server", "workstation"],
         || pam::check_no_rule_flag("auth", "pam_unix", "nullok"),
@@ -86,7 +86,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PAM_005",
-        "Ensure PAM service `passwd` remembers at least 5 previous passwords",
+        "PAM service `passwd` remembers at least 5 previous passwords",
         Severity::Medium,
         vec!["pam", "server", "workstation"],
         || {
@@ -124,7 +124,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "PAM_015",
-        "Ensure PAM service `su` has rule `auth required pam_wheel use_uid`",
+        "PAM service `su` has rule `auth required pam_wheel use_uid`",
         Severity::High,
         vec!["pam", "server", "workstation"],
         || {
@@ -147,7 +147,7 @@ pub fn add_checks() {
     // TODO: check the thresholds, they usually live in /etc/security/faillock.conf
     check::Check::new(
         "PAM_024",
-        "Ensure PAM service `login` locks accounts after repeated failures with `pam_faillock`",
+        "PAM service `login` locks accounts after repeated failures with `pam_faillock`",
         Severity::High,
         vec!["pam", "server"],
         || {
@@ -174,7 +174,7 @@ pub fn add_checks() {
     // already ready for login.defs
     check::Check::new(
         "PAM_030",
-        "Ensure PAM service `login` has rule `auth optional pam_faildelay` with `delay` >= 4000000",
+        "PAM service `login` has rule `auth optional pam_faildelay` with `delay` >= 4000000",
         Severity::Medium,
         vec!["pam", "server", "workstation"],
         || {
