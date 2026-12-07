@@ -1,0 +1,18 @@
+# Ubuntu image with an OpenSSH client configured with one of three profiles,
+# selected at runtime by the entrypoint argument: `hardened`, `weak` or `user`
+# (see entrypoint.sh). There is no daemon, SSC_* read `ssh -G`.
+#
+# Noble ships OpenSSH 9.6: no post-quantum key exchange (the `pqc` variants of
+# SSC_002 and SSC_003 are skipped, SSC_201 and SSC_202 fail), strict key
+# exchange is there (SSC_203 passes).
+FROM docker.io/ubuntu:24.04
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

@@ -557,6 +557,35 @@ for u in "${ADMIN_USER}" test root; do
     fi
 done
 
+# OpenSSH client (SSC_*): system-wide drop-in, the algorithms are restricted to
+# the ones the installed client implements (`ssh -Q`), post-quantum hybrids
+# first when available, so the `pqc` variants pass too where supported.
+mkdir -p /etc/ssh/ssh_config.d
+ssh_kex_available=$(ssh -Q kex)
+ssh_kex="curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521"
+if grep -qx 'mlkem768x25519-sha256' <<<"${ssh_kex_available}"; then
+    ssh_kex="mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com"
+elif grep -qx 'sntrup761x25519-sha512@openssh.com' <<<"${ssh_kex_available}"; then
+    ssh_kex="sntrup761x25519-sha512@openssh.com,${ssh_kex}"
+fi
+cat >/etc/ssh/ssh_config.d/00-hardening.conf <<SSH_CLIENT_EOF
+Host *
+    HashKnownHosts yes
+    HostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,ssh-ed25519,rsa-sha2-512,rsa-sha2-256,ecdsa-sha2-nistp256
+    KexAlgorithms ${ssh_kex}
+    MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+    Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
+SSH_CLIENT_EOF
+chmod 0644 /etc/ssh/ssh_config.d/00-hardening.conf
+# without `Include` in ssh_config the drop-in is prepended instead (the first
+# value of a keyword wins)
+if ! grep -qiE '^[[:space:]]*Include[[:space:]]+/etc/ssh/ssh_config\.d/' /etc/ssh/ssh_config; then
+    ssh_merged=$(cat /etc/ssh/ssh_config.d/00-hardening.conf /etc/ssh/ssh_config)
+    printf '%s\n' "${ssh_merged}" >/etc/ssh/ssh_config
+    rm -f /etc/ssh/ssh_config.d/00-hardening.conf
+fi
+ssh -G localhost >/dev/null
+
 mkdir -p /etc/ssh/sshd_config.d
 cat >/etc/ssh/sshd_config.d/00-hardening.conf <<'SSH_EOF'
 FingerprintHash SHA256
@@ -595,8 +624,8 @@ TCPKeepAlive no
 ClientAliveInterval 15
 ClientAliveCountMax 3
 MaxStartups 10:30:60
-Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
-MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 AcceptEnv LANG LC_*
 Subsystem sftp /usr/lib/openssh/sftp-server -f AUTHPRIV -l INFO
 AllowGroups sshusers

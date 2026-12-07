@@ -17,6 +17,8 @@
  */
 
 use std::collections::HashMap;
+use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::process;
 use std::process::Stdio;
 
@@ -24,6 +26,28 @@ use crate::ps;
 use crate::utils;
 use raudit_core::check::State;
 use raudit_core::{check, log_debug, log_error};
+
+/// Private host keys sshd may generate.
+pub const HOST_PRIVATE_KEYS: &[&str] = &[
+    "/etc/ssh/ssh_host_rsa_key",
+    "/etc/ssh/ssh_host_ecdsa_key",
+    "/etc/ssh/ssh_host_ed25519_key",
+    "/etc/ssh/ssh_host_dsa_key",
+    "/etc/ssh/ssh_host_mldsa44_ed25519_key",
+];
+
+/// Options `sshd -T` only reports when OpenSSH was built with the matching
+/// support (Kerberos, GSSAPI, PAM, lastlog). Alpine's build, for example, has
+/// none of them.
+const BUILD_OPTIONAL_KEYS: &[&str] = &[
+    "kerberosauthentication",
+    "kerberosorlocalpasswd",
+    "kerberosticketcleanup",
+    "gssapiauthentication",
+    "gssapicleanupcredentials",
+    "usepam",
+    "printlastlog",
+];
 
 static SSHD_CONFIG: State<SshdConfig> = State::new("sshd config");
 static SSHD_VERSION: State<SshdVersion> = State::new("sshd version");
@@ -98,33 +122,30 @@ pub fn init_sshd_config() {
 
 /// Parse the sshd (OpenSSH) version output.
 ///
-/// Example format:
-/// `OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026`
-fn parse_sshd_version(version_string: &str) -> Option<SshdVersion> {
-    let version_part = version_string.split_whitespace().next()?;
+/// Example formats:
+/// - `OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026`
+/// - `OpenSSH_9.2, OpenSSL 3.0.22 25 Aug 2026` (Debian sshd, no patch
+///   level, parsed as `9.2.0`)
+pub(crate) fn parse_sshd_version(version_string: &str) -> Option<SshdVersion> {
+    // the version ends at the first space or comma (crypto library)
+    let version_part = version_string
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .find(|part| !part.is_empty())?;
 
     let version_numbers = version_part.strip_prefix("OpenSSH_")?;
 
-    let parts: Vec<&str> = version_numbers.split('p').collect();
-    if parts.len() != 2 {
-        return None;
-    }
+    let (major_minor, patch) = match version_numbers.split_once('p') {
+        Some((major_minor, patch)) => (major_minor, Some(patch)),
+        None => (version_numbers, None),
+    };
 
-    let major_minor: Vec<&str> = parts[0].split('.').collect();
-    if major_minor.len() != 2 {
-        return None;
-    }
-
-    let major: u32 = major_minor[0].parse().ok()?;
-    let minor: u32 = major_minor[1].parse().ok()?;
-    // the patch level may be directly followed by a comma and the crypto
-    // library, ex: `OpenSSH_9.6p1, OpenSSL 3.0.13`
-    let patch: u32 = parts[1]
-        .chars()
-        .take_while(|c| c.is_ascii_digit())
-        .collect::<String>()
-        .parse()
-        .ok()?;
+    let (major, minor) = major_minor.split_once('.')?;
+    let major: u32 = major.parse().ok()?;
+    let minor: u32 = minor.parse().ok()?;
+    let patch: u32 = match patch {
+        Some(patch) => patch.parse().ok()?,
+        None => 0,
+    };
 
     log_debug!("found sshd version: {}.{}.{}", major, minor, patch);
 
@@ -144,6 +165,13 @@ fn get_sshd_version() -> Result<SshdVersion, String> {
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let stderr = stderr.trim();
+
+        // `sshd -V` does not exist before OpenSSH 9.1, but the usage message
+        // these releases print still contains the version line, ex:
+        // `unknown option -- V\nOpenSSH_8.0p1, OpenSSL 1.1.1k  FIPS 25 Mar 2021`
+        if let Some(version) = stderr.lines().find_map(parse_sshd_version) {
+            return Ok(version);
+        }
 
         return Err(if stderr.is_empty() {
             format!("`sshd -V` {}", output.status)
@@ -220,6 +248,38 @@ pub fn is_sshd_version_since(compared: SshdVersion) -> Result<bool, String> {
     Ok(sshd_version()? >= compared)
 }
 
+/// Format an OpenSSH version, `9.6p1`, or `9.2` when the patch level was
+/// not reported (portable releases start at `p1`).
+pub(crate) fn format_version((major, minor, patch): SshdVersion) -> String {
+    if patch == 0 {
+        format!("{major}.{minor}")
+    } else {
+        format!("{major}.{minor}p{patch}")
+    }
+}
+
+/// Check that the installed OpenSSH server is `version` or newer.
+pub fn check_sshd_version_since(version: SshdVersion) -> check::CheckReturn {
+    match sshd_version() {
+        Ok(installed) => {
+            if installed >= version {
+                (check::CheckState::Pass, Some(format_version(installed)))
+            } else {
+                (
+                    check::CheckState::Fail,
+                    Some(format!(
+                        "{} < {}.{}",
+                        format_version(installed),
+                        version.0,
+                        version.1
+                    )),
+                )
+            }
+        }
+        Err(err) => (check::CheckState::Warning, Some(err)),
+    }
+}
+
 /// Get sshd configuration value from a collected configuration.
 pub fn get_sshd_config_value(key_upper: &str) -> Result<String, String> {
     // command `sshd -T` outputs configuration to lowercase
@@ -247,8 +307,28 @@ pub fn check_sshd_config(key_upper: &str, value: &str) -> check::CheckReturn {
                 )
             }
         }
-        None => (check::CheckState::Fail, None),
+        None => missing_key(key),
     })
+}
+
+/// Result for a key absent from `sshd -T`: a warning when this sshd build
+/// cannot support the option at all, a failure otherwise (list options like
+/// `AllowGroups` are not reported when unset).
+fn missing_key(key: &str) -> check::CheckReturn {
+    if BUILD_OPTIONAL_KEYS.contains(&key) {
+        (
+            check::CheckState::Warning,
+            Some(format!(
+                "`{}` not reported by `sshd -T`, unsupported by this sshd build",
+                key
+            )),
+        )
+    } else {
+        (
+            check::CheckState::Fail,
+            Some(format!("`{}` not set, not reported by `sshd -T`", key)),
+        )
+    }
 }
 
 /// Check that a comma-separated algorithm list (e.g. `KexAlgorithms`,
@@ -261,29 +341,12 @@ pub fn check_sshd_config_algos(key_upper: &str, allowed: &str) -> check::CheckRe
     let kl = key_upper.to_lowercase();
     let key = kl.as_str();
     SSHD_CONFIG.with(|sshd_config| match sshd_config.get(key) {
-        Some(val) => check_algos_value(val, allowed),
+        Some(val) => utils::check_algos_value(val, allowed),
         None => (
             check::CheckState::Fail,
             Some(format!("`{}` not reported by `sshd -T`", key)),
         ),
     })
-}
-
-fn check_algos_value(val: &str, allowed: &str) -> check::CheckReturn {
-    let allowed: Vec<&str> = allowed.split(',').map(str::trim).collect();
-    let extra: Vec<&str> = val
-        .split(',')
-        .map(str::trim)
-        .filter(|a| !a.is_empty() && !allowed.contains(a))
-        .collect();
-    if extra.is_empty() {
-        (check::CheckState::Pass, None)
-    } else {
-        (
-            check::CheckState::Fail,
-            Some(format!("not allowed: `{}`", extra.join(","))),
-        )
-    }
 }
 
 /// Check the `subsystem sftp` line reported by `sshd -T` for the logging
@@ -347,9 +410,119 @@ fn check_sftp_subsystem_value(val: &str, facility: &str, level: &str) -> check::
     }
 }
 
+/// Gid of the `ssh_keys` group, which RHEL before 10 gives the private host
+/// keys so `ssh-keysign` can read them.
+fn ssh_keys_gid() -> Option<u32> {
+    let group = fs::read_to_string("/etc/group").ok()?;
+    parse_group_gid(&group, "ssh_keys")
+}
+
+fn parse_group_gid(group: &str, name: &str) -> Option<u32> {
+    group.lines().find_map(|line| {
+        let mut fields = line.split(':');
+        if fields.next()? != name {
+            return None;
+        }
+        fields.nth(1)?.parse().ok()
+    })
+}
+
+/// Whether a private host key owner and mode are acceptable: `root:root` and
+/// `0600` or stricter, or `root:ssh_keys` and `0640` or stricter (what sshd
+/// itself accepts).
+fn host_key_verdict(
+    uid: u32,
+    gid: u32,
+    mode: u32,
+    ssh_keys: Option<u32>,
+    check_mode: bool,
+) -> Result<(), String> {
+    if !check_mode {
+        let group_ok = gid == 0 || Some(gid) == ssh_keys;
+        if uid == 0 && group_ok {
+            return Ok(());
+        }
+        return Err(format!(
+            "wanted `0:0` or `0:ssh_keys` got `{}:{}`",
+            uid, gid
+        ));
+    }
+    // the owner is reported by the owner check, only relax the mode for the
+    // ssh_keys group
+    let (max, hint) = if gid != 0 && Some(gid) == ssh_keys {
+        (0o640, " (ssh_keys group)")
+    } else {
+        (0o600, "")
+    };
+    if mode & !max == 0 {
+        Ok(())
+    } else {
+        Err(format!(
+            "wanted `{:03o}` or stricter{} got `{:03o}`",
+            max, hint, mode
+        ))
+    }
+}
+
+/// Check the private host keys owner (`check_mode` false) or mode
+/// (`check_mode` true), missing keys are ignored.
+pub fn check_host_private_keys(check_mode: bool) -> check::CheckReturn {
+    let ssh_keys = ssh_keys_gid();
+    for key in HOST_PRIVATE_KEYS {
+        let metadata = match fs::metadata(key) {
+            Ok(metadata) => metadata,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(err) => return (check::CheckState::Warning, Some(format!("{key}: {err}"))),
+        };
+        if let Err(msg) = host_key_verdict(
+            metadata.uid(),
+            metadata.gid(),
+            metadata.mode() & 0o777,
+            ssh_keys,
+            check_mode,
+        ) {
+            return (
+                check::CheckState::Fail,
+                Some(format!("file `{key}`: {msg}")),
+            );
+        }
+    }
+    (check::CheckState::Pass, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_host_key_verdict() {
+        let k = Some(996);
+        // owner
+        assert!(host_key_verdict(0, 0, 0o600, k, false).is_ok());
+        assert!(host_key_verdict(0, 996, 0o640, k, false).is_ok());
+        assert!(host_key_verdict(0, 65534, 0o600, k, false).is_err());
+        assert!(host_key_verdict(0, 996, 0o600, None, false).is_err());
+        // mode
+        assert!(host_key_verdict(0, 0, 0o400, k, true).is_ok());
+        assert!(host_key_verdict(0, 0, 0o640, k, true).is_err());
+        assert!(host_key_verdict(0, 996, 0o640, k, true).is_ok());
+        assert!(host_key_verdict(0, 996, 0o644, k, true).is_err());
+        assert!(host_key_verdict(0, 65534, 0o640, k, true).is_err());
+    }
+
+    #[test]
+    fn test_parse_group_gid() {
+        let g = "root:x:0:\nssh_keys:x:996:\n";
+        assert_eq!(parse_group_gid(g, "ssh_keys"), Some(996));
+        assert_eq!(parse_group_gid(g, "wheel"), None);
+    }
+
+    #[test]
+    fn test_missing_key() {
+        assert_eq!(missing_key("usepam").0, check::CheckState::Warning);
+        assert_eq!(missing_key("printlastlog").0, check::CheckState::Warning);
+        assert_eq!(missing_key("allowgroups").0, check::CheckState::Fail);
+    }
 
     #[test]
     fn test_parse_sshd_version() {
@@ -368,21 +541,13 @@ mod tests {
 
         assert_eq!(parse_sshd_version(""), None);
         assert_eq!(parse_sshd_version("not openssh"), None);
-        assert_eq!(parse_sshd_version("OpenSSH_9.6"), None);
-        assert_eq!(parse_sshd_version("OpenSSH_9p1"), None);
-    }
-
-    #[test]
-    fn test_check_algos_value() {
-        let allowed = "a,b,c";
+        assert_eq!(parse_sshd_version("OpenSSH_9.6"), Some((9, 6, 0)));
         assert_eq!(
-            check_algos_value("a,b,c", allowed).0,
-            check::CheckState::Pass
+            parse_sshd_version("OpenSSH_9.2, OpenSSL 3.0.22 25 Aug 2026"),
+            Some((9, 2, 0))
         );
-        assert_eq!(check_algos_value("c,a", allowed).0, check::CheckState::Pass);
-        assert_eq!(check_algos_value("b", allowed).0, check::CheckState::Pass);
-        let (state, msg) = check_algos_value("a,d,c,e", allowed);
-        assert_eq!(state, check::CheckState::Fail);
-        assert_eq!(msg.as_deref(), Some("not allowed: `d,e`"));
+        assert_eq!(parse_sshd_version("OpenSSH_9.6px"), None);
+        assert_eq!(parse_sshd_version("unknown option -- V"), None);
+        assert_eq!(parse_sshd_version("OpenSSH_9p1"), None);
     }
 }

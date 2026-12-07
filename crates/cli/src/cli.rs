@@ -104,6 +104,22 @@ Environment:
 
     TAGS=sysctl+workstation SEVERITY=high raudit
 
+Users:
+
+  Some tools are also configured from the user's home, the OpenSSH client reads
+  ~/.ssh/config (and the files it includes) before /etc/ssh/ssh_config, and the
+  first value obtained wins. The effective configuration of each audited user
+  is checked, so a weak system default fixed in the user configuration passes.
+  A user without ~/.ssh/config uses the system-wide one. The audited users are,
+  in order of precedence:
+
+    --user alice,bob                these users, requires root for other users
+    sudo raudit                     the user who ran sudo ($SUDO_USER)
+    raudit                          the current user, when not root
+
+  Running as root without sudo and without --user audits the system-wide
+  configuration only.
+
 Output:
 
   --format selects the report format: text (default, human readable), json
@@ -195,6 +211,16 @@ struct Cli {
     #[arg(long, action = clap::ArgAction::SetTrue, env = "NO_SKIP")]
     no_skip: bool,
 
+    /// Comma-separated list of users whose own configuration is audited
+    /// (e.g. `~/.ssh/config`), defaults to `$SUDO_USER` or the current user
+    #[arg(
+        long = "user",
+        value_name = "USER",
+        value_delimiter = ',',
+        env = "AUDIT_USERS"
+    )]
+    users: Option<Vec<String>>,
+
     /// Output format: text (human readable), json (OCSF) or html
     #[arg(long, value_enum, value_name = "FORMAT", env = "FORMAT", default_value_t = Format::Text)]
     format: Format,
@@ -257,6 +283,10 @@ pub fn cli() {
     config::set_colored_output(!args.no_colors && !to_file);
 
     logger::set_log_level(args.log_level);
+
+    if let Some(ref users) = args.users {
+        config::set_audit_users(users.clone());
+    }
 
     rules::add_all_checks();
 

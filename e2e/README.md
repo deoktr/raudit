@@ -5,7 +5,7 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
 - **QEMU VM**: full-system audit of hardened and insecure Ubuntu, Debian and
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
-  (OpenSSH, ClamAV, cron, apt, groups, login.defs, nginx, PAM, shell timeout,
+  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, nginx, PAM, shell timeout,
   sudo and users), built once on Alpine and once on Ubuntu (apt on Ubuntu only).
 
 Bugs and limitations found by these tests are collected in
@@ -99,6 +99,14 @@ The hardened scripts are not tuned per distro: they harden as far as the system
 allows, so the baselines show which measures rAudit sees as effective. Every
 hardened profile:
 
+- configures the OpenSSH client (`SSC_*`) in
+  `/etc/ssh/ssh_config.d/00-hardening.conf` (prepended to `ssh_config` without
+  `Include`), with the key exchanges the installed `ssh -Q kex` offers:
+  post-quantum hybrids only when `mlkem768x25519-sha256` is there. The insecure
+  profile re-enables legacy algorithms in `00-insecure.conf`. raudit runs under
+  `sudo`, so the client checks audit the login user (`$SUDO_USER`), who has no
+  `~/.ssh/config` and uses the system configuration.
+
 - blacklists or disables every module the `KM*` checks cover (the lists come
   from `crates/rules/src/modprobe.rs`, plus `algif_aead` for CopyFail,
   `CVE-2026-31431`, `EXP_001`), and unloads the ones already loaded at the end
@@ -176,9 +184,15 @@ only the checks targeting that app (e.g. `--tags sshd` for OpenSSH). The
 expected baselines live next to the distro Containerfile, in
 `e2e/container/<app>/<distro>/expected/<profile>.json`.
 
+Apps listing `variants` in `APPS` are also audited with `--variant <variant>`
+in the same container, baselines `expected/<profile>-<variant>.json` (e.g.
+`hardened-pqc.json`). Apps can pass extra raudit arguments per profile with
+`args` (the OpenSSH client `user` profile runs with `--user alice,bob`).
+
 | app          | tags         | profiles       | notes                                                                                                                                  |
 | ------------ | ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `openssh`    | `sshd`       | hardened, weak | sshd runs in the foreground                                                                                                            |
+| `openssh`    | `sshd`       | hardened, weak | sshd runs in the foreground, also run with `--variant pqc`                                                                             |
+| `openssh_client` | `openssh-client` | hardened, weak, user | `ssh -G`, no daemon; also run with `--variant pqc`. `user`: weak system config, `alice` fixes it in `~/.ssh/config` (with an `Include`), `bob` has none, run with `--user alice,bob` |
 | `clamav`     | `clamav`     | hardened, weak | hardened runs clamd with a minimal offline signature DB, weak uninstalls ClamAV                                                        |
 | `cron`       | `cron`       | hardened, weak | Debian-style `/etc/cron.*` layout, dcron on Alpine and Vixie cron on Ubuntu                                                            |
 | `apt`        | `apt`        | hardened, weak | Ubuntu only, `apt-config dump` keys and `/etc/apt` file permissions                                                                    |
@@ -201,7 +215,7 @@ check paths, which is the point of running both:
 | cron daemon                                    | dcron, `crond`                                                                                          | Vixie cron, `cron`                                                                                                                                                             |
 | `SSH_016`..`SSH_020`, `SSH_036`, `SSH_044`     | warn, the Alpine openssh build does not report those options (finding 1)                                | configured by both profiles: they pass in hardened and fail in weak                                                                                                            |
 | `SSH_001` (`FingerprintHash`)                  | the weak profile cannot set `md5`, openssh rejects it                                                   | the weak profile sets `md5` and fails                                                                                                                                          |
-| `SSH_038` (`KexAlgorithms`)                    | passes with the openssh 10.0 defaults                                                                   | can never pass, openssh 9.6p1 has no `mlkem768x25519-sha256` ([U3](findings_ubuntu.md#u3-ssh_038-pins-a-kexalgorithms-list-that-only-recent-openssh-provides))                 |
+| `SSH_038` (`KexAlgorithms`)                    | passes with the openssh 10.0 defaults, fails with `--variant pqc` (classical key exchanges kept)                                                                   | checked against the pre-10.0 list (no mlkem), the hardened profile pins it; skipped with `--variant pqc`                                                                       |
 | `SSH_042` (sftp-server path)                   | needs a `/usr/lib/openssh/sftp-server` symlink                                                          | native path                                                                                                                                                                    |
 | `GRP_006` (`shadow` group)                     | skipped, Alpine is not Debian                                                                           | runs: empty in hardened, one member in weak                                                                                                                                    |
 | `/etc/shadow`, `/etc/gshadow`, `/etc/gshadow-` | `root:root` `0600`, the hardened profile has no gshadow at all                                          | `root:shadow` `0640`, gshadow populated with locked entries                                                                                                                    |
@@ -268,9 +282,7 @@ in the baselines (see [findings.md](findings.md) and
 - OpenSSH on Alpine: `SSH_016`..`SSH_020` (Kerberos/GSSAPI), `SSH_044` (PAM) and
   `SSH_036` (`PrintLastLog`, no wtmp/lastlog on musl) warn because the current
   Alpine `openssh-server` build does not report those options in `sshd -T`. On
-  Ubuntu those seven are configured and pass, but `SSH_038` fails instead: noble
-  ships openssh 9.6p1 and the check pins an openssh 10 `KexAlgorithms` list
-  ([findings_ubuntu.md](findings_ubuntu.md), `U3`). `SSH_045`/`SSH_046` (systemd
+  Ubuntu those seven are configured and pass. `SSH_045`/`SSH_046` (systemd
   unit files) are skipped on both.
 - cron: `CRN_001`/`CRN_002` (systemd unit files) and `CRN_200`..`CRN_203`
   (anacron, not installed) are skipped on both distros.
@@ -288,6 +300,7 @@ Every other check passes in every hardened profile, except `SSH_038` on Ubuntu.
 2. Register it in the `APPS` dict of `e2e/container_test.py` (raudit tags,
    profiles, readiness probe command of each distro). An app that only exists on
    some distros (apt) creates only those contexts and lists them in `distros`.
+   Optionally `variants` (extra runs with `--variant`) and per-profile `args`.
 3. Generate the baselines:
    `python3 e2e/container_test.py <app> all --update-baselines`, they are saved
    in `e2e/container/<app>/<distro>/expected/`.

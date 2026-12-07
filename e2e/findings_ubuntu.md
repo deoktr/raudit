@@ -28,80 +28,30 @@ docker exec probe raudit --format json --filters USR_101
 
 | #                                                                             | Area                | Checks                                                       | Type           | Debian-only         |
 | ----------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------ | -------------- | ------------------- |
-| [U3](#u3-ssh_038-pins-a-kexalgorithms-list-that-only-recent-openssh-provides) | sshd KexAlgorithms  | SSH_038                                                      | version gap    | no (noble shows it) |
-| [U4](#u4-stricter-permissions-on-opasswd-and-the-host-keys-are-failures)      | file mode checks    | USR_105, SSH_054, SSH_055                                    | false positive | no                  |
+| [U4](#u4-stricter-permissions-on-opasswd-are-failures)                        | file mode checks    | USR_105                                                      | false positive | no                  |
 | [U5](#u5-ldf_009-allows-login_retries-up-to-10-while-its-title-says--3)       | login.defs range    | LDF_009                                                      | false pass     | no                  |
 | [U6](#u6-logindefs-failure-messages-print-expected--actual)                   | login.defs messages | LDF_001, LDF_008, LDF_012, ...                               | UX             | no                  |
 | [U7](#u7-thirteen-checks-fail-without-a-message-in-a-container)               | messages            | AUD_001, HST_002/003/007, LIB_001, MNT_001..MNT_007, SCB_001 | UX             | no                  |
-
-## Debian/Ubuntu family only
-
-These need `os::is_debian()` to be true, so the Alpine containers and their
-baselines cannot show them at all.
-
-### U3. SSH_038 pins a KexAlgorithms list that only recent openssh provides
-
-- Check: `SSH_038`, `src/rules/sshd.rs:549`.
-  **Version gap, not fixable by configuration.**
-
-- The check compares the `kexalgorithms` value of `sshd -T` against one exact
-  list starting with `mlkem768x25519-sha256`, and the comment above it says "for
-  OpenSSH 10+" (the previous exact list is kept commented out at
-  `src/rules/sshd.rs:536`). That post-quantum hybrid — and the un-suffixed
-  `sntrup761x25519-sha512` name next to it — only exist in recent openssh
-  releases, Ubuntu 24.04 ships `OpenSSH_9.6p1`, so no configuration of a noble
-  host can satisfy the check. Writing the expected value is rejected outright:
-
-  ```console
-  $ sshd -t -f /tmp/k.conf   # KexAlgorithms mlkem768x25519-sha256,curve25519-sha256
-  Unsupported KEX algorithm "mlkem768x25519-sha256"
-  /tmp/k.conf line 1: Bad SSH2 KexAlgorithms 'mlkem768x25519-sha256,curve25519-sha256'.
-  ```
-
-  and the 9.6 default list, reported verbatim as the failure message, has
-  neither (`sntrup761x25519-sha512@openssh.com,curve25519-sha256,...` plus the
-  `diffie-hellman-group1*` entries openssh 10 dropped).
-
-- Evidence: `e2e/container/openssh/ubuntu/expected/hardened.json` records
-  `SSH_038` as `New` while the 48 other checks of the hardened profile pass; the
-  Alpine image (`openssh 10.0_p1`) passes it with the defaults
-  (`e2e/container/openssh/alpine/expected/hardened.json`).
-
-- Like finding 1 a correctly hardened host fails because of its package version,
-  not its configuration, and unlike finding 1 there is no warning to fall back
-  on: the key *is* reported, it just cannot hold the expected value.
-
-- Fix: make the expectation version aware — the TODO right above the
-  commented-out list ("make skip it depending based on version") asks for the
-  same thing. Either accept the post-quantum hybrids the running openssh
-  supports, or keep a per-version list and warn (like `BUILD_OPTIONAL_KEYS`
-  does) when the running sshd is too old for the recommended one.
 
 ## Not Ubuntu-specific, surfaced by the Ubuntu runs
 
 Reproducible on Alpine or on any distro, but the Debian defaults are what made
 them visible: noble ships the values that trip them.
 
-### U4. Stricter permissions on opasswd and the host keys are failures
+### U4. Stricter permissions on opasswd are failures
 
-- Checks: `USR_105` (`/etc/security/opasswd`), `SSH_054` (private host keys),
-  `SSH_055` (public host keys).
+- Check: `USR_105` (`/etc/security/opasswd`).
 
-- They call `base::check_file_permission[_ignore_missing]`, i.e.
+- It calls `base::check_file_permission[_ignore_missing]`, i.e.
   `ModeMatch::Exact` (`crates/modules/src/base.rs`), so a *stricter* mode is
   reported as a failure — the class finding 18 fixed for `SUD_200`/`SUD_202`/
   `SUD_205`, the cron directories and the shadow family (`USR_101`, `USR_103`,
   `GRP_103`, `GRP_105`), which now use the `_or_stricter` variants.
 
-  | change                            | result                                  |
-  | --------------------------------- | --------------------------------------- |
-  | `ssh_host_ed25519_key` `0400`     | `SSH_054` fails, wanted `600` got `400` |
-  | `ssh_host_ed25519_key.pub` `0600` | `SSH_055` fails, wanted `644` got `600` |
-
 - Not affected on purpose: `USR_106` (`/etc/passwd`) and `GRP_101`
   (`/etc/group`), whose descriptions explain that tighter than `0644` breaks
   name resolution for unprivileged tools. `SSH_050`/`SSH_053` already use the
-  or-stricter variants and pass with `0600`.
+  or-stricter variants and pass with `0600`, as do `SSH_054`/`SSH_055` (host keys).
 
 - Other exact call sites worth reviewing at the same time:
   `/etc/audit/auditd.conf` and `/etc/audit/audit.rules` (`0640`,
@@ -112,7 +62,7 @@ them visible: noble ships the values that trip them.
   anacron and docker (`0644`). None of them is reachable from a container (no
   systemd, no auditd), they would need the QEMU VMs or a dedicated probe.
 
-- Fix: switch the three checks above to
+- Fix: switch the check above to
   `base::check_file_permission_or_stricter[_ignore_missing]`.
 
 ### U5. LDF_009 allows LOGIN_RETRIES up to 10 while its title says <= 3

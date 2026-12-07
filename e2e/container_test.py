@@ -45,11 +45,23 @@ DISTROS = ["alpine", "ubuntu"]
 # checks, the profiles its entrypoint accepts and the readiness probe of each
 # distro (the daemon name differs, dcron calls itself `crond`). An app that
 # only exists on some distros lists them in `distros` (default: DISTROS).
+# Optional keys:
+# - `variants`: check variants (`--variant`) each profile is also run with,
+#   baselines `expected/<profile>-<variant>.json`.
+# - `args`: extra raudit arguments per profile (e.g. `--user`).
 APPS = {
     "openssh": {
         "tags": "sshd",
         "profiles": ["hardened", "weak"],
+        "variants": ["pqc"],
         "ready_cmd": {"alpine": ["pidof", "sshd"], "ubuntu": ["pidof", "sshd"]},
+    },
+    "openssh_client": {
+        "tags": "openssh-client",
+        "profiles": ["hardened", "weak", "user"],
+        "variants": ["pqc"],
+        "args": {"user": ["--user", "alice,bob"]},
+        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
     },
     "clamav": {
         "tags": "clamav",
@@ -296,7 +308,7 @@ def start_container(runtime, app, distro, app_conf, profile):
     return None
 
 
-def run_raudit_in_container(runtime, name, tags, raudit_bin):
+def run_raudit_in_container(runtime, name, tags, raudit_bin, extra_args=()):
     """Upload raudit into the container and run only this app's checks."""
 
     result = run_cmd(
@@ -308,7 +320,7 @@ def run_raudit_in_container(runtime, name, tags, raudit_bin):
         log_err(result.stderr[-1000:])
         return None
 
-    log(f"running raudit (--tags {tags}) in {name}...")
+    log(f"running raudit (--tags {tags} {' '.join(extra_args)}) in {name}...")
     result = run_cmd(
         [
             runtime,
@@ -320,6 +332,7 @@ def run_raudit_in_container(runtime, name, tags, raudit_bin):
             "--tags",
             tags,
             "--no-time",
+            *extra_args,
         ],
         timeout=TIMEOUT_RAUDIT,
     )
@@ -348,34 +361,64 @@ def stop_container(runtime, name):
     run_cmd([runtime, "rm", "-f", name], timeout=120)
 
 
-def run_app_profile(runtime, app, distro, app_conf, profile, raudit_bin, output_path):
-    tag = f"{app}/{distro}/{profile}"
+def profile_runs(app_conf, profile):
+    """Runs of a profile: `(run name, extra raudit args)`, the default
+    variants first, then one per entry of `variants`."""
+
+    args = app_conf.get("args", {}).get(profile, [])
+    runs = [(profile, args)]
+    for variant in app_conf.get("variants", []):
+        runs.append((f"{profile}-{variant}", [*args, "--variant", variant]))
+    return runs
+
+
+def run_app_profile(runtime, app, distro, app_conf, profile, raudit_bin, work_dir):
+    """Start the profile container once and run raudit for each of its runs,
+    returns `{run name: output path}` or None on failure."""
+
     name = None
+    outputs = {}
     try:
         name = start_container(runtime, app, distro, app_conf, profile)
         if name is None:
-            return False
+            return None
 
-        data = run_raudit_in_container(runtime, name, app_conf["tags"], raudit_bin)
-        if data is None:
-            log_err(f"[{tag}] raudit failed")
-            return False
-
-        with open(output_path, "w") as f:
-            json.dump(data, f, indent=2)
-        log(f"[{tag}] raudit output saved: {output_path}")
-
-        statuses = {}
-        for finding in data.get("findings", []):
-            st = finding.get("status", "unknown")
-            statuses[st] = statuses.get(st, 0) + 1
-        log(f"[{tag}] findings: {len(data.get('findings', []))} total")
-        for st, cnt in sorted(statuses.items()):
-            log(f"[{tag}]   {st}: {cnt}")
-        return True
+        for run, extra_args in profile_runs(app_conf, profile):
+            output_path = os.path.join(work_dir, f"{app}-{distro}-{run}.json")
+            if not run_one(
+                runtime, name, app, distro, app_conf, run, extra_args, raudit_bin, output_path
+            ):
+                return None
+            outputs[run] = output_path
+        return outputs
     finally:
         if name is not None:
             stop_container(runtime, name)
+
+
+def run_one(
+                runtime, name, app, distro, app_conf, run, extra_args, raudit_bin, output_path
+            ):
+    tag = f"{app}/{distro}/{run}"
+    data = run_raudit_in_container(
+        runtime, name, app_conf["tags"], raudit_bin, extra_args
+    )
+    if data is None:
+        log_err(f"[{tag}] raudit failed")
+        return False
+
+    with open(output_path, "w") as f:
+        json.dump(data, f, indent=2)
+    log(f"[{tag}] raudit output saved: {output_path}")
+
+    statuses = {}
+    for finding in data.get("findings", []):
+        st = finding.get("status", "unknown")
+        statuses[st] = statuses.get(st, 0) + 1
+    log(f"[{tag}] findings: {len(data.get('findings', []))} total")
+    for st, cnt in sorted(statuses.items()):
+        log(f"[{tag}]   {st}: {cnt}")
+    return True
 
 
 def baseline_path(app, distro, profile):
@@ -426,7 +469,7 @@ def main():
     parser.add_argument("app", choices=[*APPS.keys(), "all"], default="all", nargs="?")
     parser.add_argument(
         "profile",
-        choices=["hardened", "weak", "all"],
+        choices=sorted({p for a in APPS.values() for p in a["profiles"]}) + ["all"],
         default="all",
         nargs="?",
         help="profile to run (default: all profiles of the app)",
@@ -498,15 +541,14 @@ def main():
                         success = False
                         continue
 
-                    output_path = os.path.join(
-                        work_dir, f"{app}-{distro}-{profile}.json"
+                    runs = run_app_profile(
+                        runtime, app, distro, app_conf, profile, raudit_bin, work_dir
                     )
-                    if run_app_profile(
-                        runtime, app, distro, app_conf, profile, raudit_bin, output_path
-                    ):
-                        outputs[(app, distro, profile)] = output_path
-                    else:
+                    if runs is None:
                         success = False
+                        continue
+                    for run, output_path in runs.items():
+                        outputs[(app, distro, run)] = output_path
 
         if success and args.update_baselines:
             for (app, distro, profile), output_path in outputs.items():

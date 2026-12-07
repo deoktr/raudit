@@ -1,0 +1,15 @@
+# Alpine image with an OpenSSH client configured with one of three profiles,
+# selected at runtime by the entrypoint argument: `hardened`, `weak` or `user`
+# (see entrypoint.sh). There is no daemon, SSC_* read `ssh -G`.
+#
+# Alpine 3.22 ships OpenSSH 10.0: post-quantum key exchange is available (the
+# `pqc` variant of SSC_003 runs), ML-DSA host keys are not (10.6, the `pqc`
+# variant of SSC_002 is skipped and SSC_202 fails).
+FROM docker.io/alpine:3.22
+
+RUN apk add --no-cache openssh-client
+
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

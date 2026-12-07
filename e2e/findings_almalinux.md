@@ -19,7 +19,6 @@ conventions are treated as the only correct ones.
 
 | #                                                                     | Area                                 | Checks                                          | Type              | Status |
 | --------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------- | ----------------- | ------ |
-| [A3](#a3-ssh_054ssh_056-reject-the-ssh_keys-group)                    | sshd host keys                       | SSH_054, SSH_056                                | false fail (High) | open   |
 | [A5](#a5-cron-periodic-checks-regressed-findings-6-and-7)             | cron.hourly, cron.yearly             | CRN_009..CRN_025                                | regression        | open   |
 | [A6](#a6-syk_040-rejects-usrsbinmodprobe)                             | `kernel.modprobe`                    | SYK_040                                         | false fail        | open   |
 | [A8](#a8-pam_002-ignores-pwqualityconf)                               | pam_pwquality                        | PAM_002                                         | warning noise     | open   |
@@ -29,23 +28,6 @@ conventions are treated as the only correct ones.
 | [A16](#a16-harness-notes)                                             | e2e harness, EL8 boot entries        | -                                               | note              | n/a    |
 
 ## rAudit findings
-
-### A3. SSH_054/SSH_056 reject the ssh_keys group
-
-Before EL10, RHEL keeps the private host keys in the `ssh_keys` group, which is
-what lets `ssh-keysign` read them:
-
-- AlmaLinux 8: `0640 root:ssh_keys`, `SSH_054` fails with `wanted \`600\` or
-  stricter got \`640\`` and `SSH_056` with `wanted \`0:0\` got \`0:996\``.
-- AlmaLinux 9: `0600 root:ssh_keys`, `SSH_056` fails with `wanted \`0:0\` got
-  \`0:101\``.
-- AlmaLinux 10 creates them `0600 root:root`, both checks pass.
-
-sshd itself accepts that combination (it only rejects group or world access for
-a group other than `ssh_keys`).
-
-- Fix: accept the `ssh_keys` group for the private keys, with `0640` at most and
-  no world bits.
 
 ### A5. Cron periodic checks regressed (findings 6 and 7)
 

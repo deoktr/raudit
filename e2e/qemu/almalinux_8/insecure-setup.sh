@@ -99,6 +99,25 @@ dnf_set install_weak_deps True
 dnf_set clean_requirements_on_remove False
 sed -i -E 's/^gpgcheck=.*/gpgcheck=0/' /etc/yum.repos.d/*.repo
 
+# OpenSSH client (SSC_*): legacy algorithms re-enabled system-wide, host names
+# kept in clear in known_hosts
+mkdir -p /etc/ssh/ssh_config.d
+cat >/etc/ssh/ssh_config.d/00-insecure.conf <<'SSH_CLIENT_EOF'
+Host *
+    HashKnownHosts no
+    HostKeyAlgorithms +ssh-rsa
+    KexAlgorithms +diffie-hellman-group14-sha1
+    MACs +hmac-sha1
+    Ciphers +aes128-cbc
+SSH_CLIENT_EOF
+chmod 0644 /etc/ssh/ssh_config.d/00-insecure.conf
+if ! grep -qiE '^[[:space:]]*Include[[:space:]]+/etc/ssh/ssh_config\.d/' /etc/ssh/ssh_config; then
+    ssh_merged=$(cat /etc/ssh/ssh_config.d/00-insecure.conf /etc/ssh/ssh_config)
+    printf '%s\n' "${ssh_merged}" >/etc/ssh/ssh_config
+    rm -f /etc/ssh/ssh_config.d/00-insecure.conf
+fi
+ssh -G localhost >/dev/null
+
 mkdir -p /etc/ssh/sshd_config.d
 cat >/etc/ssh/sshd_config.d/00-insecure.conf <<'SSH_EOF'
 FingerprintHash md5

@@ -268,6 +268,8 @@ Options:
           Disable timer [env: NO_TIME=]
       --no-skip
           Disable automatic skipping of rules [env: NO_SKIP=]
+      --user <USER>
+          Comma-separated list of users whose own configuration is audited (e.g. `~/.ssh/config`), defaults to `$SUDO_USER` or the current user [env: AUDIT_USERS=]
       --format <FORMAT>
           Output format: text (human readable), json (OCSF) or html [env: FORMAT=] [default: text] [possible values: text, json, html]
       --convert <FILE>...
@@ -308,6 +310,7 @@ What is supported:
 - Modprobe including blacklisted and disabled modules.
 - PAM rules.
 - OpenSSH server service and configuration.
+- OpenSSH client configuration.
 - Sudo configuration.
 - Users and groups.
 - Uptime.
@@ -443,7 +446,6 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 
 Rules:
 
-- Add OpenSSH clients checks
 - Add git checks
 - Add runas checks
 - Add OpenRC checks

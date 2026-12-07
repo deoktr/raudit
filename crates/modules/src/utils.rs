@@ -77,3 +77,50 @@ pub fn get_arch() -> Result<String, String> {
         .map(|machine| machine.to_string_lossy().into_owned())
         .map_err(|_| "uname returned an unterminated machine name".to_string())
 }
+
+/// Check that a comma-separated algorithm list (e.g. `KexAlgorithms`,
+/// `Ciphers`, `MACs`) only contains algorithms from `allowed`.
+///
+/// `allowed` is an "at most" list: algorithms from it may be missing, but any
+/// algorithm not in it makes the check fail.
+pub fn check_algos_value(val: &str, allowed: &str) -> raudit_core::check::CheckReturn {
+    let allowed: Vec<&str> = allowed.split(',').map(str::trim).collect();
+    let extra: Vec<&str> = val
+        .split(',')
+        .map(str::trim)
+        .filter(|a| !a.is_empty() && !allowed.contains(a))
+        .collect();
+    if extra.is_empty() {
+        (raudit_core::check::CheckState::Pass, None)
+    } else {
+        (
+            raudit_core::check::CheckState::Fail,
+            Some(format!("not allowed: `{}`", extra.join(","))),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_check_algos_value() {
+        let allowed = "a,b,c";
+        assert_eq!(
+            check_algos_value("a,b,c", allowed).0,
+            raudit_core::check::CheckState::Pass
+        );
+        assert_eq!(
+            check_algos_value("c,a", allowed).0,
+            raudit_core::check::CheckState::Pass
+        );
+        assert_eq!(
+            check_algos_value("b", allowed).0,
+            raudit_core::check::CheckState::Pass
+        );
+        let (state, msg) = check_algos_value("a,d,c,e", allowed);
+        assert_eq!(state, raudit_core::check::CheckState::Fail);
+        assert_eq!(msg.as_deref(), Some("not allowed: `d,e`"));
+    }
+}

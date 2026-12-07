@@ -10,6 +10,33 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-07
+
+Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning a user's configuration.
+
+### Added
+
+- Add OpenSSH client checks `SSC_001` to `SSC_005`
+- Add `pqc` variant of `SSC_003`
+- Add OpenSSH client version detection (`ssh -V`) and a `skip_ssh_before` helper
+- Add `pqc` variants of `SSH_040` and `SSC_004`
+- Add `--user` flag (`AUDIT_USERS`): OpenSSH client checks `SSC_001` to `SSC_005` audit the effective configuration of users (`~/.ssh/config` and its `Include`, then `/etc/ssh/ssh_config`), resolved by running `ssh -G` as that user, so a weak system default fixed in the user configuration passes; defaults to `$SUDO_USER` under sudo, or the current user when not root
+- Add `SSH_059` and `SSC_008`
+
+### Changed
+
+- Lower `SSH_040` and `SSC_004` (`MACs`) severity to Medium, and fix their description: encrypt-and-MAC MACs are accepted, and MACs are unused with AEAD ciphers
+- Add the `crypto` tag to `SSH_039` and `SSH_040`
+- Add the `openssh-server` tag to sshd checks, client checks use `openssh-client` instead of `client`
+- Allow post-quantum `ssh-mldsa44-ed25519` host keys (and certificates) in `SSC_002`
+- Add `pqc` variant of `SSC_002`, pinning the client `HostKeyAlgorithms` to post-quantum ML-DSA-44 + Ed25519 only (`--variant pqc`), skipped before OpenSSH 10.6
+
+### Fixed
+
+- Fix sshd options unsupported by the build (Kerberos, GSSAPI, `UsePAM`, `PrintLastLog`) failing without a message when absent from `sshd -T` (Alpine), they now warn, other absent options fail with a message (`SSH_037`)
+- Fix `SSH_054` and `SSH_056` rejecting RHEL private host keys in the `ssh_keys` group (the earlier entry was not implemented)
+- Fix `SSH_055` failing on public host keys stricter than `0644`
+
 ## [0.41.0] - 2026-12-04
 
 ### Added
@@ -252,6 +279,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.42.0]: https://github.com/deoktr/raudit/releases/tag/v0.42.0
 [0.41.0]: https://github.com/deoktr/raudit/releases/tag/v0.41.0
 [0.40.1]: https://github.com/deoktr/raudit/releases/tag/v0.40.1
 [0.40.0]: https://github.com/deoktr/raudit/releases/tag/v0.40.0

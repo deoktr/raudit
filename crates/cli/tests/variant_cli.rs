@@ -79,9 +79,23 @@ fn unknown_variant_is_rejected() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("unknown variant: nope"));
 }
 
+/// IDs listed for `variant` by `--variant`, from its `  <variant>: <IDs>` line.
+fn listed_ids(out: &str, variant: &str) -> Vec<String> {
+    let prefix = format!("{variant}:");
+    out.lines()
+        .find_map(|line| line.trim().strip_prefix(&prefix))
+        .map(|ids| ids.split(',').map(|id| id.trim().to_string()).collect())
+        .unwrap_or_default()
+}
+
 #[test]
 fn empty_variant_lists_them() {
     let out = stdout(&raudit(&["--variant"]));
-    assert!(out.contains("pqc: SSH_038"), "{out}");
-    assert!(out.contains("standard: SSH_038"), "{out}");
+    // only check SSH_038, so adding other check variants does not break it
+    for variant in ["standard", "pqc"] {
+        assert!(
+            listed_ids(&out, variant).iter().any(|id| id == "SSH_038"),
+            "{out}"
+        );
+    }
 }

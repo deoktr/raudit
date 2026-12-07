@@ -179,7 +179,7 @@ inspected read-only with `qemu-nbd -r` (`/etc/modprobe.d`, `/boot/config-*`).
   SYK_030 Resolved
   ```
 
-- Same class as finding 1 and U3: the host is as hardened as its kernel allows.
+- Same class as finding 1: the host is as hardened as its kernel allows.
   The closest knobs elsewhere are `user.max_user_namespaces = 0` (mainline,
   disables user namespaces entirely) and `kernel.unprivileged_userns_clone = 0`
   (Debian kernel patch).
