@@ -1,3 +1,7 @@
+//! GNOME Display Manager (GDM).
+//!
+//! Checks the graphical login configuration.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::gdm;

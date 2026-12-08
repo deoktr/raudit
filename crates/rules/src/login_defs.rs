@@ -1,3 +1,8 @@
+//! Shadow password suite configuration (`/etc/login.defs`).
+//!
+//! Checks password hashing, aging and logging settings used when creating users
+//! and changing passwords.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::login_defs;

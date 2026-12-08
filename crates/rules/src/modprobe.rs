@@ -1,3 +1,8 @@
+//! Kernel modules loading (`modprobe`).
+//!
+//! Checks that unused or risky kernel modules are blacklisted, to reduce the
+//! kernel attack surface, and that the modprobe configuration is protected.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{base, modprobe};

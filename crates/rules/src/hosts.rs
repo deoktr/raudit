@@ -1,3 +1,7 @@
+//! Hosts file (`/etc/hosts`).
+//!
+//! Checks that the local names resolve to the loopback addresses.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::hosts;

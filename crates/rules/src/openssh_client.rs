@@ -1,3 +1,8 @@
+//! OpenSSH client configuration (`ssh_config`).
+//!
+//! Checks the defaults of the SSH client: modern cryptographic algorithms, host
+//! key verification and the privacy of known hosts.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::openssh_client;

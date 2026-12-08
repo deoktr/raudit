@@ -1,3 +1,9 @@
+//! Kernel build configuration.
+//!
+//! Checks the options the running kernel was compiled with, following kernel
+//! self protection recommendations to reduce the attack surface and enable
+//! hardening features.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{arch, kconfig, kernel};

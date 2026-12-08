@@ -1,3 +1,8 @@
+//! Linux audit framework (`auditd`).
+//!
+//! Checks that the audit daemon is running, that its rules cannot be altered at
+//! runtime, and that its configuration files are protected.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{audit, base, ps};

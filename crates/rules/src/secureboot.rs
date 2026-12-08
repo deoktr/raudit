@@ -1,3 +1,8 @@
+//! UEFI Secure Boot.
+//!
+//! Checks that Secure Boot is enabled, so that only signed bootloaders and
+//! kernels are run.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::secureboot;

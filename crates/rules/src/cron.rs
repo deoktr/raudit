@@ -1,3 +1,8 @@
+//! Cron job scheduler.
+//!
+//! Checks the ownership and permissions of the cron service, directories and
+//! job files, so that unprivileged users cannot schedule commands as root.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{base, cron, systemd};

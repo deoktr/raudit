@@ -51,38 +51,45 @@ pub mod systemd;
 pub mod uptime;
 pub mod user;
 
+/// Every category of checks, by module name, with its registration function.
+pub const CATEGORIES: &[(&str, fn())] = &[
+    ("apparmor", apparmor::add_checks),
+    ("apt", apt::add_checks),
+    ("audit", audit::add_checks),
+    ("bin", bin::add_checks),
+    ("clamav", clamav::add_checks),
+    ("cron", cron::add_checks),
+    ("docker", docker::add_checks),
+    ("exploit", exploit::add_checks),
+    ("gdm", gdm::add_checks),
+    ("group", group::add_checks),
+    ("grub", grub::add_checks),
+    ("hosts", hosts::add_checks),
+    ("kconfig", kconfig::add_checks),
+    ("kernel", kernel::add_checks),
+    ("login_defs", login_defs::add_checks),
+    ("malloc", malloc::add_checks),
+    ("modprobe", modprobe::add_checks),
+    ("mount", mount::add_checks),
+    ("nginx", nginx::add_checks),
+    ("openssh_client", openssh_client::add_checks),
+    ("openssh_server", openssh_server::add_checks),
+    ("pam", pam::add_checks),
+    ("podman", podman::add_checks),
+    ("redis", redis::add_checks),
+    ("secureboot", secureboot::add_checks),
+    ("shell", shell::add_checks),
+    ("sudo", sudo::add_checks),
+    ("sysctl", sysctl::add_checks),
+    ("system", system::add_checks),
+    ("systemd", systemd::add_checks),
+    ("uptime", uptime::add_checks),
+    ("user", user::add_checks),
+];
+
 /// Register every check of the toolkit.
 pub fn add_all_checks() {
-    apparmor::add_checks();
-    apt::add_checks();
-    audit::add_checks();
-    bin::add_checks();
-    clamav::add_checks();
-    cron::add_checks();
-    docker::add_checks();
-    exploit::add_checks();
-    gdm::add_checks();
-    group::add_checks();
-    grub::add_checks();
-    hosts::add_checks();
-    kconfig::add_checks();
-    kernel::add_checks();
-    login_defs::add_checks();
-    malloc::add_checks();
-    modprobe::add_checks();
-    mount::add_checks();
-    nginx::add_checks();
-    openssh_client::add_checks();
-    openssh_server::add_checks();
-    pam::add_checks();
-    podman::add_checks();
-    redis::add_checks();
-    secureboot::add_checks();
-    shell::add_checks();
-    sudo::add_checks();
-    sysctl::add_checks();
-    system::add_checks();
-    systemd::add_checks();
-    uptime::add_checks();
-    user::add_checks();
+    for (_, add_checks) in CATEGORIES {
+        add_checks();
+    }
 }

@@ -1,3 +1,8 @@
+//! Linux Pluggable Authentication Modules (PAM).
+//!
+//! Checks the PAM services configuration: password quality, hashing and
+//! history, empty passwords and access to `su`.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::pam;

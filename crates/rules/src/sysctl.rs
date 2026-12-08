@@ -1,3 +1,9 @@
+//! Kernel runtime parameters (`sysctl`).
+//!
+//! Checks the kernel, network and filesystem tunables that harden the running
+//! system, such as address space randomization, pointer leaks and network stack
+//! protections.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::sysctl;

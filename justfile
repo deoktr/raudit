@@ -16,6 +16,10 @@ lint:
 audit:
     cargo audit
 
+# generate the rules documentation
+docs:
+    cargo run -q -p raudit-rules --example gen_docs -- docs/rules
+
 # static musl binary uploaded by the VM and container tests
 e2e_build: e2e_build_musl
 

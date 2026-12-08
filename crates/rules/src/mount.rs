@@ -1,3 +1,8 @@
+//! Filesystem mount points.
+//!
+//! Checks that sensitive directories are on their own partition, mounted with
+//! restrictive options such as `nodev`, `nosuid` and `noexec`.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::mount;

@@ -1,3 +1,7 @@
+//! ClamAV antivirus.
+//!
+//! Checks that the ClamAV malware scanner is installed.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::clamav;

@@ -1,3 +1,8 @@
+//! Memory allocator.
+//!
+//! Checks that a hardened memory allocator is preloaded system-wide, to make
+//! heap memory corruption harder to exploit.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::malloc;

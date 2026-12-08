@@ -1,3 +1,8 @@
+//! System files and state.
+//!
+//! Checks the ownership and permissions of system identity files and whether a
+//! reboot is pending to apply updates.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_core::utils;

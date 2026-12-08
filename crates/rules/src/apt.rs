@@ -1,3 +1,8 @@
+//! APT package manager configuration.
+//!
+//! Checks the APT settings that keep package downloads authenticated and the
+//! installed package set minimal.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{apt, base};

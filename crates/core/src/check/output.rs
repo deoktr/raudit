@@ -384,3 +384,9 @@ impl ReportStats {
         out
     }
 }
+
+/// Give read access to the registered checks, ex: to generate documentation.
+pub fn with_checks<R>(f: impl FnOnce(&[Check]) -> R) -> R {
+    let report = REPORT.lock().unwrap();
+    f(&report.checks)
+}

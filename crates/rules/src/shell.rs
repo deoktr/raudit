@@ -1,3 +1,8 @@
+//! Interactive shells.
+//!
+//! Checks the shell configuration, such as the automatic logout of idle
+//! sessions.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::shell;

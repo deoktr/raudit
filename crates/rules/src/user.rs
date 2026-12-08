@@ -1,3 +1,8 @@
+//! Users (`/etc/passwd` and `/etc/shadow`).
+//!
+//! Checks the user database for duplicates, privileged accounts, password
+//! hashing and system account logins, and the permissions of its files.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{base, os, users};

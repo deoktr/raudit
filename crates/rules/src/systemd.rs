@@ -1,3 +1,7 @@
+//! systemd init system.
+//!
+//! Checks the systemd configuration and the permissions of its unit files.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{base, systemd};

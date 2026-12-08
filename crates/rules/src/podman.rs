@@ -1,3 +1,8 @@
+//! Podman container engine.
+//!
+//! Checks the Podman configuration and the running containers: privileges,
+//! capabilities, users, isolation and storage.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{mount, podman};

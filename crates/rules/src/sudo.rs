@@ -1,3 +1,8 @@
+//! sudo privilege escalation.
+//!
+//! Checks the sudo defaults and the permissions of its configuration files, to
+//! limit what can be done with elevated privileges and keep track of it.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{audit, base, sudo};

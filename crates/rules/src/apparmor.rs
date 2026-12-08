@@ -1,3 +1,8 @@
+//! AppArmor mandatory access control.
+//!
+//! Checks that the AppArmor Linux Security Module is enabled, to confine
+//! programs to a limited set of resources.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::apparmor;

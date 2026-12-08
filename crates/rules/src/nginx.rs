@@ -1,3 +1,8 @@
+//! Nginx web server.
+//!
+//! Checks the Nginx configuration: information disclosure, security headers,
+//! HTTPS redirection and TLS settings.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::nginx;

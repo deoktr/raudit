@@ -1,3 +1,8 @@
+//! Redis server.
+//!
+//! Checks the Redis configuration, mostly the TLS settings that protect the
+//! data and credentials in transit.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::redis;

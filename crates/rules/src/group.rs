@@ -1,3 +1,8 @@
+//! Groups (`/etc/group` and `/etc/gshadow`).
+//!
+//! Checks the group database for passwords, duplicates and privileged
+//! memberships, and the permissions of its files.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{base, group, os, users};

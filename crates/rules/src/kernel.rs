@@ -1,3 +1,9 @@
+//! Kernel boot parameters.
+//!
+//! Checks the parameters given to the running kernel at boot (`/proc/cmdline`),
+//! that enable memory hardening, CPU vulnerability mitigations and reduce the
+//! attack surface.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{arch, kernel};

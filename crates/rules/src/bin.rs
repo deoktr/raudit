@@ -1,3 +1,8 @@
+//! Executables with special permissions.
+//!
+//! Checks that SUID and SGID executables, which run with elevated privileges,
+//! are limited to a known allowlist.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::bin;

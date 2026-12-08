@@ -1,3 +1,8 @@
+//! System uptime.
+//!
+//! Checks that the system has been rebooted recently, a long uptime meaning
+//! that kernel updates have likely not been applied.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::uptime;

@@ -1,3 +1,8 @@
+//! GRUB bootloader.
+//!
+//! Checks that the bootloader is protected by a password, so that kernel
+//! parameters cannot be changed at boot to bypass security.
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::grub;
