@@ -1,0 +1,2 @@
+auth  [default=die]  pam_faillock.so authfail
+auth  sufficient     pam_unix.so nullok_secure nullok

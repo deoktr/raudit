@@ -1,0 +1,12 @@
+# MySQL (mysqld only): safe defaults when options are unset
+MYS_001 Pass
+MYS_002 Pass
+MYS_003 Pass
+MYS_004 Pass
+# set in /etc/mysql/my.cnf (both locations are read)
+MYS_005 Pass
+MYS_006 Pass
+MYS_007 Pass
+MYS_008 Pass
+MYS_009 Pass
+MYS_010 Pass

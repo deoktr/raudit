@@ -1,0 +1,17 @@
+# Stock Debian apache2 with default-ssl enabled (symlinked sites/conf)
+APA_001 Fail
+APA_002 Fail
+APA_003 Pass
+APA_004 Fail
+# User ${APACHE_RUN_USER} resolved from /etc/apache2/envvars
+APA_005 Pass
+# SSLProtocol all -SSLv3 keeps TLSv1 and TLSv1.1
+APA_006 Fail
+APA_007 Pass
+APA_008 Pass
+# no SSLProxyEngine
+APA_009 Pass
+APA_010 Fail
+APA_011 Fail
+APA_012 Fail
+APA_013 Fail

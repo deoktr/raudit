@@ -7,9 +7,7 @@ use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{apt, base};
 
-// TODO: add checks on /etc/apt/keyrings directory allowing for missing
-// TODO: add checks about 'Check-Date', 'Max-FutureTime', 'Check-Valid-Until',
-// 'AllowTLS' and others?
+const KEYRING_DESC: &str = "Could be exploited to replace a repository signing key, allowing malicious packages to be installed as trusted.";
 
 pub fn add_checks() {
     check::Check::new(
@@ -144,9 +142,93 @@ pub fn add_checks() {
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
+    check::Check::new(
+        "APT_012",
+        "APT is configured with `Acquire::Check-Valid-Until` = `true`",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || apt::check_apt_bool_or_default("Acquire::Check-Valid-Until", true, true),
+        vec![apt::init_apt_config],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description("Rejects repository metadata past its `Valid-Until` date, preventing replay and freeze attacks that serve stale signed metadata to hide security updates. Secure by default, a missing key passes.")
+    .with_fix("In `/etc/apt/apt.conf` remove the key or set: `Acquire::Check-Valid-Until \"true\";`")
+    .with_link("https://wiki.debian.org/SecureApt")
+    .register();
+
+    check::Check::new(
+        "APT_013",
+        "APT is configured with `Acquire::Check-Date` = `true`",
+        Severity::Medium,
+        vec!["apt", "server", "workstation"],
+        || apt::check_apt_bool_or_default("Acquire::Check-Date", true, true),
+        vec![apt::init_apt_config],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description("Rejects repository metadata dated in the future, protecting the `Valid-Until` freshness checks from clock manipulation. Secure by default, a missing key passes.")
+    .with_fix("In `/etc/apt/apt.conf` remove the key or set: `Acquire::Check-Date \"true\";`")
+    .with_link("https://wiki.debian.org/SecureApt")
+    .register();
+
+    check::Check::new(
+        "APT_014",
+        "APT is configured with `Acquire::AllowWeakRepositories` = `false`",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || apt::check_apt_bool_or_default("Acquire::AllowWeakRepositories", false, false),
+        vec![apt::init_apt_config],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description("Rejects repositories signed only with weak algorithms (like SHA1), which could be forged. Secure by default, a missing key passes.")
+    .with_fix("In `/etc/apt/apt.conf` remove the key or set: `Acquire::AllowWeakRepositories \"false\";`")
+    .with_link("https://wiki.debian.org/SecureApt")
+    .register();
+
+    check::Check::new(
+        "APT_015",
+        "APT is configured with `Acquire::https::Verify-Peer` = `true`",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || apt::check_apt_bool_or_default("Acquire::https::Verify-Peer", true, true),
+        vec![apt::init_apt_config],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description("Verifies the TLS certificate of HTTPS repositories, preventing man-in-the-middle attacks. Secure by default, a missing key passes.")
+    .with_fix("In `/etc/apt/apt.conf` remove the key or set: `Acquire::https::Verify-Peer \"true\";`")
+    .with_link("https://wiki.debian.org/SecureApt")
+    .register();
+
+    check::Check::new(
+        "APT_016",
+        "APT is configured with `Acquire::https::Verify-Host` = `true`",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || apt::check_apt_bool_or_default("Acquire::https::Verify-Host", true, true),
+        vec![apt::init_apt_config],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description("Verifies the hostname in the TLS certificate of HTTPS repositories, preventing man-in-the-middle attacks. Secure by default, a missing key passes.")
+    .with_fix("In `/etc/apt/apt.conf` remove the key or set: `Acquire::https::Verify-Host \"true\";`")
+    .with_link("https://wiki.debian.org/SecureApt")
+    .register();
+
+    check::Check::new(
+        "APT_017",
+        "No APT source disables authentication or freshness checks",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        apt::check_sources_insecure_options,
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description("Source options like `trusted=yes`, `allow-insecure=yes`, `allow-weak=yes` or `check-valid-until=no` bypass signature or freshness checks for that repository, allowing tampered packages to be installed.")
+    .with_fix("Remove `trusted`, `allow-insecure`, `allow-weak`, `allow-downgrade-to-insecure`, `check-valid-until` and `check-date` options from `/etc/apt/sources.list` and `/etc/apt/sources.list.d/*`, and use `signed-by` with the repository key instead.")
+    .with_link("https://manpages.debian.org/trixie/apt/sources.list.5.en.html")
+    .register();
+
     // unattended-upgrade
     check::Check::new(
-        "APT_010",
+        "APT_018",
         "APT is configured with `Unattended-Upgrade::Remove-Unused-Dependencies` = `true`",
         Severity::Medium,
         vec!["apt", "workstation", "unattended-upgrade"],
@@ -160,7 +242,7 @@ pub fn add_checks() {
     .register();
 
     check::Check::new(
-        "APT_011",
+        "APT_019",
         "APT is configured with `Unattended-Upgrade::Remove-Unused-Kernel-Packages` = `true`",
         Severity::Medium,
         vec!["apt", "workstation", "unattended-upgrade"],
@@ -179,12 +261,12 @@ pub fn add_checks() {
         "/etc/apt/sources.list file has permissions 644",
         Severity::High,
         vec!["apt", "server", "workstation"],
-        || base::check_file_permission("/etc/apt/sources.list", 0o644),
+        || base::check_file_permission_ignore_missing("/etc/apt/sources.list", 0o644),
         vec![],
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers.")
-    .with_fix("chmod 644 /etc/apt/sources.list")
+    .with_fix("`chmod 644 /etc/apt/sources.list`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -193,12 +275,12 @@ pub fn add_checks() {
         "/etc/apt/sources.list is owned by root",
         Severity::High,
         vec!["apt", "server", "workstation"],
-        || base::check_file_owner_id("/etc/apt/sources.list", 0, 0),
+        || base::check_file_owner_id_ignore_missing("/etc/apt/sources.list", 0, 0),
         vec![],
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers.")
-    .with_fix("chown root:root /etc/apt/sources.list")
+    .with_fix("`chown root:root /etc/apt/sources.list`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -212,7 +294,7 @@ pub fn add_checks() {
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers.")
-    .with_fix("chmod -R 644 /etc/apt/sources.list.d/*")
+    .with_fix("`chmod -R 644 /etc/apt/sources.list.d/*`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -226,7 +308,7 @@ pub fn add_checks() {
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Prevents unauthorized modification of package repositories. Could be exploited to download packages from attacker controlled servers.")
-    .with_fix("chown -R root:root /etc/apt/sources.list.d/*")
+    .with_fix("`chown -R root:root /etc/apt/sources.list.d/*`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -240,7 +322,7 @@ pub fn add_checks() {
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Could be exploited to modify package installation behavior, and could lead to a wide range of impacts.")
-    .with_fix("chmod 644 /etc/apt/apt.conf")
+    .with_fix("`chmod 644 /etc/apt/apt.conf`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -254,7 +336,7 @@ pub fn add_checks() {
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Could be exploited to modify package installation behavior, and could lead to a wide range of impacts.")
-    .with_fix("chown root:root /etc/apt/apt.conf")
+    .with_fix("`chown root:root /etc/apt/apt.conf`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -268,7 +350,7 @@ pub fn add_checks() {
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Could be exploited to modify package installation behavior, and could lead to a wide range of impacts.")
-    .with_fix("chmod -R 644 /etc/apt/apt.conf.d/*")
+    .with_fix("`chmod -R 644 /etc/apt/apt.conf.d/*`")
     .with_link("https://wiki.debian.org/SecureApt")
     .register();
 
@@ -282,7 +364,152 @@ pub fn add_checks() {
     )
     .skip_when(apt::skip_no_apt)
     .with_description("Could be exploited to modify package installation behavior, and could lead to a wide range of impacts.")
-    .with_fix("chown -R root:root /etc/apt/apt.conf.d/*")
+    .with_fix("`chown -R root:root /etc/apt/apt.conf.d/*`")
     .with_link("https://wiki.debian.org/SecureApt")
+    .register();
+
+    check::Check::new(
+        "APT_108",
+        "/etc/apt/keyrings/ directory has permissions 755 or stricter",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_permission_or_stricter_ignore_missing("/etc/apt/keyrings", 0o755),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chmod 755 /etc/apt/keyrings`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_109",
+        "/etc/apt/keyrings/ directory is owned by root",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_owner_id_ignore_missing("/etc/apt/keyrings", 0, 0),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chown root:root /etc/apt/keyrings`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_110",
+        "All /etc/apt/keyrings/ files have permissions 644 or stricter",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/apt/keyrings/", 0o644),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chmod 644 /etc/apt/keyrings/*`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_111",
+        "All /etc/apt/keyrings/ files are owned by root",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_files_owner_id_ignore_missing("/etc/apt/keyrings/", 0, 0),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chown root:root /etc/apt/keyrings/*`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_112",
+        "/etc/apt/trusted.gpg.d/ directory has permissions 755 or stricter",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_permission_or_stricter_ignore_missing("/etc/apt/trusted.gpg.d", 0o755),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chmod 755 /etc/apt/trusted.gpg.d`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_113",
+        "/etc/apt/trusted.gpg.d/ directory is owned by root",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_owner_id_ignore_missing("/etc/apt/trusted.gpg.d", 0, 0),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chown root:root /etc/apt/trusted.gpg.d`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_114",
+        "All /etc/apt/trusted.gpg.d/ files have permissions 644 or stricter",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || {
+            base::check_dir_files_permission_or_stricter_ignore_missing(
+                "/etc/apt/trusted.gpg.d/",
+                0o644,
+            )
+        },
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chmod 644 /etc/apt/trusted.gpg.d/*`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_115",
+        "All /etc/apt/trusted.gpg.d/ files are owned by root",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_dir_files_owner_id_ignore_missing("/etc/apt/trusted.gpg.d/", 0, 0),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chown root:root /etc/apt/trusted.gpg.d/*`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_116",
+        "/etc/apt/trusted.gpg file has permissions 644 or stricter",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_file_permission_or_stricter_ignore_missing("/etc/apt/trusted.gpg", 0o644),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chmod 644 /etc/apt/trusted.gpg`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
+    .register();
+
+    check::Check::new(
+        "APT_117",
+        "/etc/apt/trusted.gpg is owned by root",
+        Severity::High,
+        vec!["apt", "server", "workstation"],
+        || base::check_file_owner_id_ignore_missing("/etc/apt/trusted.gpg", 0, 0),
+        vec![],
+    )
+    .skip_when(apt::skip_no_apt)
+    .with_description(KEYRING_DESC)
+    .with_fix("`chown root:root /etc/apt/trusted.gpg`")
+    .with_link("https://wiki.debian.org/DebianRepository/UseThirdParty")
     .register();
 }

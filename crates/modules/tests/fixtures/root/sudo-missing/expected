@@ -1,0 +1,8 @@
+# no /etc/sudoers
+SUD_001 Warning
+SUD_003 Warning
+SUD_007 Warning
+SUD_012 Warning
+SUD_015 Warning
+SUD_016 Warning
+SUD_017 Warning

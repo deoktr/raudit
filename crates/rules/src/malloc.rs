@@ -25,5 +25,6 @@ pub fn add_checks() {
         vec![malloc::init_ld_so_preload],
     )
     .with_description("Scudo hardened allocators deterministically detect or mitigate common heap-corruption primitives: use-after-free, double-free, out-of-bounds writes, type confusion across slabs; that the default glibc allocator leaves exploitable. Without one, heap bugs in any setuid or network-facing process are far easier to weaponize. Defense-in-depth to prevent bug exploitation.")
+    .with_fix("Install scudo and add the path of `libscudo.so` to `/etc/ld.so.preload`.")
     .register();
 }

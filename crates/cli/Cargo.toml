@@ -20,5 +20,8 @@ raudit-rules.workspace = true
 
 clap.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

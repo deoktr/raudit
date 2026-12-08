@@ -19,7 +19,7 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description(IPV4_LOCALHOST)
-    .with_fix("Add `127.0.0.1 localhost` to /etc/hosts.")
+    .with_fix("Add `127.0.0.1 localhost` to `/etc/hosts`.")
     .register();
 
     check::Check::new(
@@ -31,7 +31,7 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description(IPV4_LOCALHOST)
-    .with_fix("Add `127.0.0.1 localhost.localdomain` to /etc/hosts.")
+    .with_fix("Add `127.0.0.1 localhost.localdomain` to `/etc/hosts`.")
     .register();
 
     check::Check::new(
@@ -43,7 +43,7 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description(IPV4_LOCALHOST)
-    .with_fix("Add `127.0.0.1 local` to /etc/hosts.")
+    .with_fix("Add `127.0.0.1 local` to `/etc/hosts`.")
     .register();
 
     check::Check::new(
@@ -55,7 +55,7 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description(IPV6_LOCALHOST)
-    .with_fix("Add `::1 localhost` to /etc/hosts.")
+    .with_fix("Add `::1 localhost` to `/etc/hosts`.")
     .register();
 
     check::Check::new(
@@ -67,7 +67,7 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description(IPV6_LOCALHOST)
-    .with_fix("Add `::1 ip6-localhost` to /etc/hosts.")
+    .with_fix("Add `::1 ip6-localhost` to `/etc/hosts`.")
     .register();
 
     check::Check::new(
@@ -79,7 +79,7 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description(IPV6_LOCALHOST)
-    .with_fix("Add `::1 ip6-loopback` to /etc/hosts.")
+    .with_fix("Add `::1 ip6-loopback` to `/etc/hosts`.")
     .register();
 
     check::Check::new(
@@ -91,6 +91,6 @@ pub fn add_checks() {
         vec![hosts::init_hosts],
     )
     .with_description("0.0.0.0 does not resolve to a host")
-    .with_fix("Add `0.0.0.0 0.0.0.0` to /etc/hosts.")
+    .with_fix("Add `0.0.0.0 0.0.0.0` to `/etc/hosts`.")
     .register();
 }

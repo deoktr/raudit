@@ -132,15 +132,15 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_009",
-        "All `/etc/cron.hourly/` files have permissions 644",
+        "All `/etc/cron.hourly/` files are not group or world writable",
         Severity::High,
         vec!["cron", "server", "workstation"],
-        || base::check_dir_files_permission("/etc/cron.hourly/", 0o644),
+        || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/cron.hourly/", 0o755),
         vec![],
     )
     .skip_when(cron::skip_no_cron)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chmod 644 /etc/cron.hourly/*`")
+    .with_fix("`chmod go-w /etc/cron.hourly/*`, keep the scripts executable since `run-parts` skips the others")
     .register();
 
     check::Check::new(
@@ -184,15 +184,15 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_013",
-        "All `/etc/cron.daily/` files have permissions 644",
+        "All `/etc/cron.daily/` files are not group or world writable",
         Severity::High,
         vec!["cron", "server", "workstation"],
-        || base::check_dir_files_permission("/etc/cron.daily/", 0o644),
+        || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/cron.daily/", 0o755),
         vec![],
     )
     .skip_when(cron::skip_no_cron)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chmod 644 /etc/cron.daily/*`")
+    .with_fix("`chmod go-w /etc/cron.daily/*`, keep the scripts executable since `run-parts` skips the others")
     .register();
 
     check::Check::new(
@@ -236,15 +236,15 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_017",
-        "All `/etc/cron.weekly/` files have permissions 644",
+        "All `/etc/cron.weekly/` files are not group or world writable",
         Severity::High,
         vec!["cron", "server", "workstation"],
-        || base::check_dir_files_permission("/etc/cron.weekly/", 0o644),
+        || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/cron.weekly/", 0o755),
         vec![],
     )
     .skip_when(cron::skip_no_cron)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chmod 644 /etc/cron.weekly/*`")
+    .with_fix("`chmod go-w /etc/cron.weekly/*`, keep the scripts executable since `run-parts` skips the others")
     .register();
 
     check::Check::new(
@@ -288,15 +288,15 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_021",
-        "All `/etc/cron.monthly/` files have permissions 644",
+        "All `/etc/cron.monthly/` files are not group or world writable",
         Severity::High,
         vec!["cron", "server", "workstation"],
-        || base::check_dir_files_permission("/etc/cron.monthly/", 0o644),
+        || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/cron.monthly/", 0o755),
         vec![],
     )
     .skip_when(cron::skip_no_cron)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chmod 644 /etc/cron.monthly/*`")
+    .with_fix("`chmod go-w /etc/cron.monthly/*`, keep the scripts executable since `run-parts` skips the others")
     .register();
 
     check::Check::new(
@@ -340,15 +340,15 @@ pub fn add_checks() {
 
     check::Check::new(
         "CRN_025",
-        "All `/etc/cron.yearly/` files have permissions 644",
+        "All `/etc/cron.yearly/` files are not group or world writable",
         Severity::High,
         vec!["cron", "server", "workstation"],
-        || base::check_dir_files_permission("/etc/cron.yearly/", 0o644),
+        || base::check_dir_files_permission_or_stricter_ignore_missing("/etc/cron.yearly/", 0o755),
         vec![],
     )
     .skip_when(cron::skip_no_cron)
     .with_description(CRON_DESCRIPTION)
-    .with_fix("`chmod 644 /etc/cron.yearly/*`")
+    .with_fix("`chmod go-w /etc/cron.yearly/*`, keep the scripts executable since `run-parts` skips the others")
     .register();
 
     check::Check::new(

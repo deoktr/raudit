@@ -33,6 +33,6 @@ pub fn add_checks() {
     .with_description(
         "A unprotected systemd system service file could lead to privilege escalation.",
     )
-    .with_fix("chown -R root:root /etc/systemd/system/*")
+    .with_fix("`chown -R root:root /etc/systemd/system/*`")
     .register();
 }

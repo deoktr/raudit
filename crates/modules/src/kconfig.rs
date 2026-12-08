@@ -16,8 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::io::Read;
-use std::{collections::HashMap, fs, path::Path, path::PathBuf};
+use std::{collections::HashMap, path::Path, path::PathBuf};
 
 use flate2::read::GzDecoder;
 
@@ -35,14 +37,14 @@ type KernelBuildConfig = HashMap<String, String>;
 /// Skip a check when the running kernel's build config is not available.
 pub fn skip_no_kbuild_config() -> bool {
     match get_kernel_build_config_paths() {
-        Ok(paths) => !paths.iter().any(|path| path.is_file()),
+        Ok(paths) => !paths.iter().any(|path| path.rooted().is_file()),
         Err(_) => true,
     }
 }
 
 /// Get the running kernel release from `/proc/sys/kernel/osrelease`.
 fn get_kernel_release() -> Result<String, String> {
-    let content = fs::read_to_string(OSRELEASE_PATH)
+    let content = rootfs::read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", OSRELEASE_PATH, err))?;
     Ok(content.trim().to_string())
 }
@@ -69,12 +71,12 @@ fn get_kernel_build_config_paths() -> Result<Vec<PathBuf>, String> {
 /// Read a kernel build configuration file, gunzipping it when needed.
 fn read_kernel_build_config(path: &Path) -> Result<String, String> {
     if !path.extension().is_some_and(|ext| ext == "gz") {
-        return fs::read_to_string(path)
+        return rootfs::read_to_string(path)
             .map_err(|err| format!("failed to read `{}`: {}", path.display(), err));
     }
 
-    let file = fs::File::open(path)
-        .map_err(|err| format!("failed to open {}: {}", path.display(), err))?;
+    let file =
+        rootfs::open(path).map_err(|err| format!("failed to open {}: {}", path.display(), err))?;
 
     let mut content = String::new();
     GzDecoder::new(file)
@@ -134,6 +136,13 @@ fn get_kernel_build_config() -> Result<KernelBuildConfig, String> {
 /// [view_kernel_conf](https://docs.rockylinux.org/gemstones/core/view_kernel_conf/)
 pub fn init_kernel_build_config() {
     KERNEL_BUILD_CONFIG.init(get_kernel_build_config);
+}
+
+/// Whether a kernel build option is enabled (`y` or `m`), `None` when the
+/// build config is not available or does not carry the option.
+pub fn option_enabled(param: &str) -> Option<bool> {
+    let config = KERNEL_BUILD_CONFIG.try_get().ok()?;
+    config.get(param).map(|val| val == "y" || val == "m")
 }
 
 /// Ensure kernel build parameter is set.

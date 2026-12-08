@@ -1,0 +1,26 @@
+# Debian image with Podman (Podman in a container) and one of two profiles,
+# selected at runtime by the entrypoint argument: `hardened` or `weak`. Needs
+# `--privileged` and a volume on /var/lib/containers (see container_test.py).
+#
+# The inner containers run a minimal image imported from busybox-static at
+# startup, so no registry access is needed.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        podman \
+        busybox-static \
+        procps \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/containers \
+    && printf '[storage]\ndriver = "vfs"\nrunroot = "/run/containers/storage"\ngraphroot = "/var/lib/containers/storage"\n' \
+        > /etc/containers/storage.conf \
+    && printf '[containers]\nnetns = "host"\ncgroups = "disabled"\n[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' \
+        > /etc/containers/containers.conf
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

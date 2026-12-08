@@ -7,8 +7,6 @@ use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::redis;
 
-// TODO: add rules on ACL, protected-mode, bind and config file permissions
-
 pub fn add_checks() {
     check::Check::new(
         "RDS_001",
@@ -125,7 +123,7 @@ pub fn add_checks() {
         vec![redis::init_redis_tls_library],
     )
     .skip_when(redis::skip_no_redis)
-    .with_description("Post-quantum key exchange protects TLS sessions recorded today against decryption by a future quantum computer (harvest now, decrypt later). Redis delegates the key exchange to its TLS library, which must implement the ML-KEM hybrid groups (X25519MLKEM768): OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or AWS-LC. The library is found with `ldd redis-server` and its version read from the library file.")
+    .with_description("Post-quantum key exchange protects TLS sessions recorded today against decryption by a future quantum computer (harvest now, decrypt later). Redis delegates the key exchange to its TLS library, which must implement the ML-KEM hybrid groups (`X25519MLKEM768`): OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or AWS-LC. The library is found with `ldd redis-server` and its version read from the library file.")
     .with_fix("Upgrade Redis to a build linked against OpenSSL 3.5 or later.")
     .with_link("https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/")
     .register();
@@ -152,7 +150,73 @@ pub fn add_checks() {
         vec![redis::init_redis_config, redis::init_redis_tls_library],
     )
     .skip_when(redis::skip_no_redis)
-    .with_description("The `tls-groups` directive selects the key exchange groups offered by the server, an ML-KEM hybrid group (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024) must be in it for post-quantum clients to negotiate it. The directive only exists in recent Redis releases, older ones and an unset value use the TLS library defaults, which only offer X25519MLKEM768 with OpenSSL 3.5+.")
+    .with_description("The `tls-groups` directive selects the key exchange groups offered by the server, an ML-KEM hybrid group (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`) must be in it for post-quantum clients to negotiate it. The directive only exists in recent Redis releases, older ones and an unset value use the TLS library defaults, which only offer `X25519MLKEM768` with OpenSSL 3.5+.")
     .with_fix("Link Redis against OpenSSL 3.5 or later, and if `tls-groups` is set, include `X25519MLKEM768` in it (e.g. `tls-groups X25519MLKEM768:X25519:prime256v1:secp384r1`).")
+    .register();
+
+    check::Check::new(
+        "RDS_012",
+        "Redis configuration files are not accessible by other users",
+        Severity::Medium,
+        vec!["redis", "server"],
+        redis::check_config_permissions,
+        vec![redis::init_redis_config_files],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("The configuration holds the `requirepass` and `masterauth` passwords and settings such as `dir` and `dbfilename`, a user able to read it gets access to the data, and one able to write it can make the server write files anywhere its user can. The main file and its includes must be owned by root or the `redis` user, not writable by group and not accessible by others. Redis needs write access to the main file for `CONFIG REWRITE`.")
+    .with_fix("`chown redis:redis` and `chmod 640` the configuration files (`/etc/redis/redis.conf` on Debian, `/etc/redis.conf` or `/etc/redis/redis.conf` on RHEL).")
+    .register();
+
+    check::Check::new(
+        "RDS_013",
+        "Redis TLS private keys are not readable by other users",
+        Severity::High,
+        vec!["redis", "server", "tls"],
+        redis::check_key_permissions,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("A leaked private key lets an attacker impersonate the server and, without forward secrecy, decrypt recorded traffic. The files of the `tls-key-file` and `tls-client-key-file` directives must have permissions 640 or stricter.")
+    .with_fix("`chown redis:redis` and `chmod 600` the key files.")
+    .register();
+
+    check::Check::new(
+        "RDS_014",
+        "Redis protected mode is enabled",
+        Severity::High,
+        vec!["redis", "server"],
+        redis::check_protected_mode,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("Protected mode makes Redis refuse connections from non-loopback addresses while the `default` user has no password and no `bind` is set, the safety net that keeps a misconfigured server from being open to the network. It is on by default, `protected-mode no` removes it.")
+    .with_fix("Set `protected-mode yes`, or remove the directive.")
+    .register();
+
+    check::Check::new(
+        "RDS_015",
+        "Redis does not listen on every interface",
+        Severity::Medium,
+        vec!["redis", "server"],
+        redis::check_bind,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("Without `bind`, or with a wildcard address (`0.0.0.0`, `*`, `::`), Redis accepts connections on every interface, exposing it to every network the host is on. The packaged configurations bind to the loopback addresses, a server that must be reachable should bind to the specific interfaces its clients use.")
+    .with_fix("Set `bind 127.0.0.1 -::1`, adding only the addresses of the interfaces the clients connect to.")
+    .register();
+
+    check::Check::new(
+        "RDS_016",
+        "Redis requires authentication",
+        Severity::High,
+        vec!["redis", "server"],
+        redis::check_authentication,
+        vec![redis::init_redis_config],
+    )
+    .skip_when(redis::skip_no_redis)
+    .with_description("By default the `default` user has no password and every command allowed, any client reaching the port can read and write the data, and with `CONFIG SET` write files as the Redis user. Authentication is enforced by `requirepass`, or by an ACL (`user` directives or the `aclfile`) that turns the `default` user `off` or gives it a password instead of `nopass`.")
+    .with_fix("Define users with `ACL SETUSER` or `user` directives (e.g. `user default off`, `user app on >strong-password ~app:* +@read +@write`), or at least set a long random `requirepass`.")
+    .with_link("https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/")
     .register();
 }

@@ -1,0 +1,20 @@
+# Debian sudoers plus a sudoers.d drop-in: comma separated lists, spaces
+# around `=`, a line continuation and trailing comments; README, `~` backups
+# and names with a `.` are not read by sudo
+SUD_001 Pass
+SUD_002 Pass
+SUD_003 Pass
+SUD_004 Pass
+SUD_005 Pass
+SUD_006 Pass
+SUD_007 Pass
+SUD_008 Pass
+SUD_010 Pass
+SUD_011 Pass
+SUD_012 Pass
+SUD_013 Pass
+SUD_014 Pass
+SUD_015 Pass
+SUD_016 Pass
+SUD_017 Pass
+SUD_018 Pass

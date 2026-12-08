@@ -1,0 +1,12 @@
+# staff has a usable gshadow password
+GRP_001 Fail
+# staff has a password hash in /etc/group
+GRP_002 Fail
+# wheel has GID 0
+GRP_003 Fail
+# dev and ops share GID 1001
+GRP_004 Fail
+# dev listed twice
+GRP_005 Fail
+# users in the shadow group can read /etc/shadow
+GRP_006 Fail

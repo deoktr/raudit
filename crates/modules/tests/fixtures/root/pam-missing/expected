@@ -1,0 +1,9 @@
+# no /etc/pam.d
+PAM_001 Warning
+PAM_002 Warning
+PAM_003 Warning
+PAM_004 Warning
+PAM_005 Warning
+PAM_015 Warning
+PAM_024 Warning
+PAM_030 Warning

@@ -1,0 +1,2 @@
+deb http://deb.debian.org/debian trixie main
+deb [arch=amd64 allow-insecure=yes] http://raudit.invalid/debian stable main

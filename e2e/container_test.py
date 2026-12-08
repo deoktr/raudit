@@ -3,7 +3,7 @@
 
 Each app under e2e/container/<app>/ is built as a minimal image running the app
 with one of several profiles (e.g. `hardened` and `weak` for OpenSSH), once per
-distro (`alpine` and `ubuntu`, each with its own build context under
+distro (`alpine`, `ubuntu`, `debian` and `almalinux`, each with its own build context under
 e2e/container/<app>/<distro>/). raudit is uploaded into the container and only
 runs the checks targeting that app, then the JSON output is compared against
 the baselines stored next to the distro Containerfile, in
@@ -38,87 +38,153 @@ READY_FILE_CMD = ["sh", "-c", "test -e /run/app-ready && echo ready"]
 
 # Distros each app is built for. Every app has one build context per distro,
 # e2e/container/<app>/<distro>/, with its own baselines.
-DISTROS = ["alpine", "ubuntu"]
+DISTROS = ["alpine", "ubuntu", "debian", "almalinux"]
 
 # Registry of containerized apps. Add new apps here, each with its own build
 # context per distro under e2e/container/, the raudit tags selecting only its
 # checks, the profiles its entrypoint accepts and the readiness probe of each
-# distro (the daemon name differs, dcron calls itself `crond`). An app that
+# distro (the daemon name differs, Vixie cron calls itself `cron`). An app that
 # only exists on some distros lists them in `distros` (default: DISTROS).
 # Optional keys:
 # - `variants`: check variants (`--variant`) each profile is also run with,
 #   baselines `expected/<profile>-<variant>.json`.
 # - `args`: extra raudit arguments per profile (e.g. `--user`).
+# - `run_args`: extra container runtime arguments (e.g. `--privileged` for the
+#   container engines running nested containers).
 APPS = {
     "openssh": {
-        "tags": "sshd",
+        "tags": "openssh-server",
         "profiles": ["hardened", "weak"],
         "variants": ["pqc"],
-        "ready_cmd": {"alpine": ["pidof", "sshd"], "ubuntu": ["pidof", "sshd"]},
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "sshd"]),
     },
     "openssh_client": {
         "tags": "openssh-client",
         "profiles": ["hardened", "weak", "user"],
         "variants": ["pqc"],
         "args": {"user": ["--user", "alice,bob"]},
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "clamav": {
         "tags": "clamav",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "cron": {
         "tags": "cron",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": ["pidof", "crond"], "ubuntu": ["pidof", "cron"]},
+        "ready_cmd": {
+            "alpine": ["pidof", "crond"],
+            "ubuntu": ["pidof", "cron"],
+            "debian": ["pidof", "cron"],
+            "almalinux": ["pidof", "crond"],
+        },
     },
     "apt": {
         "tags": "apt",
         "profiles": ["hardened", "weak"],
         # apt only exists on the Debian family
-        "distros": ["ubuntu"],
-        "ready_cmd": {"ubuntu": READY_FILE_CMD},
+        "distros": ["ubuntu", "debian"],
+        "ready_cmd": dict.fromkeys(["ubuntu", "debian"], READY_FILE_CMD),
     },
     "group": {
         "tags": "group",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "login_defs": {
         "tags": "login_defs",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "nginx": {
         "tags": "nginx",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": ["pidof", "nginx"], "ubuntu": ["pidof", "nginx"]},
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "nginx"]),
+    },
+    "haproxy": {
+        "tags": "haproxy",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "haproxy"]),
     },
     "redis": {
         "tags": "redis",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": ["pidof", "redis-server"], "ubuntu": ["pidof", "redis-server"]},
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "redis-server"]),
+    },
+    "squid": {
+        "tags": "squid",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "squid"]),
+    },
+    "mysql": {
+        "tags": "mysql",
+        "profiles": ["hardened", "weak"],
+        # MariaDB on Alpine and Debian, Oracle MySQL on Ubuntu and AlmaLinux
+        "ready_cmd": {
+            "alpine": ["pidof", "mariadbd"],
+            "ubuntu": ["pidof", "mysqld"],
+            "debian": ["pidof", "mariadbd"],
+            "almalinux": ["pidof", "mysqld"],
+        },
+    },
+    "postgresql": {
+        "tags": "postgresql",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "postgres"]),
+    },
+    "apache": {
+        "tags": "apache",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": {
+            "alpine": ["pidof", "httpd"],
+            "ubuntu": ["pidof", "apache2"],
+            "debian": ["pidof", "apache2"],
+            "almalinux": ["pidof", "httpd"],
+        },
+    },
+    "openvpn": {
+        "tags": "openvpn",
+        "profiles": ["hardened", "weak"],
+        # configuration only: running the daemon needs /dev/net/tun
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "pam": {
         "tags": "pam",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "shell": {
         "tags": "shell",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "sudo": {
         "tags": "sudo",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
     "user": {
         "tags": "user",
         "profiles": ["hardened", "weak"],
-        "ready_cmd": {"alpine": READY_FILE_CMD, "ubuntu": READY_FILE_CMD},
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
+    },
+    # Docker in Docker: dockerd runs nested, without systemd nor auditd (the
+    # unit file and audit rule checks fail on both profiles). The volume on
+    # the root dir avoids overlay on overlay and makes it a mount point.
+    "docker": {
+        "tags": "docker",
+        "profiles": ["hardened", "weak"],
+        "distros": ["debian"],
+        "run_args": ["--privileged", "-v", "/var/lib/docker"],
+        "ready_cmd": {"debian": READY_FILE_CMD},
+    },
+    "podman": {
+        "tags": "podman",
+        "profiles": ["hardened", "weak"],
+        "distros": ["debian"],
+        "run_args": ["--privileged", "-v", "/var/lib/containers"],
+        "ready_cmd": {"debian": READY_FILE_CMD},
     },
 }
 
@@ -278,6 +344,7 @@ def start_container(runtime, app, distro, app_conf, profile):
             "-d",
             "--name",
             name,
+            *app_conf.get("run_args", []),
             app_image(app, distro),
             profile,
         ],

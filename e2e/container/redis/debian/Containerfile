@@ -1,0 +1,28 @@
+# Debian image running Redis with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The Debian release is pinned (trixie, 13, Redis 8.0). Trixie ships OpenSSL
+# 3.5, which implements the ML-KEM hybrid key exchange groups checked by
+# RDS_009 and RDS_011. A self-signed certificate is generated at build time
+# for the TLS listener.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        redis-server \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/redis/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/redis/tls/e2e.key \
+        -out /etc/redis/tls/e2e.crt \
+    && chown -R redis:redis /etc/redis/tls \
+    && chmod 600 /etc/redis/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

@@ -17,6 +17,9 @@ restrictive options such as `nodev`, `nosuid` and `noexec`.
 A separate `/boot` partition allows it to be mounted read-only after boot,
 preventing attackers from modifying kernel or bootloader files.
 
+**Fix:** Create a dedicated partition or logical volume for `/boot` and add it
+to `/etc/fstab`, then migrate the existing data and reboot.
+
 ## MNT_002: Mount point `/tmp` exists
 
 - Severity: Medium
@@ -26,6 +29,9 @@ A separate `/tmp` filesystem prevents temporary file abuse from filling the root
 partition, protecting from potential DOS, and allows restrictive mount options
 like noexec.
 
+**Fix:** Add a dedicated `/tmp` entry in `/etc/fstab` (a `tmpfs` is fine), or
+enable `systemctl enable tmp.mount`, then reboot.
+
 ## MNT_003: Mount point `/home` exists
 
 - Severity: Medium
@@ -33,6 +39,9 @@ like noexec.
 
 A separate `/home` partition allows filesystem-specific security options like
 noexec.
+
+**Fix:** Create a dedicated partition or logical volume for `/home` and add it
+to `/etc/fstab`, then migrate the existing data and reboot.
 
 ## MNT_004: Mount point `/var` exists
 
@@ -42,6 +51,9 @@ noexec.
 A separate `/var` partition prevents variable data from filling the root
 filesystem and allows restrictive mount options like noexec.
 
+**Fix:** Create a dedicated partition or logical volume for `/var` and add it to
+`/etc/fstab`, then migrate the existing data and reboot.
+
 ## MNT_005: Mount point `/var/log` exists
 
 - Severity: Medium
@@ -49,6 +61,9 @@ filesystem and allows restrictive mount options like noexec.
 
 A separate `/var/log` partition ensures audit logs survive a full root
 filesystem and allows restrictive mount options.
+
+**Fix:** Create a dedicated partition or logical volume for `/var/log` and add
+it to `/etc/fstab`, then migrate the existing data and reboot.
 
 ## MNT_006: Mount point `/var/log/audit` exists
 
@@ -58,13 +73,19 @@ filesystem and allows restrictive mount options.
 A separate `/var/log/audit` partition ensures audit logs survive disk exhaustion
 attacks and allows restrictive mount options.
 
+**Fix:** Create a dedicated partition or logical volume for `/var/log/audit` and
+add it to `/etc/fstab`, then migrate the existing data and reboot.
+
 ## MNT_007: Mount point `/var/tmp` exists
 
 - Severity: Medium
 - Tags: `mount`, `fs`, `CIS`, `server`, `workstation`
 
-A separate `/var/tmp` partition isolates large temporary files from /tmp and
+A separate `/var/tmp` partition isolates large temporary files from `/tmp` and
 allows restrictive mount options.
+
+**Fix:** Create a dedicated partition or logical volume for `/var/tmp` and add
+it to `/etc/fstab`, then migrate the existing data and reboot.
 
 ## MNT_008: Mount point `/dev/shm` exists
 
@@ -74,6 +95,9 @@ allows restrictive mount options.
 A separate `/dev/shm` mount allows restrictive options to prevent shared-memory
 abuse.
 
+**Fix:** Add `tmpfs /dev/shm tmpfs defaults,nodev,nosuid,noexec 0 0` to
+`/etc/fstab`, then `mount -o remount /dev/shm`.
+
 ## MNT_020: Mount option `nodev` is set for `/dev/shm`
 
 - Severity: High
@@ -81,6 +105,9 @@ abuse.
 
 Prevent device node creation on `/dev/shm`, blocking attackers from creating
 block devices to bypass filesystem access controls.
+
+**Fix:** Add `nodev` to the options of the `/dev/shm` entry in `/etc/fstab`,
+then `mount -o remount /dev/shm`.
 
 ## MNT_024: Mount option `nodev` is set for `/boot`
 
@@ -90,6 +117,9 @@ block devices to bypass filesystem access controls.
 Prevent device node creation on `/boot`, blocking attackers from creating block
 devices to bypass filesystem access controls.
 
+**Fix:** Add `nodev` to the options of the `/boot` entry in `/etc/fstab`, then
+`mount -o remount /boot`.
+
 ## MNT_025: Mount option `nosuid` is set for `/boot`
 
 - Severity: Medium
@@ -97,6 +127,9 @@ devices to bypass filesystem access controls.
 
 Ignore SUID bits on `/boot`, preventing attackers from exploiting setuid
 binaries.
+
+**Fix:** Add `nosuid` to the options of the `/boot` entry in `/etc/fstab`, then
+`mount -o remount /boot`.
 
 ## MNT_026: Mount option `noexec` is set for `/boot`
 
@@ -106,6 +139,9 @@ binaries.
 Prevent direct execution of binaries on `/boot`, blocking attackers from running
 malicious code placed in the boot partition.
 
+**Fix:** Add `noexec` to the options of the `/boot` entry in `/etc/fstab`, then
+`mount -o remount /boot`.
+
 ## MNT_027: Mount option `noauto` is set for `/boot`
 
 - Severity: Medium
@@ -113,6 +149,9 @@ malicious code placed in the boot partition.
 
 Require explicit mounting of `/boot`, reducing the window during which attackers
 can modify boot files. `/boot` is only needed during kernel updates.
+
+**Fix:** Add `noauto` to the options of the `/boot` entry in `/etc/fstab`, and
+mount it only when updating the kernel or bootloader.
 
 ## MNT_028: Mount option `nodev` is set for `/home`
 
@@ -122,6 +161,9 @@ can modify boot files. `/boot` is only needed during kernel updates.
 Prevent device node creation on `/home`, blocking attackers from creating block
 devices to bypass filesystem access controls.
 
+**Fix:** Add `nodev` to the options of the `/home` entry in `/etc/fstab`, then
+`mount -o remount /home`.
+
 ## MNT_029: Mount option `nosuid` is set for `/home`
 
 - Severity: Medium
@@ -129,6 +171,9 @@ devices to bypass filesystem access controls.
 
 Ignore SUID bits on `/home`, preventing attackers from exploiting setuid
 binaries.
+
+**Fix:** Add `nosuid` to the options of the `/home` entry in `/etc/fstab`, then
+`mount -o remount /home`.
 
 ## MNT_030: Mount option `noexec` is set for `/home`
 
@@ -139,6 +184,9 @@ Prevent direct execution of binaries on `/home`, blocking attackers from running
 malicious code in user home directories. This may break some application that
 install directly in user's home directory, like development tools.
 
+**Fix:** Add `noexec` to the options of the `/home` entry in `/etc/fstab`, then
+`mount -o remount /home`.
+
 ## MNT_031: Mount option `nodev` is set for `/tmp`
 
 - Severity: High
@@ -146,6 +194,9 @@ install directly in user's home directory, like development tools.
 
 Prevent device node creation on `/tmp`, blocking attackers from creating block
 devices to bypass filesystem access controls.
+
+**Fix:** Add `nodev` to the options of the `/tmp` entry in `/etc/fstab`, then
+`mount -o remount /tmp`.
 
 ## MNT_032: Mount option `nosuid` is set for `/tmp`
 
@@ -155,6 +206,9 @@ devices to bypass filesystem access controls.
 Ignore SUID bits on `/tmp`, preventing attackers from exploiting setuid
 binaries.
 
+**Fix:** Add `nosuid` to the options of the `/tmp` entry in `/etc/fstab`, then
+`mount -o remount /tmp`.
+
 ## MNT_033: Mount option `noexec` is set for `/tmp`
 
 - Severity: High
@@ -162,6 +216,9 @@ binaries.
 
 Prevent direct execution of binaries on `/tmp`, blocking attackers from
 downloading and running exploits in world-writable `/tmp`.
+
+**Fix:** Add `noexec` to the options of the `/tmp` entry in `/etc/fstab`, then
+`mount -o remount /tmp`.
 
 ## MNT_034: Mount option `nodev` is set for `/var`
 
@@ -171,6 +228,9 @@ downloading and running exploits in world-writable `/tmp`.
 Prevent device node creation on `/var`, blocking attackers from creating block
 devices to bypass filesystem access controls.
 
+**Fix:** Add `nodev` to the options of the `/var` entry in `/etc/fstab`, then
+`mount -o remount /var`.
+
 ## MNT_035: Mount option `nosuid` is set for `/var`
 
 - Severity: Medium
@@ -178,6 +238,9 @@ devices to bypass filesystem access controls.
 
 Ignore SUID bits on `/var`, preventing attackers from exploiting setuid
 binaries.
+
+**Fix:** Add `nosuid` to the options of the `/var` entry in `/etc/fstab`, then
+`mount -o remount /var`.
 
 ## MNT_036: Mount option `noexec` is set for `/var`
 
@@ -187,6 +250,9 @@ binaries.
 Prevent direct execution of binaries on `/var`, blocking attackers from running
 malicious code in writable system directories.
 
+**Fix:** Add `noexec` to the options of the `/var` entry in `/etc/fstab`, then
+`mount -o remount /var`.
+
 ## MNT_037: Mount option `nodev` is set for `/var/log`
 
 - Severity: Medium
@@ -194,6 +260,9 @@ malicious code in writable system directories.
 
 Prevent device node creation on `/var/log`, blocking attackers from creating
 block devices to bypass filesystem access controls.
+
+**Fix:** Add `nodev` to the options of the `/var/log` entry in `/etc/fstab`,
+then `mount -o remount /var/log`.
 
 ## MNT_038: Mount option `nosuid` is set for `/var/log`
 
@@ -203,6 +272,9 @@ block devices to bypass filesystem access controls.
 Ignore SUID bits on `/var/log`, preventing attackers from exploiting setuid
 binaries.
 
+**Fix:** Add `nosuid` to the options of the `/var/log` entry in `/etc/fstab`,
+then `mount -o remount /var/log`.
+
 ## MNT_039: Mount option `noexec` is set for `/var/log`
 
 - Severity: Medium
@@ -210,6 +282,9 @@ binaries.
 
 Prevent direct execution of binaries on `/var/log`, blocking attackers from
 running malicious code disguised as log files.
+
+**Fix:** Add `noexec` to the options of the `/var/log` entry in `/etc/fstab`,
+then `mount -o remount /var/log`.
 
 ## MNT_040: Mount option `nodev` is set for `/var/log/audit`
 
@@ -219,6 +294,9 @@ running malicious code disguised as log files.
 Prevent device node creation on `/var/log/audit`, blocking attackers from
 creating block devices to bypass filesystem access controls.
 
+**Fix:** Add `nodev` to the options of the `/var/log/audit` entry in
+`/etc/fstab`, then `mount -o remount /var/log/audit`.
+
 ## MNT_041: Mount option `nosuid` is set for `/var/log/audit`
 
 - Severity: Medium
@@ -226,6 +304,9 @@ creating block devices to bypass filesystem access controls.
 
 Ignore SUID bits on `/var/log/audit`, preventing attackers from exploiting
 setuid binaries.
+
+**Fix:** Add `nosuid` to the options of the `/var/log/audit` entry in
+`/etc/fstab`, then `mount -o remount /var/log/audit`.
 
 ## MNT_042: Mount option `noexec` is set for `/var/log/audit`
 
@@ -235,6 +316,9 @@ setuid binaries.
 Prevent direct execution of binaries on the audit log partition, blocking
 attackers from running code in audit storage.
 
+**Fix:** Add `noexec` to the options of the `/var/log/audit` entry in
+`/etc/fstab`, then `mount -o remount /var/log/audit`.
+
 ## MNT_043: Mount option `nodev` is set for `/var/tmp`
 
 - Severity: High
@@ -242,6 +326,9 @@ attackers from running code in audit storage.
 
 Prevent device node creation on `/var/tmp`, blocking attackers from creating
 block devices to bypass filesystem access controls.
+
+**Fix:** Add `nodev` to the options of the `/var/tmp` entry in `/etc/fstab`,
+then `mount -o remount /var/tmp`.
 
 ## MNT_044: Mount option `nosuid` is set for `/var/tmp`
 
@@ -251,6 +338,9 @@ block devices to bypass filesystem access controls.
 Ignore SUID bits on `/var/tmp`, preventing attackers from exploiting setuid
 binaries.
 
+**Fix:** Add `nosuid` to the options of the `/var/tmp` entry in `/etc/fstab`,
+then `mount -o remount /var/tmp`.
+
 ## MNT_045: Mount option `noexec` is set for `/var/tmp`
 
 - Severity: High
@@ -258,6 +348,9 @@ binaries.
 
 Prevent direct execution of binaries on `/var/tmp`, blocking attackers from
 running exploits in world-writable `/var/tmp`.
+
+**Fix:** Add `noexec` to the options of the `/var/tmp` entry in `/etc/fstab`,
+then `mount -o remount /var/tmp`.
 
 ## MNT_046: Mount option `nodev` is set for `/proc`
 
@@ -267,6 +360,9 @@ running exploits in world-writable `/var/tmp`.
 Prevent device node creation on `/proc`, blocking attackers from creating block
 devices to bypass filesystem access controls.
 
+**Fix:** Add `nodev` to the options of the `/proc` entry in `/etc/fstab`, then
+`mount -o remount /proc`.
+
 ## MNT_047: Mount option `nosuid` is set for `/proc`
 
 - Severity: Medium
@@ -274,6 +370,9 @@ devices to bypass filesystem access controls.
 
 Ignore SUID bits on `/proc`, preventing attackers from exploiting setuid
 binaries.
+
+**Fix:** Add `nosuid` to the options of the `/proc` entry in `/etc/fstab`, then
+`mount -o remount /proc`.
 
 ## MNT_048: Mount option `noexec` is set for `/proc`
 
@@ -283,6 +382,9 @@ binaries.
 Prevent execution on `/proc`, reinforcing the virtual filesystem against code
 execution attacks.
 
+**Fix:** Add `noexec` to the options of the `/proc` entry in `/etc/fstab`, then
+`mount -o remount /proc`.
+
 ## MNT_050: Mount option `nosuid` is set for `/dev`
 
 - Severity: Medium
@@ -290,6 +392,9 @@ execution attacks.
 
 Ignore SUID bits on `/dev`, preventing attackers from exploiting setuid
 binaries.
+
+**Fix:** Add `nosuid` to the options of the `/dev` entry in `/etc/fstab`, then
+`mount -o remount /dev`.
 
 ## MNT_051: Mount option `noexec` is set for `/dev`
 
@@ -299,6 +404,9 @@ binaries.
 Prevent execution of binaries on `/dev`, blocking attackers from running
 malicious code via device nodes.
 
+**Fix:** Add `noexec` to the options of the `/dev` entry in `/etc/fstab`, then
+`mount -o remount /dev`.
+
 ## MNT_053: Mount option `nosuid` is set for `/dev/shm`
 
 - Severity: High
@@ -306,6 +414,9 @@ malicious code via device nodes.
 
 Ignore SUID bits on `/dev/shm`, preventing attackers from exploiting setuid
 binaries.
+
+**Fix:** Add `nosuid` to the options of the `/dev/shm` entry in `/etc/fstab`,
+then `mount -o remount /dev/shm`.
 
 ## MNT_054: Mount option `noexec` is set for `/dev/shm`
 
@@ -315,6 +426,9 @@ binaries.
 Prevent execution of binaries on `/dev/shm`, blocking attackers from running
 exploits from shared memory. This could be used to bypass AV and EDR that scan
 files created on disk but may ignore files created in shared memory.
+
+**Fix:** Add `noexec` to the options of the `/dev/shm` entry in `/etc/fstab`,
+then `mount -o remount /dev/shm`.
 
 ## MNT_100: `/` partition is encrypted with LUKS
 

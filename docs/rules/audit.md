@@ -45,6 +45,9 @@ logging to cover their tracks. Once set, audit rules cannot be changed without a
 system reboot, which may block legitimate rule updates during system maintenance
 or testing.
 
+**Fix:** Add `-e 2` as the last line of the audit rules in
+`/etc/audit/rules.d/99-finalize.rules`, then `augenrules --load` and reboot.
+
 ## AUD_101: /etc/audit/auditd.conf is owned by root
 
 - Severity: High
@@ -53,7 +56,7 @@ or testing.
 The auditd configuration file controls audit logging behavior. Non-root
 ownership could allow an attacker to modify logging settings to evade detection.
 
-**Fix:** chown root:root /etc/audit/auditd.conf
+**Fix:** `chown root:root /etc/audit/auditd.conf`
 
 ## AUD_102: /etc/audit/auditd.conf has permissions 640
 
@@ -63,7 +66,7 @@ ownership could allow an attacker to modify logging settings to evade detection.
 The auditd configuration should have restrictive permissions to prevent
 unauthorized modification of audit logging settings.
 
-**Fix:** chmod 640 /etc/audit/auditd.conf
+**Fix:** `chmod 640 /etc/audit/auditd.conf`
 
 ## AUD_103: /etc/audit/audit.rules is owned by root
 
@@ -73,7 +76,7 @@ unauthorized modification of audit logging settings.
 The audit rules file defines what events are logged. Non-root ownership could
 allow an attacker to disable audit rules to cover their tracks.
 
-**Fix:** chown root:root /etc/audit/audit.rules
+**Fix:** `chown root:root /etc/audit/audit.rules`
 
 ## AUD_104: /etc/audit/audit.rules has permissions 640
 
@@ -83,7 +86,7 @@ allow an attacker to disable audit rules to cover their tracks.
 The audit rules file should have restrictive permissions to prevent unauthorized
 modification of audit rules.
 
-**Fix:** chmod 640 /etc/audit/audit.rules
+**Fix:** `chmod 640 /etc/audit/audit.rules`
 
 ## AUD_105: Audit log directory is owned by root
 
@@ -93,7 +96,7 @@ modification of audit rules.
 The audit log directory contains security-critical logs. Non-root ownership
 could allow an attacker to delete or modify audit logs to cover their tracks.
 
-**Fix:** chown root:root /var/log/audit
+**Fix:** `chown root:root /var/log/audit`
 
 ## AUD_106: Audit log directory has permissions 700
 
@@ -103,7 +106,7 @@ could allow an attacker to delete or modify audit logs to cover their tracks.
 The audit log directory should have restrictive permissions to prevent
 unauthorized access to security logs that may contain sensitive information.
 
-**Fix:** chmod 700 /var/log/audit
+**Fix:** `chmod 700 /var/log/audit`
 
 ## AUD_107: Audit log files are owned by root
 
@@ -113,7 +116,7 @@ unauthorized access to security logs that may contain sensitive information.
 Audit log files should be owned by root to prevent unauthorized modification or
 deletion of security-critical logs.
 
-**Fix:** chown root:root /var/log/audit/*
+**Fix:** `chown root:root /var/log/audit/*`
 
 ## AUD_108: Audit log files have permissions 600
 
@@ -123,4 +126,4 @@ deletion of security-critical logs.
 Audit log files should have restrictive permissions to prevent unauthorized
 users from reading or modifying security logs.
 
-**Fix:** chmod 600 /var/log/audit/*
+**Fix:** `chmod 600 /var/log/audit/*`

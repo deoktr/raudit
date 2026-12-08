@@ -1,0 +1,22 @@
+#
+# These groups are read by MariaDB server.
+[server]
+
+# this is only for the mysqld standalone daemon
+[mysqld]
+user                    = mysql
+pid-file                = /run/mysqld/mysqld.pid
+basedir                 = /usr
+datadir                 = /var/lib/mysql
+tmpdir                  = /tmp
+bind-address            = 127.0.0.1
+local-infile            = 0   # no LOAD DATA LOCAL
+skip-symbolic-links
+secure_file_priv        = "/var/lib/mysql-files"
+require_secure_transport = ON
+tls_version             = TLSv1.2,TLSv1.3
+ssl_cipher              = 'ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384'
+character-set-server  = utf8mb4
+
+[mariadb-10.11]
+loose-allow-suspicious-udfs = OFF

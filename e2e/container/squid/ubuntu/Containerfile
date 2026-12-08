@@ -1,0 +1,30 @@
+# Ubuntu image running Squid with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The Ubuntu release is pinned (noble, the LTS the QEMU e2e VMs run). `squid-openssl` is installed: the
+# default `squid` package is built with GnuTLS, which handles the TLS options
+# differently. A self-signed certificate is generated at build time for the
+# `https_port` listener.
+FROM docker.io/ubuntu:24.04
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        squid-openssl \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/squid/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/squid/tls/e2e.key \
+        -out /etc/squid/tls/e2e.crt \
+    && openssl genpkey -genparam -algorithm DH -pkeyopt group:ffdhe2048 \
+        -out /etc/squid/tls/dh.pem \
+    && chown -R proxy:proxy /etc/squid/tls \
+    && chmod 600 /etc/squid/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

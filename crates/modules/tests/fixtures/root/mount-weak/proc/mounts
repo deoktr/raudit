@@ -1,0 +1,9 @@
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,relatime 0 0
+udev /dev devtmpfs rw,relatime,size=4008220k,nr_inodes=1002055,mode=755,inode64 0 0
+/dev/mapper/vg0-root / ext4 rw,relatime 0 0
+tmpfs /dev/shm tmpfs rw,inode64 0 0
+/dev/sda1 /boot ext4 rw,relatime 0 0
+/dev/sdb1 /mnt/tmp\040dir ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/sdb2 /home/user ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/sdb3 /var/log/audit/old ext4 rw,nosuid,nodev,noexec,relatime 0 0

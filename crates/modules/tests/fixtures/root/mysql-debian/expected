@@ -1,0 +1,12 @@
+# MariaDB (mariadbd present), Debian !includedir layout; [client]/[mysql]
+# groups and non-.cnf files are ignored
+MYS_001 Pass
+MYS_002 Pass
+MYS_003 Pass
+MYS_004 Pass
+MYS_005 Pass
+MYS_006 Pass
+MYS_007 Pass
+MYS_008 Pass
+MYS_009 Pass
+MYS_010 Pass

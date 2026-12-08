@@ -1,0 +1,36 @@
+# AlmaLinux (RHEL rebuild) image with a login.defs for one of two profiles,
+# selected at runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# LDF_001..LDF_013 read /etc/login.defs, there is no daemon, the entrypoint
+# installs the profile file and keeps the container alive.
+#
+# Both profiles are the stock AlmaLinux 9 /etc/login.defs with a few keys
+# edited, so the parser sees the real comment layout. The stock RHEL file is
+# minimal (PAM handles logins): it ships no LOGIN_RETRIES, LOGIN_TIMEOUT,
+# FAILLOG_ENAB, LOG_OK_LOGINS, LOG_UNKFAIL_ENAB or SYSLOG_*_ENAB, both
+# profiles append the ones they set in a trailing block.
+#
+# RHEL 9 shadow-utils 4.9 does not support YESCRYPT in login.defs: it rejects
+# `ENCRYPT_METHOD YESCRYPT` ("Invalid ENCRYPT_METHOD value", falls back to
+# DES) and `YESCRYPT_COST_FACTOR` ("unknown item"). The hardened profile
+# therefore keeps the stock SHA512 with SHA_CRYPT_MAX_ROUNDS 100000, and
+# LDF_001 fails even in hardened. LDF_002 passes in both profiles: the key is
+# absent and raudit assumes the default cost (5), whatever ENCRYPT_METHOD is.
+#   - hardened: SHA512 (stock), 365/1/14 password aging, UMASK 077, plus
+#     LOGIN_RETRIES 3, LOGIN_TIMEOUT 60, FAILLOG_ENAB yes, LOG_OK_LOGINS yes,
+#     LOG_UNKFAIL_ENAB no, SYSLOG_SU_ENAB and SYSLOG_SG_ENAB yes
+#   - weak: the stock weak values (SHA512, UMASK 022, 99999/0 aging, no
+#     YESCRYPT_COST_FACTOR) plus PASS_WARN_AGE 3, LOGIN_RETRIES 5 (which
+#     LDF_009 wrongly passes, e2e/findings_ubuntu.md, U5), LOGIN_TIMEOUT 120,
+#     FAILLOG_ENAB no, LOG_OK_LOGINS no, LOG_UNKFAIL_ENAB yes, SYSLOG_SU_ENAB
+#     no and SYSLOG_SG_ENAB absent (missing-key branch).
+#
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

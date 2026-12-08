@@ -1,0 +1,14 @@
+# no-sslv3/no-tlsv10/no-tlsv11 in global defaults, force-tlsv12 on a bind
+HAP_001 Pass
+# quoted cipher in global is fine, but bind `ciphers` overrides with RC4
+HAP_002 Fail
+# *.cfg.disabled is not read
+HAP_003 Pass
+# force-tlsv12 drops TLS 1.3
+HAP_005 Fail
+# stats/auth inherited from named defaults section in conf.d
+HAP_007 Pass
+HAP_008 Pass
+HAP_009 Pass
+# plain-in serves :8080 without redirect
+HAP_010 Fail

@@ -5,9 +5,9 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
 - **QEMU VM**: full-system audit of hardened and insecure Ubuntu, Debian and
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
-  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, nginx, PAM, Redis,
-  shell timeout, sudo and users), built once on Alpine and once on Ubuntu (apt
-  on Ubuntu only).
+  (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, HAProxy,
+  nginx, PAM, Redis, shell timeout, sudo and users), built once on Alpine,
+  Ubuntu, Debian and AlmaLinux (apt on Ubuntu and Debian only).
 
 Bugs and limitations found by these tests are collected in
 [findings.md](findings.md), the ones the Ubuntu container images surfaced in
@@ -109,7 +109,7 @@ hardened profile:
   `~/.ssh/config` and uses the system configuration.
 - blacklists or disables every module the `KM*` checks cover (the lists come
   from `crates/rules/src/modprobe.rs`, plus `algif_aead` for CopyFail,
-  `CVE-2026-31431`, `EXP_001`), and unloads the ones already loaded at the end
+  `CVE-2026-31431`), and unloads the ones already loaded at the end
   of the setup. A module still in use stays loaded and is reported.
 - writes every sysctl key the `SY*` checks cover to
   `/etc/sysctl.d/zz-hardened-*.conf`, then comments out the keys the running
@@ -177,33 +177,50 @@ just e2e_update
 ## Container tests (single application)
 
 Audit a single application running inside a container. Each application has one
-build context per distro, `e2e/container/<app>/<distro>/` (`alpine` and
-`ubuntu`), built as a minimal image that runs the app with one of several
+build context per distro, `e2e/container/<app>/<distro>/` (`alpine`, `ubuntu`,
+`debian` and `almalinux`), built as a minimal image that runs the app with one of several
 profiles (`hardened`, `weak`). raudit is uploaded into the container and runs
-only the checks targeting that app (e.g. `--tags sshd` for OpenSSH). The
+only the checks targeting that app (e.g. `--tags openssh-server` for OpenSSH). The
 expected baselines live next to the distro Containerfile, in
 `e2e/container/<app>/<distro>/expected/<profile>.json`.
 
 Apps listing `variants` in `APPS` are also audited with `--variant <variant>` in
 the same container, baselines `expected/<profile>-<variant>.json` (e.g.
 `hardened-pqc.json`). Apps can pass extra raudit arguments per profile with
-`args` (the OpenSSH client `user` profile runs with `--user alice,bob`).
+`args` (the OpenSSH client `user` profile runs with `--user alice,bob`), and
+extra container runtime arguments with `run_args`.
+
+The container engines (`docker`, `podman`, Debian only) run nested: the test
+container starts with `--privileged` and an anonymous volume on the engine root
+directory (no overlay on overlay, and the directory is a mount point), and the
+entrypoint starts one inner container from a minimal image imported from
+`busybox-static`, no registry needed. Container ids in the messages of `DCK_*`
+and `PDM_*` findings are replaced by `<container>` when comparing. Works with a
+rootless podman as outer runtime.
 
 | app          | tags         | profiles       | notes                                                                                                                                  |
 | ------------ | ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `openssh`    | `sshd`       | hardened, weak | sshd runs in the foreground, also run with `--variant pqc`                                                                             |
+| `openssh`    | `openssh-server` | hardened, weak | sshd runs in the foreground, also run with `--variant pqc`                                                                             |
 | `openssh_client` | `openssh-client` | hardened, weak, user | `ssh -G`, no daemon; also run with `--variant pqc`. `user`: weak system config, `alice` fixes it in `~/.ssh/config` (with an `Include`), `bob` has none, run with `--user alice,bob` |
 | `clamav`     | `clamav`     | hardened, weak | hardened runs clamd with a minimal offline signature DB, weak uninstalls ClamAV                                                        |
 | `cron`       | `cron`       | hardened, weak | Debian-style `/etc/cron.*` layout, dcron on Alpine and Vixie cron on Ubuntu                                                            |
 | `apt`        | `apt`        | hardened, weak | Ubuntu only, `apt-config dump` keys and `/etc/apt` file permissions                                                                    |
 | `group`      | `group`      | hardened, weak | static group/gshadow databases and file permissions                                                                                    |
 | `login_defs` | `login_defs` | hardened, weak | `/etc/login.defs`, the Alpine weak profile is the stock image without the file                                                         |
+| `haproxy`    | `haproxy`    | hardened, weak | TLS frontends with a self-signed cert, weak `setup.sh` loosens the config and key file permissions; PQC checks pass on Alpine (OpenSSL 3.5) and fail on noble (OpenSSL 3.0) even in hardened |
 | `nginx`      | `nginx`      | hardened, weak | hardened serves HTTPS behind a redirect with a self-signed cert                                                                        |
 | `redis`      | `redis`      | hardened, weak | TLS listener with a self-signed cert; PQC checks pass on Alpine (OpenSSL 3.5) and fail on noble (OpenSSL 3.0) even in hardened |
+| `mysql`      | `mysql`      | hardened, weak | MariaDB on Alpine, Oracle MySQL 8.0 on Ubuntu, datadir initialized at build, TLS with a self-signed cert, weak `setup.sh` loosens the option file ownership and permissions; `MYS_006` passes in weak on noble (MySQL refuses TLSv1/TLSv1.1) |
+| `postgresql` | `postgresql` | hardened, weak | cluster initialized at build (Alpine PG 17, noble PG 16 Debian `16/main` layout), SSL with a self-signed cert, weak `setup.sh` loosens the config file ownership and permissions; `PGS_005` fails even in hardened (needs PostgreSQL 18) |
+| `apache`     | `apache`     | hardened, weak | hardened serves HTTPS behind a redirect with a self-signed cert (Debian `sites-enabled` layout on Ubuntu); weak enables legacy TLS, weak ciphers and an unverified proxy, `setup.sh` loosens config and key permissions; `APA_005` passes in weak (Apache refuses to run as root) |
+| `squid`      | `squid`      | hardened, weak | `https_port` with a self-signed cert (`squid-openssl` on Debian and Ubuntu), hardened includes `conf.d/*.conf`; weak is an open proxy with relaxed TLS (no TLS 1.3, a port forcing `prime256v1`), `setup.sh` loosens the config file permissions; PQC checks pass on Alpine and Debian (OpenSSL 3.5) and fail on noble (OpenSSL 3.0) even in hardened |
+| `openvpn`    | `openvpn`    | hardened, weak | configuration only (no `/dev/net/tun`): server, client and static-key configs with a build-time PKI, checked for option errors; weak `setup.sh` inlines a key and loosens permissions; `OVP_017` passes on Alpine (OpenSSL 3.5) and fails on noble (OpenSSL 3.0) even in hardened |
 | `pam`        | `pam`        | hardened, weak | hardened reproduces the stock Debian `@include` layout, also runs `LDF_002` (tagged `pam`)                                             |
 | `shell`      | `shell`      | hardened, weak | `TMOUT` in `/etc/profile.d/`                                                                                                           |
 | `sudo`       | `sudo`       | hardened, weak | sudoers drop-ins validated with `visudo -c`, hardened keeps a distro-style `README` and a dot-file drop-in as parser regression guards |
 | `user`       | `user`       | hardened, weak | static passwd/shadow databases, home directories and file permissions (`USR_100`..`USR_107`)                                           |
+| `docker`     | `docker`     | hardened, weak | Docker in Docker, `dockerd` without systemd (`vfs` driver, cgroup v2 nesting as in `docker:dind`); hardened `daemon.json` plus one locked-down container, weak daemon (TCP without TLS, debug, insecure registry) plus a privileged root container with the socket mounted. Hardened runs `"bridge": "none"`: `icc: false` needs `br_netfilter`, not loadable from a rootless container. Unit file checks pass without systemd, audit rule checks (`DCK_1xx`) and the containerd socket checks (`DCK_028`, `DCK_029`, embedded containerd) warn, userns remap and rootless (`DCK_042`, `DCK_043`) and authorization plugin (`DCK_011`) fail in both profiles |
+| `podman`     | `podman`     | hardened, weak | rootful podman (`vfs`, host network, cgroups disabled), hardened: one read-only, non-root container with all capabilities dropped; weak: a privileged root container. AppArmor checks (`PDM_005`, `PDM_006`) fail in both profiles (no AppArmor in the container) |
 
 ### Why both distros
 
@@ -216,7 +233,7 @@ check paths, which is the point of running both:
 | cron daemon                                    | dcron, `crond`                                                                                          | Vixie cron, `cron`                                                                                                                                                             |
 | `SSH_016`..`SSH_020`, `SSH_036`, `SSH_044`     | warn, the Alpine openssh build does not report those options (finding 1)                                | configured by both profiles: they pass in hardened and fail in weak                                                                                                            |
 | `SSH_001` (`FingerprintHash`)                  | the weak profile cannot set `md5`, openssh rejects it                                                   | the weak profile sets `md5` and fails                                                                                                                                          |
-| `SSH_038` (`KexAlgorithms`)                    | passes with the openssh 10.0 defaults, fails with `--variant pqc` (classical key exchanges kept)                                                                   | checked against the pre-10.0 list (no mlkem), the hardened profile pins it; skipped with `--variant pqc`                                                                       |
+| `SSH_038` (`KexAlgorithms`)                    | passes with the openssh 10.0 defaults, fails with `--variant pqc` (classical key exchanges kept)                                                                   | checked against the pre-9.9 list (no mlkem), the hardened profile pins it; skipped with `--variant pqc`                                                                       |
 | `SSH_042` (sftp-server path)                   | needs a `/usr/lib/openssh/sftp-server` symlink                                                          | native path                                                                                                                                                                    |
 | `GRP_006` (`shadow` group)                     | skipped, Alpine is not Debian                                                                           | runs: empty in hardened, one member in weak                                                                                                                                    |
 | `/etc/shadow`, `/etc/gshadow`, `/etc/gshadow-` | `root:root` `0600`, the hardened profile has no gshadow at all                                          | `root:shadow` `0640`, gshadow populated with locked entries                                                                                                                    |
@@ -228,16 +245,40 @@ check paths, which is the point of running both:
 | `--tags apt` findings                          | not built, Alpine has no apt                                                                            | 19                                                                                                                                                                             |
 | `/etc/login.defs`                              | not shipped: the hardened profile adds a minimal one, the weak profile has none and every `LDF_*` warns | the stock noble file with keys edited; in weak, `LDF_009` passes `LOGIN_RETRIES 5` ([U5](findings_ubuntu.md#u5-ldf_009-allows-login_retries-up-to-10-while-its-title-says--3)) |
 
+### Debian and AlmaLinux
+
+`debian` is `debian:13` (trixie, the current stable) and `almalinux` is
+`almalinux:9`, the RHEL 9 rebuild (RHEL 10 replaced Redis with Valkey, which
+the `redis` checks do not detect). ClamAV and OpenVPN come from EPEL on
+AlmaLinux, its images also install `procps-ng` for the `pidof` probes. Each
+Containerfile header lists its distro differences, the main ones:
+
+|                         | debian                                                                    | almalinux                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| OpenSSH                 | 10.0p2: `SSH_038` passes with the defaults, fails with `--variant pqc`; `SSH_202`/`SSC_202` need 10.6 | 9.9p1: has mlkem (default from 10.0), the hardened profile pins it; `SSH_038` fails with `--variant pqc`, `SSH_202`/`SSC_202` need 10.6 |
+| OpenSSL / PQC checks    | 3.5, pass in hardened                                                     | 3.5, pass in hardened                                                                                       |
+| MySQL                   | MariaDB 11.8                                                              | MySQL 8.0 (AppStream), `setcap -r` on `mysqld`: rootless podman refuses its file capability                 |
+| PostgreSQL              | 17, `17/main` layout                                                      | 13, config in `/var/lib/pgsql/data`, plain `initdb` (no systemd)                                            |
+| Apache / nginx / HAProxy / Redis | 2.4 / 1.26 / 3.0 / 8.0                                           | 2.4 (`/etc/httpd`, `mod_ssl`) / 1.20 / 2.8 / 6.2                                                            |
+| cron                    | Vixie `cron`                                                              | cronie: `/etc/anacrontab` adds `CRN_202`/`CRN_203` (28 findings)                                            |
+| PAM                     | Debian `common-*` layout                                                  | `system-auth`/`password-auth` with `include`/`substack`; the stock `sufficient pam_unix` hashing rule (`PAM_003`) |
+| groups, shadow          | same as Ubuntu                                                            | no `shadow`/`nogroup` groups (`nobody`), shadow and gshadow `root:root` `0000`                              |
+| login.defs              | stock trixie file (YESCRYPT default, no `UMASK`), keys appended           | stock minimal RHEL file, `SHA512`; `LDF_001` warns: shadow-utils 4.9 has no yescrypt                        |
+| apt                     | no legacy `sources.list` (deb822 only): `APT_100`/`APT_101` pass          | not built                                                                                                   |
+| sudo                    | `sudoers.d/README` is `0440`                                              | no `README` in `sudoers.d`                                                                                  |
+
 Profile files that are not distro specific (`pam.d`, the sudoers files, the cron
-jobs, `profile.d/timeout.sh`) are duplicated verbatim in both contexts, so each
-context stays self-contained and buildable on its own; keep the two copies in
-sync when a profile changes.
+jobs, `profile.d/timeout.sh`) are duplicated verbatim in every context, so each
+context stays self-contained and buildable on its own; keep the copies in sync
+when a profile changes.
 
 ```bash
-just e2e_container_hardened   # hardened OpenSSH containers, both distros
-just e2e_container_weak       # weak OpenSSH containers, both distros
+just e2e_container_hardened   # hardened OpenSSH containers, every distro
+just e2e_container_weak       # weak OpenSSH containers, every distro
 just e2e_container_alpine     # every app and profile on Alpine
 just e2e_container_ubuntu     # every app and profile on Ubuntu
+just e2e_container_debian     # every app and profile on Debian
+just e2e_container_almalinux  # every app and profile on AlmaLinux
 just e2e_container_all        # every app, profile and distro vs baselines
 just e2e_container_update     # save outputs as new baselines
 ```
@@ -286,7 +327,7 @@ in the baselines (see [findings.md](findings.md) and
   Ubuntu those seven are configured and pass. `SSH_045`/`SSH_046` (systemd unit
   files) are skipped on both.
 - cron: `CRN_001`/`CRN_002` (systemd unit files) and `CRN_200`..`CRN_203`
-  (anacron, not installed) are skipped on both distros.
+  (anacron, not installed) are skipped on every distro (AlmaLinux ships `/etc/anacrontab`, `CRN_202`/`CRN_203` run there).
 - sudo: `SUD_900` warns without auditctl, auditd cannot run in an unprivileged
   container.
 
@@ -294,7 +335,7 @@ Every other check passes in every hardened profile, except `SSH_038` on Ubuntu.
 
 ### Adding a new application
 
-1. Create `e2e/container/<app>/alpine/` and `e2e/container/<app>/ubuntu/`, each
+1. Create `e2e/container/<app>/<distro>/` for every distro of `DISTROS`, each
    with a `Containerfile` that runs the app in the foreground and accepts the
    profile name as argument. For apps without a daemon, apply the profile,
    `touch /run/app-ready` and `exec sleep infinity`.

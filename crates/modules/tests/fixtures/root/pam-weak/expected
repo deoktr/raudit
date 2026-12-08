@@ -1,0 +1,14 @@
+# stock Debian stacks
+# `passwd` only includes common-password, no account stack
+PAM_001 Fail
+PAM_002 Fail
+# `sha512` flag on pam_unix
+PAM_003 Fail
+# `nullok` in common-auth
+PAM_004 Fail
+PAM_005 Fail
+# pam_wheel commented out
+PAM_015 Fail
+PAM_024 Fail
+# delay=3000000 < 4000000
+PAM_030 Fail

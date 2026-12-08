@@ -9,13 +9,17 @@ use raudit_core::check::Severity;
 use raudit_modules::sysctl;
 
 macro_rules! add_sysctl_check {
-    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
+    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt, since = $since:expr, $reason:tt) => {
         raudit_core::check::Check::new(
             $id,
             format!("sysctl `{} = {}`", $key, $val).as_str(),
             $severity,
             $tags,
-            || raudit_modules::sysctl::check_sysctl($key, $val),
+            || {
+                raudit_modules::sysctl::check_sysctl_since($key, $since, $reason, || {
+                    raudit_modules::sysctl::check_sysctl($key, $val)
+                })
+            },
             vec![raudit_modules::sysctl::init_sysctl_config],
         )
         .with_fix(&format!(
@@ -23,30 +27,46 @@ macro_rules! add_sysctl_check {
             $key, $val,
         ))
     };
+    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt, absent = $reason:tt) => {
+        raudit_core::check::Check::new(
+            $id,
+            format!("sysctl `{} = {}`", $key, $val).as_str(),
+            $severity,
+            $tags,
+            || raudit_modules::sysctl::check_sysctl_or_absent($key, $val, $reason),
+            vec![raudit_modules::sysctl::init_sysctl_config],
+        )
+        .with_fix(&format!(
+            "Add `{} = {}` in a sysctl config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.",
+            $key, $val,
+        ))
+    };
+    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
+        add_sysctl_check!($id, $severity, $tags, $key, $val, since = (0, 0, 0), "")
+    };
 }
 
 macro_rules! add_sysctl_min_check {
-    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
+    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt, since = $since:expr, $reason:tt) => {
         raudit_core::check::Check::new(
             $id,
             format!("sysctl `{} >= {}`", $key, $val).as_str(),
             $severity,
             $tags,
             || {
-                const VAL: i32 = $val;
-                match raudit_modules::sysctl::get_sysctl_i32_value($key) {
-                    Ok(value) => {
-                        if value >= VAL {
+                raudit_modules::sysctl::check_sysctl_since($key, $since, $reason, || {
+                    const VAL: i32 = $val;
+                    match raudit_modules::sysctl::get_sysctl_i32_value($key) {
+                        Ok(value) if value >= VAL => {
                             (raudit_core::check::CheckState::Pass, Some(format!("{}", value)))
-                        } else {
-                            (
-                                raudit_core::check::CheckState::Fail,
-                                Some(format!("{} < {}", value, VAL)),
-                            )
                         }
+                        Ok(value) => (
+                            raudit_core::check::CheckState::Fail,
+                            Some(format!("{} < {}", value, VAL)),
+                        ),
+                        Err(err) => (raudit_core::check::CheckState::Warning, Some(err)),
                     }
-                    Err(err) => (raudit_core::check::CheckState::Warning, Some(err)),
-                }
+                })
             },
             vec![raudit_modules::sysctl::init_sysctl_config],
         )
@@ -54,6 +74,9 @@ macro_rules! add_sysctl_min_check {
             "Add `{} = {}` (or higher) in a sysctl config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.",
             $key, $val,
         ))
+    };
+    ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
+        add_sysctl_min_check!($id, $severity, $tags, $key, $val, since = (0, 0, 0), "")
     };
 }
 
@@ -233,9 +256,7 @@ pub fn add_checks() {
         },
         vec![sysctl::init_sysctl_config],
     )
-    .with_description(
-        "Restrict the bpf() syscall to users with `CAP_BPF`, unprivileged BPF is a major local privilege escalation surface. Can be 1 or 2, where 2 makes the restriction permanent until reboot. Breaks unprivileged BPF programs (e.g. rootless containers, network monitoring tools), leave it to 0 if using rootless containers.",
-    )
+    .with_description("Restrict the `bpf()` syscall to users with `CAP_BPF`, unprivileged BPF is a major local privilege escalation surface. Can be 1 or 2, where 2 makes the restriction permanent until reboot. Breaks unprivileged BPF programs (e.g. rootless containers, network monitoring tools), leave it to 0 if using rootless containers.")
     .with_fix("Add `kernel.unprivileged_bpf_disabled = 1` (or 2) in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
@@ -269,7 +290,6 @@ pub fn add_checks() {
     .with_description("Permanently disable module loading once set. Any later attempt by an attacker, even with `CAP_SYS_MODULE` and root, to load a module is rejected by the kernel. This could prevent loading backdoor or vulnerable modules. For systems needing hot-add drivers, it prevents legitimate module loading.")
     .register();
 
-    // FIXME: only available on some kernels
     add_sysctl_check!(
         "SYK_015",
         Severity::High,
@@ -277,7 +297,9 @@ pub fn add_checks() {
         "kernel.unprivileged_userns_clone",
         0
     )
-    .with_description("Disable unprivileged user namespaces. Unprivileged userns_clone greatly increases the attack surface for local privilege escalation. Note that disabling this will prevent Docker and Podman from working rootless.")
+    // Debian kernel patch (also carried by Ubuntu), mainline never merged it
+    .skip_when(|| !std::path::Path::new("/proc/sys/kernel/unprivileged_userns_clone").exists())
+    .with_description("Disable unprivileged user namespaces. Unprivileged `userns_clone` greatly increases the attack surface for local privilege escalation. Note that disabling this will prevent Docker and Podman from working rootless. Only Debian and Ubuntu kernels provide this knob (Debian kernel patch), so the check is skipped elsewhere: use `user.max_user_namespaces = 0` (`SYU_001`) there.")
     .with_link("https://gitlab.com/apparmor/apparmor/-/wikis/unprivileged_userns_restriction")
     .register();
 
@@ -305,7 +327,7 @@ pub fn add_checks() {
         },
         vec![sysctl::init_sysctl_config],
     )
-    .with_description("Limit ptrace() as it enables programs to inspect and modify other active processes. Prevents native code debugging which some programs use as a method to detect tampering. May cause breakages in anti-cheat software and programs running under Proton/WINE.
+    .with_description("Limit `ptrace()` as it enables programs to inspect and modify other active processes. Prevents native code debugging which some programs use as a method to detect tampering. May cause breakages in anti-cheat software and programs running under Proton/WINE.
   - 1: Avoid non-ancestor ptrace access to running processes and their creds.
   - 2: Restrict ptrace access to processes with `CAP_SYS_PTRACE`.
   - 3: Completely disable ptrace.")
@@ -317,9 +339,11 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "server", "workstation"],
         "kernel.io_uring_disabled",
-        2
+        2,
+        since = (6, 6, 0),
+        "the running kernel cannot disable io_uring"
     )
-    .with_description("Disable the io_uring interface for all processes (2 = disabled for everyone, 1 = restricted to privileged users). io_uring is a leading cause of numerous kernel exploits. Only applications using io_uring are affected, other asynchronous I/O (io_submit, POSIX AIO) keeps working, but io_uring users fall back to slower read/write paths. Applicable when using Linux kernel >= 6.6.")
+    .with_description("Disable the `io_uring` interface for all processes (2 = disabled for everyone, 1 = restricted to privileged users). `io_uring` is a leading cause of numerous kernel exploits. Only applications using `io_uring` are affected, other asynchronous I/O (`io_submit`, POSIX AIO) keeps working, but `io_uring` users fall back to slower read/write paths. Applicable when using Linux kernel >= 6.6.")
     .register();
 
     add_sysctl_check!(
@@ -342,7 +366,6 @@ pub fn add_checks() {
     .with_description("Set core dump file name to `core.PID` instead of `core` as a form of defense-in-depth. Only useful if PID listings are hidden from non-root users and core dumps are permitted.")
     .register();
 
-    // TODO: verify kernel version to be above v6.2
     check::Check::new(
         "SYK_020",
         "sysctl `kernel.warn_limit` >= 1 and <= 100",
@@ -350,7 +373,11 @@ pub fn add_checks() {
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
             const VAL: i32 = 100;
-            match sysctl::get_sysctl_i32_value("kernel.warn_limit") {
+            sysctl::check_sysctl_since(
+                "kernel.warn_limit",
+                (6, 2, 0),
+                "the running kernel cannot panic after a number of warnings",
+                || match sysctl::get_sysctl_i32_value("kernel.warn_limit") {
                 Ok(value) => {
                     if (1..=VAL).contains(&value) {
                         (check::CheckState::Pass, Some(format!("{}", value)))
@@ -362,7 +389,8 @@ pub fn add_checks() {
                     }
                 }
                 Err(err) => (check::CheckState::Warning, Some(err)),
-            }
+            },
+            )
         },
         vec![sysctl::init_sysctl_config],
     )
@@ -370,7 +398,6 @@ pub fn add_checks() {
     .with_fix("Add `kernel.warn_limit = 100` (any value between 1 and 100) in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
-    // TODO: kernel >= 6.2
     check::Check::new(
         "SYK_021",
         "sysctl `kernel.oops_limit` >= 1 and <= 100",
@@ -378,7 +405,11 @@ pub fn add_checks() {
         vec!["sysctl", "KSPP", "server", "workstation"],
         || {
             const VAL: i32 = 100;
-            match sysctl::get_sysctl_i32_value("kernel.oops_limit") {
+            sysctl::check_sysctl_since(
+                "kernel.oops_limit",
+                (6, 2, 0),
+                "the running kernel cannot panic after a number of oopses",
+                || match sysctl::get_sysctl_i32_value("kernel.oops_limit") {
                 Ok(value) => {
                     if (1..=VAL).contains(&value) {
                         (check::CheckState::Pass, Some(format!("{}", value)))
@@ -390,7 +421,8 @@ pub fn add_checks() {
                     }
                 }
                 Err(err) => (check::CheckState::Warning, Some(err)),
-            }
+            },
+            )
         },
         vec![sysctl::init_sysctl_config],
     )
@@ -467,7 +499,7 @@ pub fn add_checks() {
         },
         vec![sysctl::init_sysctl_config],
     )
-    .with_description("Keep the shipped seccomp audit-logging list non-empty (kill_process kill_thread trap errno user_notif trace log). Emptying it blinds monitoring of seccomp-blocked exploitation attempts.")
+    .with_description("Keep the shipped seccomp audit-logging list non-empty (`kill_process` `kill_thread` trap errno `user_notif` trace log). Emptying it blinds monitoring of seccomp-blocked exploitation attempts.")
     .with_fix("Set `kernel.seccomp.actions_logged` to the shipped default list in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
@@ -493,7 +525,9 @@ pub fn add_checks() {
         },
         vec![sysctl::init_sysctl_config],
     )
-    .with_description("GID exempted from io_uring_disabled = 2. Leave unset (-1, or 0) so no group bypasses the io_uring restriction.")
+    // the group exemption only exists alongside `io_uring_disabled`, see SYK_017
+    .skip_when(|| raudit_modules::kernel::skip_kernel_before((6, 6, 0)))
+    .with_description("GID exempted from `io_uring_disabled` = 2. Leave unset (-1, or 0) so no group bypasses the `io_uring` restriction.")
     .with_fix("Add `kernel.io_uring_group = -1` in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
@@ -504,7 +538,9 @@ pub fn add_checks() {
         "kernel.apparmor_restrict_unprivileged_userns",
         1
     )
-    .with_description("Restrict unprivileged user namespaces to processes with an AppArmor profile that allows them. Confined rootless containers still work, compared to `kernel.unprivileged_userns_clone = 0`.")
+    // Ubuntu kernel patch, mainline AppArmor never merged the knob
+    .skip_when(raudit_modules::kernel::skip_not_ubuntu_kernel)
+    .with_description("Restrict unprivileged user namespaces to processes with an AppArmor profile that allows them. Confined rootless containers still work, compared to `kernel.unprivileged_userns_clone = 0`. Only Ubuntu kernels provide this knob (it comes from an Ubuntu kernel patch), so the check is skipped elsewhere. On other kernels, `kernel.unprivileged_userns_clone = 0` (Debian kernel patch, `SYK_015`) disables them for unprivileged users, and `user.max_user_namespaces = 0` (mainline, see `SYU_001`) disables them entirely.")
     .with_link("https://gitlab.com/apparmor/apparmor/-/wikis/unprivileged_userns_restriction")
     .register();
 
@@ -513,9 +549,12 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "server", "workstation"],
         "kernel.apparmor_restrict_unprivileged_unconfined",
-        1
+        1,
+        since = (6, 7, 0),
+        "the running kernel cannot restrict unprivileged processes from spawning unconfined AppArmor children"
     )
-    .with_description("Prevent unprivileged processes from spawning unconfined AppArmor children. Keeps the userns/jail restrictions from being trivially escaped into an unconfined process.")
+    .skip_when(raudit_modules::apparmor::skip_no_apparmor)
+    .with_description("Prevent unprivileged processes from spawning unconfined AppArmor children. Keeps the userns/jail restrictions from being trivially escaped into an unconfined process. Skipped when the kernel has no AppArmor.")
     .with_link("https://gitlab.com/apparmor/apparmor/-/wikis/unprivileged_userns_restriction")
     .register();
 
@@ -526,7 +565,7 @@ pub fn add_checks() {
         "kernel.panic_on_warn",
         1
     )
-    .with_description("Panic on kernel WARNings: WARN_ON often means reachable memory corruption, panicking stops continued exploitation. Prone to false-positive reboots from noisy drivers.")
+    .with_description("Panic on kernel WARNings: `WARN_ON` often means reachable memory corruption, panicking stops continued exploitation. Prone to false-positive reboots from noisy drivers.")
     .register();
 
     add_sysctl_check!(
@@ -574,7 +613,9 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "server", "workstation"],
         "kernel.split_lock_mitigate",
-        1
+        1,
+        since = (6, 4, 0),
+        "split locks are not throttled on the running kernel"
     )
     .with_description("Keep split-lock mitigation on (>= 6.4): processes issuing split locks are throttled instead of degrading the whole machine (DoS). Some HPC/realtime workloads need 0.")
     .register();
@@ -609,23 +650,43 @@ pub fn add_checks() {
     .with_description("Keep the lockup detectors enabled (prerequisite for hardlockup detection). Small performance cost.")
     .register();
 
-    add_sysctl_check!(
+    check::Check::new(
         "SYK_040",
+        "sysctl `kernel.modprobe = /sbin/modprobe` or `/usr/sbin/modprobe`",
         Severity::Low,
         vec!["sysctl", "server", "workstation"],
-        "kernel.modprobe",
-        "/sbin/modprobe"
+        || match sysctl::get_sysctl_str_value("kernel.modprobe") {
+            // merged `/usr` kernels default to `/usr/sbin/modprobe`
+            Ok(value) if value == "/sbin/modprobe" || value == "/usr/sbin/modprobe" => {
+                (check::CheckState::Pass, Some(value))
+            }
+            Ok(value) => (
+                check::CheckState::Fail,
+                Some(format!("`{}` != `/sbin/modprobe` or `/usr/sbin/modprobe`", value)),
+            ),
+            Err(err) => (check::CheckState::Warning, Some(err)),
+        },
+        vec![sysctl::init_sysctl_config],
     )
-    .with_description("Binary the kernel executes as root for module autoloading. If replaced, any autoload trigger (an unprivileged socket() call, device open) runs the attacker binary, even with modules_disabled = 1. Verify untampered.")
+    .with_description("Binary the kernel executes as root for module autoloading. If replaced, any autoload trigger (an unprivileged `socket()` call, device open) runs the attacker binary, even with `modules_disabled` = 1. Verify untampered. Merged `/usr` kernels default to `/usr/sbin/modprobe`, older ones to `/sbin/modprobe`, both are accepted.")
+    .with_fix("Add `kernel.modprobe = /sbin/modprobe` (or `/usr/sbin/modprobe`) in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
-    add_sysctl_check!(
+    check::Check::new(
         "SYK_041",
+        "sysctl `kernel.hotplug = `",
         Severity::Low,
         vec!["sysctl", "server", "workstation"],
-        "kernel.hotplug",
-        ""
+        || {
+            sysctl::check_sysctl_or_absent(
+                "kernel.hotplug",
+                "",
+                "kernel built without `CONFIG_UEVENT_HELPER`",
+            )
+        },
+        vec![sysctl::init_sysctl_config],
     )
+    .with_fix("Add `kernel.hotplug = ` in a sysctl config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.")
     .with_description("Legacy uevent helper, must stay empty (udev handles events over netlink). A set value executes as root on hotplug events.")
     .register();
 
@@ -735,7 +796,7 @@ pub fn add_checks() {
         },
         vec![sysctl::init_sysctl_config],
     )
-    .with_description("Disable the miscellaneous binary format virtual file system to prevent unintended code execution. Breaks the ability to execute foreign binary formats via binfmt_misc (e.g. QEMU user-mode emulation for running ARM binaries on x86, running .exe via Wine).")
+    .with_description("Disable the miscellaneous binary format virtual file system to prevent unintended code execution. Breaks the ability to execute foreign binary formats via `binfmt_misc` (e.g. QEMU user-mode emulation for running ARM binaries on x86, running .exe via Wine).")
     .with_fix("Add `fs.binfmt_misc.status = 0` in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
@@ -744,7 +805,8 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "fs", "server", "workstation"],
         "fs.verity.require_signatures",
-        1
+        1,
+        absent = "kernel built without fs-verity (`CONFIG_FS_VERITY_BUILTIN_SIGNATURES`)"
     )
     .with_description("When fs-verity is used, require a valid signature over the verity digest before a file can be opened. Otherwise any Merkle tree is trusted. Only meaningful on systems using fs-verity.")
     .register();
@@ -754,7 +816,9 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         "vm.unprivileged_userfaultfd",
-        0
+        0,
+        since = (5, 2, 0),
+        "any user can call `userfaultfd()` on the running kernel"
     )
     .with_description("Restrict the `userfaultfd()` syscall to users with `CAP_SYS_PTRACE`. Reduces the likelihood of use-after-free exploits from heap sprays. Breaks applications that rely on userfaultfd for user-space paging (e.g. some Java GCs, game engines, databases with memory-mapped files).")
     .register();
@@ -797,7 +861,7 @@ pub fn add_checks() {
         "vm.max_map_count",
         1048576
     )
-    .with_description("Increase the maximum number of memory map areas a process is permitted to utilize. Required to accommodate the very large number of guard pages created by hardened_malloc. At low values, memory-intensive applications hit mmap failures, start-up errors and crashes; raising the limit only costs a slightly larger per-process memory footprint.")
+    .with_description("Increase the maximum number of memory map areas a process is permitted to utilize. Required to accommodate the very large number of guard pages created by `hardened_malloc`. At low values, memory-intensive applications hit mmap failures, start-up errors and crashes; raising the limit only costs a slightly larger per-process memory footprint.")
     .register();
 
     add_sysctl_check!(
@@ -827,9 +891,11 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "server", "workstation"],
         "vm.memfd_noexec",
-        1
+        1,
+        since = (6, 3, 0),
+        "memfds are always executable on the running kernel"
     )
-    .with_description("Create memfds non-executable (>= 6.3): 1 = noexec by default, 2 = enforced (MFD_ALLOW_EXEC rejected). memfd_create is a staple of fileless-malware execution. Breaks JITs that legitimately exec from memfds.")
+    .with_description("Create memfds non-executable (>= 6.3): 1 = noexec by default, 2 = enforced (`MFD_ALLOW_EXEC` rejected). `memfd_create` is a staple of fileless-malware execution. Breaks JITs that legitimately exec from memfds.")
     .register();
 
     add_sysctl_check!(
@@ -857,7 +923,9 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         "dev.tty.ldisc_autoload",
-        0
+        0,
+        since = (5, 1, 0),
+        "any user can autoload TTY line disciplines on the running kernel"
     )
     .with_description("Restrict loading TTY line disciplines to users with `CAP_SYS_MODULE`. Prevents unprivileged users from loading arbitrary line disciplines. May break software that relies on dynamically loading TTY line disciplines (e.g. some serial port tools, pppd).")
     .register();
@@ -867,7 +935,9 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "KSPP", "server", "workstation"],
         "dev.tty.legacy_tiocsti",
-        0
+        0,
+        since = (6, 2, 0),
+        "TIOCSTI is always allowed on the running kernel"
     )
     .with_description("Disable legacy TIOCSTI operations. These can be used to inject keypresses, leading to privilege escalation by pushing characters into a controlling TTY. Will break outdated screen readers that continue to rely on this legacy functionality.")
     .register();
@@ -989,14 +1059,30 @@ pub fn add_checks() {
     .with_description("Enable eBPF JIT compiler hardening. Hardens the JIT compiler against exploitation. Adds a performance penalty to BPF program execution.")
     .register();
 
-    add_sysctl_check!(
+    check::Check::new(
         "SYN_002",
+        "sysctl `net.core.bpf_jit_enable = 0`",
         Severity::High,
         vec!["sysctl", "bpf", "paranoid", "server", "workstation"],
-        "net.core.bpf_jit_enable",
-        0
+        || {
+            let result = sysctl::check_sysctl("net.core.bpf_jit_enable", 0);
+            if result.0 == check::CheckState::Fail
+                && raudit_modules::kconfig::option_enabled("CONFIG_BPF_JIT_ALWAYS_ON") == Some(true)
+            {
+                return (
+                    check::CheckState::Warning,
+                    Some("the kernel is built with `CONFIG_BPF_JIT_ALWAYS_ON`, the JIT cannot be disabled: harden it instead (`SYN_001`, `SYK_011`)".to_string()),
+                );
+            }
+            result
+        },
+        vec![
+            sysctl::init_sysctl_config,
+            raudit_modules::kconfig::init_kernel_build_config,
+        ],
     )
-    .with_description("Disable the eBPF JIT compiler. JIT compilation of BPF programs has been a source of kernel exploits. Falls back to the BPF interpreter, which is significantly slower and increases CPU usage for BPF-heavy workloads (e.g. network filtering, tracing, container runtimes).")
+    .with_description("Disable the eBPF JIT compiler. JIT compilation of BPF programs has been a source of kernel exploits. Falls back to the BPF interpreter, which is significantly slower and increases CPU usage for BPF-heavy workloads (e.g. network filtering, tracing, container runtimes). Kernels built with `CONFIG_BPF_JIT_ALWAYS_ON` (e.g. RHEL) have no interpreter and cannot turn the JIT off: the check warns there instead of failing.")
+    .with_fix("Add `net.core.bpf_jit_enable = 0` in a sysctl config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`. Kernels built with `CONFIG_BPF_JIT_ALWAYS_ON` reject it, rely on `net.core.bpf_jit_harden = 2` and `kernel.unprivileged_bpf_disabled` there.")
     .register();
 
     add_sysctl_check!(
@@ -1037,9 +1123,11 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "server", "workstation"],
         "net.core.devconf_inherit_init_net",
-        1
+        1,
+        since = (5, 1, 0),
+        "new network namespaces cannot inherit the hardened sysctls on the running kernel"
     )
-    .with_description("New network namespaces inherit interface sysctls (rp_filter, redirects, source route...) from init_net instead of weaker kernel defaults. Containers then start with the host's hardened values.")
+    .with_description("New network namespaces inherit interface sysctls (`rp_filter`, redirects, source route...) from `init_net` instead of weaker kernel defaults. Containers then start with the host's hardened values.")
     .register();
 
     add_sysctl_min_check!(
@@ -1049,7 +1137,7 @@ pub fn add_checks() {
         "net.core.fb_tunnels_only_for_init_net",
         1
     )
-    .with_description("Create fallback tunnel devices (sit0, ip6tnl0, ip_vti0...) only in the init namespace (1) or nowhere (2). Removes unused tunnel attack surface from every container namespace.")
+    .with_description("Create fallback tunnel devices (sit0, ip6tnl0, `ip_vti0`...) only in the init namespace (1) or nowhere (2). Removes unused tunnel attack surface from every container namespace.")
     .register();
 
     add_sysctl_check!(
@@ -1370,7 +1458,7 @@ pub fn add_checks() {
         "net.ipv4.tcp_rfc1337",
         1
     )
-    .with_description("Enable RFC 1337 behavior to mitigate TIME_WAIT assassination attacks. Prevents old duplicate segments from interfering with new connections.")
+    .with_description("Enable RFC 1337 behavior to mitigate `TIME_WAIT` assassination attacks. Prevents old duplicate segments from interfering with new connections.")
     .register();
 
     // TODO: remove? mostly not a problem anymore?
@@ -1512,7 +1600,7 @@ pub fn add_checks() {
         "net.ipv4.conf.default.route_localnet",
         0
     )
-    .with_description("conf.default counterpart of SYN_075: never route 127.0.0.0/8 onto external networks. Loopback-routable hosts are trivially spoofable/MITM-able.")
+    .with_description("conf.default counterpart of `SYN_075`: never route 127.0.0.0/8 onto external networks. Loopback-routable hosts are trivially spoofable/MITM-able.")
     .register();
 
     add_sysctl_check!(
@@ -1522,7 +1610,7 @@ pub fn add_checks() {
         "net.ipv4.conf.default.accept_local",
         0
     )
-    .with_description("conf.default counterpart of SYN_067: reject packets with this host's own source address arriving externally (local-net spoofing).")
+    .with_description("conf.default counterpart of `SYN_067`: reject packets with this host's own source address arriving externally (local-net spoofing).")
     .register();
 
     add_sysctl_check!(
@@ -1532,7 +1620,7 @@ pub fn add_checks() {
         "net.ipv4.conf.default.arp_filter",
         1
     )
-    .with_description("conf.default counterpart of SYN_070: answer ARP only when the target IP is configured on the receiving interface. Prevents ARP confusion on multi-homed hosts.")
+    .with_description("conf.default counterpart of `SYN_070`: answer ARP only when the target IP is configured on the receiving interface. Prevents ARP confusion on multi-homed hosts.")
     .register();
 
     add_sysctl_check!(
@@ -1542,7 +1630,7 @@ pub fn add_checks() {
         "net.ipv4.conf.default.drop_gratuitous_arp",
         1
     )
-    .with_description("conf.default counterpart of SYN_076: drop gratuitous ARP. GARP is the canonical ARP-cache-poisoning vehicle.")
+    .with_description("conf.default counterpart of `SYN_076`: drop gratuitous ARP. GARP is the canonical ARP-cache-poisoning vehicle.")
     .register();
 
     add_sysctl_check!(
@@ -1704,7 +1792,7 @@ pub fn add_checks() {
         "net.ipv4.icmp_msgs_burst",
         50
     )
-    .with_description("Burst companion of icmp_msgs_per_sec. Keep the default 50.")
+    .with_description("Burst companion of `icmp_msgs_per_sec`. Keep the default 50.")
     .register();
 
     add_sysctl_min_check!(
@@ -1756,7 +1844,7 @@ pub fn add_checks() {
         "net.ipv4.tcp_challenge_ack_limit",
         1000
     )
-    .with_description("Challenge-ACK limit against CVE-2016-5696 blind in-window attacks. Do not lower it on old kernels (INT_MAX on >= 5.19).")
+    .with_description("Challenge-ACK limit against CVE-2016-5696 blind in-window attacks. Do not lower it on old kernels (`INT_MAX` on >= 5.19).")
     .register();
 
     add_sysctl_max_check!(
@@ -1844,7 +1932,9 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.icmp.echo_ignore_all",
-        1
+        1,
+        since = (4, 20, 0),
+        "ICMPv6 echo requests cannot be ignored on the running kernel"
     )
     .with_description("Drop all incoming ICMPv6 echo requests (ping). Only the echo type is ignored, the rest of ICMPv6 is untouched since IPv6 depends on it for neighbor discovery and path MTU discovery. Reduces network-based fingerprinting at the cost of ping-based diagnostics.")
     .register();
@@ -2016,7 +2106,9 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.icmp.echo_ignore_anycast",
-        1
+        1,
+        since = (5, 0, 0),
+        "ICMPv6 anycast echo requests cannot be ignored on the running kernel"
     )
     .with_description("Ignore ICMPv6 echo requests sent to anycast addresses. Prevents fingerprinting and abuse of anycast addresses. Breaks network diagnostic tools (e.g. ping) to anycast addresses.")
     .register();
@@ -2026,7 +2118,9 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.icmp.echo_ignore_multicast",
-        1
+        1,
+        since = (5, 0, 0),
+        "ICMPv6 multicast echo requests cannot be ignored on the running kernel"
     )
     .with_description("Ignore ICMPv6 echo requests sent to multicast addresses. Prevents the host from being driven as a smurf-style amplifier and reduces fingerprinting. Breaks network diagnostic tools (e.g. ping) to multicast addresses.")
     .register();
@@ -2116,7 +2210,8 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.conf.all.accept_untracked_na",
-        0
+        0,
+        absent = "the running kernel never accepts untracked neighbor advertisements"
     )
     .with_description("Do not create/refresh neighbor-cache entries from unsolicited untracked NAs. Accepting them is a direct ND cache-poisoning (on-link MITM) vector. Keep default 0.")
     .register();
@@ -2126,7 +2221,8 @@ pub fn add_checks() {
         Severity::Medium,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.conf.default.accept_untracked_na",
-        0
+        0,
+        absent = "the running kernel never accepts untracked neighbor advertisements"
     )
     .with_description("Do not create/refresh neighbor-cache entries from unsolicited untracked NAs by default. Accepting them is a direct ND cache-poisoning (on-link MITM) vector.")
     .register();
@@ -2276,7 +2372,7 @@ pub fn add_checks() {
         },
         vec![sysctl::init_sysctl_config],
     )
-    .with_description("ICMPv6 twin of SYN_064: rate-limit outgoing ICMPv6 errors to block rate side channels and slow reconnaissance. Kernel default 100. Must be non-zero, 0 disables the rate limiting entirely.")
+    .with_description("ICMPv6 twin of `SYN_064`: rate-limit outgoing ICMPv6 errors to block rate side channels and slow reconnaissance. Kernel default 100. Must be non-zero, 0 disables the rate limiting entirely.")
     .with_fix("Add `net.ipv6.icmp.ratelimit = 100` (any value between 1 and 100) in `/etc/sysctl.d/*.conf` and run `sysctl --system`.")
     .register();
 
@@ -2285,7 +2381,9 @@ pub fn add_checks() {
         Severity::Informational,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.icmp.ratemask",
-        "0-1,3-127"
+        "0-1,3-127",
+        since = (5, 2, 0),
+        "the ICMPv6 rate-limited types cannot be configured on the running kernel"
     )
     .with_description("ICMPv6 types covered by ratelimit, a range list (not the IPv4 bitmask). Default 0-1,3-127 covers all types except Packet Too Big (type 2, needed for PMTUD).")
     .register();
@@ -2317,7 +2415,7 @@ pub fn add_checks() {
         "net.ipv6.max_dst_opts_length",
         65536
     )
-    .with_description("Cap total destination-options length. The INT_MAX default allows huge option blobs to burn CPU.")
+    .with_description("Cap total destination-options length. The `INT_MAX` default allows huge option blobs to burn CPU.")
     .register();
 
     add_sysctl_max_check!(
@@ -2327,7 +2425,7 @@ pub fn add_checks() {
         "net.ipv6.max_hbh_length",
         65536
     )
-    .with_description("Cap total hop-by-hop-options length. The INT_MAX default allows huge option blobs to burn CPU.")
+    .with_description("Cap total hop-by-hop-options length. The `INT_MAX` default allows huge option blobs to burn CPU.")
     .register();
 
     add_sysctl_max_check!(
@@ -2375,9 +2473,10 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.conf.all.rpl_seg_enabled",
-        0
+        0,
+        absent = "kernel built without RPL source routing support"
     )
-    .with_description("Keep RPL source routing disabled (same rationale as seg6_enabled).")
+    .with_description("Keep RPL source routing disabled (same rationale as `seg6_enabled`).")
     .register();
 
     add_sysctl_check!(
@@ -2385,10 +2484,11 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.conf.default.rpl_seg_enabled",
-        0
+        0,
+        absent = "kernel built without RPL source routing support"
     )
     .with_description(
-        "Keep RPL source routing disabled by default (same rationale as seg6_enabled).",
+        "Keep RPL source routing disabled by default (same rationale as `seg6_enabled`).",
     )
     .register();
 
@@ -2397,9 +2497,10 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.conf.all.ioam6_enabled",
-        0
+        0,
+        absent = "kernel built without IOAM support"
     )
-    .with_description("Keep in-situ OAM disabled (same rationale as seg6_enabled).")
+    .with_description("Keep in-situ OAM disabled (same rationale as `seg6_enabled`).")
     .register();
 
     add_sysctl_check!(
@@ -2407,9 +2508,10 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "ipv6", "server", "workstation"],
         "net.ipv6.conf.default.ioam6_enabled",
-        0
+        0,
+        absent = "kernel built without IOAM support"
     )
-    .with_description("Keep in-situ OAM disabled by default (same rationale as seg6_enabled).")
+    .with_description("Keep in-situ OAM disabled by default (same rationale as `seg6_enabled`).")
     .register();
 
     add_sysctl_check!(
@@ -2419,7 +2521,7 @@ pub fn add_checks() {
         "net.netfilter.nf_conntrack_tcp_be_liberal",
         0
     )
-    .with_description("Keep strict TCP window tracking. Out-of-window segments are marked INVALID and dropped by policy firewalls (blind RST/SYN-injection hardening). 1 accepts them, weakening stateful filtering.")
+    .with_description("Keep strict TCP window tracking. Out-of-window segments are marked `INVALID` and dropped by policy firewalls (blind RST/SYN-injection hardening). 1 accepts them, weakening stateful filtering.")
     .register();
 
     add_sysctl_check!(
@@ -2427,9 +2529,10 @@ pub fn add_checks() {
         Severity::Low,
         vec!["sysctl", "server", "workstation"],
         "net.netfilter.nf_conntrack_tcp_ignore_invalid_rst",
-        0
+        0,
+        absent = "the running kernel always marks out-of-window RSTs `INVALID`"
     )
-    .with_description("Keep marking out-of-window RSTs INVALID (default). Combined with an INVALID-drop rule this defeats blind RST teardown of tracked connections.")
+    .with_description("Keep marking out-of-window RSTs `INVALID` (default). Combined with an INVALID-drop rule this defeats blind RST teardown of tracked connections.")
     .register();
 
     add_sysctl_check!(
@@ -2439,7 +2542,7 @@ pub fn add_checks() {
         "net.netfilter.nf_conntrack_tcp_loose",
         0
     )
-    .with_description("Do not pick up mid-stream connections as ESTABLISHED. Strict mode forces every connection through NEW-state rules. Breaks asymmetric routing and firewall failover.")
+    .with_description("Do not pick up mid-stream connections as `ESTABLISHED`. Strict mode forces every connection through NEW-state rules. Breaks asymmetric routing and firewall failover.")
     .register();
 
     add_sysctl_check!(
@@ -2449,7 +2552,7 @@ pub fn add_checks() {
         "net.netfilter.nf_conntrack_checksum",
         1
     )
-    .with_description("Keep L4 checksum verification of incoming packets. Corrupt packets become INVALID instead of being tracked. Small CPU cost, mostly moot with NIC checksum offload.")
+    .with_description("Keep L4 checksum verification of incoming packets. Corrupt packets become `INVALID` instead of being tracked. Small CPU cost, mostly moot with NIC checksum offload.")
     .register();
 
     add_sysctl_check!(
@@ -2459,7 +2562,7 @@ pub fn add_checks() {
         "net.netfilter.nf_conntrack_log_invalid",
         0
     )
-    .with_description("Detection option: log INVALID packets per protocol (255 = any). Very noisy under scan/attack, keep off by default.")
+    .with_description("Detection option: log `INVALID` packets per protocol (255 = any). Very noisy under scan/attack, keep off by default.")
     .register();
 
     add_sysctl_check!(
@@ -2467,7 +2570,8 @@ pub fn add_checks() {
         Severity::Informational,
         vec!["sysctl", "server", "workstation"],
         "net.netfilter.nf_hooks_lwtunnel",
-        0
+        0,
+        absent = "lightweight-tunnel netfilter hooks are not available on the running kernel"
     )
     .with_description("One-way switch (cannot be disabled once enabled). Leave off unless lightweight-tunnel netfilter hooks are required.")
     .register();

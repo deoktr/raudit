@@ -1,0 +1,11 @@
+{
+  "storage-driver": "vfs",
+  "icc": true,
+  "iptables": false,
+  "log-level": "debug",
+  "live-restore": false,
+  "userland-proxy": true,
+  "insecure-registries": ["registry.example.com:5000"],
+  "experimental": true,
+  "hosts": ["unix:///var/run/docker.sock", "tcp://127.0.0.1:2375"]
+}

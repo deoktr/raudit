@@ -29,8 +29,8 @@ running a shell, executing scripts that fork, some CI/CD tooling).
 Refuse to run unless sudo is invoked from a real tty, blocking exploitation
 paths via cron jobs or web shells. This slows down attacks but does not
 completely prevent them, just makes it a bit harder. May break remote management
-tools, can be ignored for a remote management user with: `Defaults:user
-!noexec`.
+tools, can be ignored for a remote management user with:
+`Defaults:user !noexec`.
 
 **Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults requiretty`
 
@@ -73,8 +73,8 @@ simply because PATH started with `.`.
 
 Abort the password prompt after 1 minute idle.
 
-**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults
-passwd_timeout=1`
+**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add:
+`Defaults passwd_timeout=1`
 
 ## SUD_007: sudo default `env_reset` is set
 
@@ -82,10 +82,10 @@ passwd_timeout=1`
 - Tags: `sudo`, `server`, `workstation`
 
 Start the command with a minimal, sanitized environment (only variables on
-env_keep survive), blocks LD_PRELOAD-style attacks. Breaks scripts and
+`env_keep` survive), blocks `LD_PRELOAD`-style attacks. Breaks scripts and
 applications that depend on user environment variables (e.g. PATH
 customizations, application-specific env vars) unless explicitly added to
-env_keep.
+`env_keep`.
 
 **Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults env_reset`
 
@@ -96,8 +96,8 @@ env_keep.
 
 Never cache credentials, every sudo invocation re-prompts for the password.
 
-**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults
-timestamp_timeout=0`
+**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add:
+`Defaults timestamp_timeout=0`
 
 ## SUD_010: sudo default `mail_badpass` is set
 
@@ -117,8 +117,8 @@ password at the sudo prompt.
 Append a record of every sudo command (success and failure) to this file in
 addition to syslog.
 
-**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults
-logfile="/var/log/sudo.log"`
+**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add:
+`Defaults logfile="/var/log/sudo.log"`
 
 ## SUD_012: sudo default `secure_path` is set
 
@@ -129,8 +129,8 @@ Without `secure_path` sudo inherits the caller's PATH, a user-writable directory
 earlier in it substitutes the command the rule meant to grant. `ignore_dot` only
 neutralises the `.` entry, not a planted `/home/foo/bin/systemctl`.
 
-**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults
-secure_path=\"/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin\"`
+**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add:
+`Defaults secure_path=\"/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin\"`
 
 ## SUD_013: sudo default `lecture="always"` is set
 
@@ -141,8 +141,8 @@ The sudo lecture warns users about the responsibilities and risks of elevated
 privileges before every invocation. Always-on mode ensures the warning is never
 silently skipped.
 
-**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults
-lecture="always"`
+**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add:
+`Defaults lecture="always"`
 
 ## SUD_014: sudo default `lecture_file="/usr/share/doc/sudo_lecture.txt"` is set
 
@@ -152,9 +152,9 @@ lecture="always"`
 Point the sudo lecture at an organization-specific text so every sudo invocation
 reminds users of local policy instead of the default generic warning.
 
-**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults
-lecture_file="/usr/share/doc/sudo_lecture.txt"` and provide that file with the
-org's warning text.
+**Fix:** In `/etc/sudoers` or `/etc/sudoers.d/*` add:
+`Defaults lecture_file="/usr/share/doc/sudo_lecture.txt"` and provide that file
+with the org's warning text.
 
 ## SUD_015: sudoers config does not contain `NOPASSWD`
 
@@ -214,7 +214,7 @@ Sudo will intentionally not use configurations that are world-writable or
 -readable, otherwise this could lead to privilege escalation. A stricter mode
 (0400 for example) is accepted, sudo reads the file as root.
 
-**Fix:** chmod 440 /etc/sudoers
+**Fix:** `chmod 440 /etc/sudoers`
 
 ## SUD_201: /etc/sudoers config file is owned by root
 
@@ -224,7 +224,7 @@ Sudo will intentionally not use configurations that are world-writable or
 Sudo will intentionally not use configurations that are world-writable or
 -readable, otherwise this could lead to privilege escalation.
 
-**Fix:** chown root:root /etc/sudoers
+**Fix:** `chown root:root /etc/sudoers`
 
 ## SUD_202: /etc/sudoers.d/ files have permissions 440 or stricter
 
@@ -236,7 +236,7 @@ Sudo will intentionally not use configurations that are world-writable or
 sudo reads are audited, the same filter as sudo applies: dot files, `~` backups
 and the distro `README` are ignored.
 
-**Fix:** chmod -R 440 /etc/sudoers.d/*
+**Fix:** `chmod -R 440 /etc/sudoers.d/*`
 
 ## SUD_203: /etc/sudoers.d/ files are owned by root
 
@@ -248,7 +248,7 @@ Sudo will intentionally not use configurations that are world-writable or
 sudo reads are audited, the same filter as sudo applies: dot files, `~` backups
 and the distro `README` are ignored.
 
-**Fix:** chown -R root:root /etc/sudoers.d/*
+**Fix:** `chown -R root:root /etc/sudoers.d/*`
 
 ## SUD_204: /etc/sudoers.d directory is owned by root
 
@@ -258,7 +258,7 @@ and the distro `README` are ignored.
 Sudo will intentionally not use configurations that are world-writable or
 -readable, otherwise this could lead to privilege escalation.
 
-**Fix:** chown root:root /etc/sudoers.d
+**Fix:** `chown root:root /etc/sudoers.d`
 
 ## SUD_205: /etc/sudoers.d directory has permissions 750 or stricter
 
@@ -268,7 +268,7 @@ Sudo will intentionally not use configurations that are world-writable or
 Sudo will intentionally not use configurations that are world-writable or
 -readable, otherwise this could lead to privilege escalation.
 
-**Fix:** chmod 0750 /etc/sudoers.d
+**Fix:** `chmod 0750 /etc/sudoers.d`
 
 ## SUD_900: Audit rule for sudo log file is present
 

@@ -1,0 +1,33 @@
+# Debian image running MariaDB with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The Debian release is pinned (trixie, MariaDB 11.8): Debian ships MariaDB
+# instead of Oracle MySQL, binary `mariadbd`, Debian `/etc/mysql/my.cnf` layout
+# (an alternatives symlink with `!includedir` drop-ins, replaced by the
+# profile). The data directory is initialized at build time and a self-signed
+# certificate is generated for the TLS listener.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        mariadb-server \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/lib/mysql \
+    && mkdir -p /var/lib/mysql /run/mysqld /var/lib/mysql-files /etc/mysql/tls \
+    && chown mysql:mysql /var/lib/mysql /run/mysqld /var/lib/mysql-files \
+    && chmod 750 /var/lib/mysql /var/lib/mysql-files \
+    && mariadb-install-db --user=mysql --datadir=/var/lib/mysql --skip-test-db \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/mysql/tls/e2e.key \
+        -out /etc/mysql/tls/e2e.crt \
+    && chown -R mysql:mysql /etc/mysql/tls \
+    && chmod 600 /etc/mysql/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

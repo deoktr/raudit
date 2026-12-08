@@ -1,0 +1,28 @@
+# Ubuntu image running HAProxy with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The Ubuntu release is pinned to the LTS the QEMU e2e VMs run (noble). Noble
+# ships OpenSSL 3.0, without ML-KEM, so the post-quantum checks (HAP_004,
+# HAP_006) fail even in the hardened profile. A self-signed certificate is
+# generated at build time for the TLS listeners.
+FROM docker.io/ubuntu:24.04
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        haproxy \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/haproxy/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/haproxy/tls/e2e.key \
+        -out /etc/haproxy/tls/e2e.crt \
+    && cat /etc/haproxy/tls/e2e.crt /etc/haproxy/tls/e2e.key > /etc/haproxy/tls/e2e.pem \
+    && chmod 600 /etc/haproxy/tls/e2e.key /etc/haproxy/tls/e2e.pem
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

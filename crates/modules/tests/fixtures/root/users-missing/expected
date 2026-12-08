@@ -1,0 +1,18 @@
+# no /etc/passwd nor /etc/shadow: unreadable data is a warning
+USR_001 Warning
+USR_002 Warning
+USR_003 Warning
+USR_005 Warning
+USR_006 Warning
+USR_007 Warning
+USR_008 Warning
+USR_009 Warning
+USR_010 Warning
+USR_011 Warning
+USR_012 Warning
+USR_016 Warning
+USR_017 Warning
+# missing /etc/securetty is fine
+USR_004 Pass
+# missing /etc/default/useradd
+USR_018 Warning

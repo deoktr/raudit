@@ -3,11 +3,27 @@
 import argparse
 import json
 import logging
+import re
 import sys
 
 logger = logging.getLogger(__name__)
 
-SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001", "SYT_010"]
+# MNT_100 names the root device, `sda` or `sdb` depending on the order QEMU
+# enumerates the disks.
+SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001", "SYT_010", "MNT_100"]
+
+# Findings whose messages list container ids (short or full), random on every
+# run: the ids are replaced by a placeholder.
+CONTAINER_ID_PREFIXES = ("DCK_", "PDM_")
+CONTAINER_ID_RE = re.compile(r"\b[0-9a-f]{12}(?:[0-9a-f]{52})?\b")
+
+
+def normalize_message(uid, message):
+    """Replace the container ids in the message of a container finding."""
+
+    if isinstance(message, str) and uid and uid.startswith(CONTAINER_ID_PREFIXES):
+        return CONTAINER_ID_RE.sub("<container>", message)
+    return message
 
 VOLATILE_KEYS = [
     "time",
@@ -50,6 +66,8 @@ def strip_volatile(data):
                 continue
             if key == "message" and uid in SKIP_MESSAGE:
                 continue
+            if key == "message":
+                value = normalize_message(uid, value)
             if key == "product" and isinstance(value, dict) and "version" in value:
                 value = {**value, "version": ""}
             out[key] = strip_volatile(value)
@@ -154,8 +172,8 @@ def compare_findings(base, target) -> int:
             )
             out += 1
 
-        base_message = base_finding.get("message")
-        target_message = target_finding.get("message")
+        base_message = normalize_message(finding_id, base_finding.get("message"))
+        target_message = normalize_message(finding_id, target_finding.get("message"))
         if finding_id not in SKIP_MESSAGE and base_message != target_message:
             logger.warning(
                 f"finding {finding_id} do not have same message: '{base_message}' != '{target_message}'"

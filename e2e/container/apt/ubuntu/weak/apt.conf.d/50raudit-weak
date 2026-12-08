@@ -10,3 +10,9 @@ Acquire::AllowInsecureRepositories "true";
 Acquire::AllowDowngradeToInsecureRepositories "true";
 APT::Sandbox::Seccomp "true";
 Unattended-Upgrade::Remove-Unused-Dependencies "false";
+// authentication and freshness checks disabled (APT_012..APT_016)
+Acquire::Check-Valid-Until "false";
+Acquire::Check-Date "no";
+Acquire::AllowWeakRepositories "true";
+Acquire::https::Verify-Peer "false";
+Acquire::https::Verify-Host "off";

@@ -137,10 +137,10 @@ useful for live kernel patching without rebooting.
 - Severity: Medium
 - Tags: `sysctl`, `bpf`, `KSPP`, `server`, `workstation`
 
-Restrict the bpf() syscall to users with `CAP_BPF`, unprivileged BPF is a major
-local privilege escalation surface. Can be 1 or 2, where 2 makes the restriction
-permanent until reboot. Breaks unprivileged BPF programs (e.g. rootless
-containers, network monitoring tools), leave it to 0 if using rootless
+Restrict the `bpf()` syscall to users with `CAP_BPF`, unprivileged BPF is a
+major local privilege escalation surface. Can be 1 or 2, where 2 makes the
+restriction permanent until reboot. Breaks unprivileged BPF programs (e.g.
+rootless containers, network monitoring tools), leave it to 0 if using rootless
 containers.
 
 **Fix:** Add `kernel.unprivileged_bpf_disabled = 1` (or 2) in
@@ -189,9 +189,11 @@ hot-add drivers, it prevents legitimate module loading.
 - Severity: High
 - Tags: `sysctl`, `server`, `workstation`
 
-Disable unprivileged user namespaces. Unprivileged userns_clone greatly
+Disable unprivileged user namespaces. Unprivileged `userns_clone` greatly
 increases the attack surface for local privilege escalation. Note that disabling
-this will prevent Docker and Podman from working rootless.
+this will prevent Docker and Podman from working rootless. Only Debian and
+Ubuntu kernels provide this knob (Debian kernel patch), so the check is skipped
+elsewhere: use `user.max_user_namespaces = 0` (`SYU_001`) there.
 
 **Fix:** Add `kernel.unprivileged_userns_clone = 0` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -205,7 +207,7 @@ Links:
 - Severity: Medium
 - Tags: `sysctl`, `KSPP`, `server`, `workstation`
 
-Limit ptrace() as it enables programs to inspect and modify other active
+Limit `ptrace()` as it enables programs to inspect and modify other active
 processes. Prevents native code debugging which some programs use as a method to
 detect tampering. May cause breakages in anti-cheat software and programs
 running under Proton/WINE. - 1: Avoid non-ancestor ptrace access to running
@@ -220,11 +222,11 @@ processes and their creds. - 2: Restrict ptrace access to processes with
 - Severity: Medium
 - Tags: `sysctl`, `server`, `workstation`
 
-Disable the io_uring interface for all processes (2 = disabled for everyone, 1 =
-restricted to privileged users). io_uring is a leading cause of numerous kernel
-exploits. Only applications using io_uring are affected, other asynchronous I/O
-(io_submit, POSIX AIO) keeps working, but io_uring users fall back to slower
-read/write paths. Applicable when using Linux kernel >= 6.6.
+Disable the `io_uring` interface for all processes (2 = disabled for everyone, 1
+= restricted to privileged users). `io_uring` is a leading cause of numerous
+kernel exploits. Only applications using `io_uring` are affected, other
+asynchronous I/O (`io_submit`, POSIX AIO) keeps working, but `io_uring` users
+fall back to slower read/write paths. Applicable when using Linux kernel >= 6.6.
 
 **Fix:** Add `kernel.io_uring_disabled = 2` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -347,9 +349,9 @@ logs with kernel internals.
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
-Keep the shipped seccomp audit-logging list non-empty (kill_process kill_thread
-trap errno user_notif trace log). Emptying it blinds monitoring of
-seccomp-blocked exploitation attempts.
+Keep the shipped seccomp audit-logging list non-empty (`kill_process`
+`kill_thread` trap errno `user_notif` trace log). Emptying it blinds monitoring
+of seccomp-blocked exploitation attempts.
 
 **Fix:** Set `kernel.seccomp.actions_logged` to the shipped default list in
 `/etc/sysctl.d/*.conf` and run `sysctl --system`.
@@ -359,8 +361,8 @@ seccomp-blocked exploitation attempts.
 - Severity: Info
 - Tags: `sysctl`, `server`, `workstation`
 
-GID exempted from io_uring_disabled = 2. Leave unset (-1, or 0) so no group
-bypasses the io_uring restriction.
+GID exempted from `io_uring_disabled` = 2. Leave unset (-1, or 0) so no group
+bypasses the `io_uring` restriction.
 
 **Fix:** Add `kernel.io_uring_group = -1` in `/etc/sysctl.d/*.conf` and run
 `sysctl --system`.
@@ -372,7 +374,11 @@ bypasses the io_uring restriction.
 
 Restrict unprivileged user namespaces to processes with an AppArmor profile that
 allows them. Confined rootless containers still work, compared to
-`kernel.unprivileged_userns_clone = 0`.
+`kernel.unprivileged_userns_clone = 0`. Only Ubuntu kernels provide this knob
+(it comes from an Ubuntu kernel patch), so the check is skipped elsewhere. On
+other kernels, `kernel.unprivileged_userns_clone = 0` (Debian kernel patch,
+`SYK_015`) disables them for unprivileged users, and
+`user.max_user_namespaces = 0` (mainline, see `SYU_001`) disables them entirely.
 
 **Fix:** Add `kernel.apparmor_restrict_unprivileged_userns = 1` in a sysctl
 config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -388,7 +394,7 @@ Links:
 
 Prevent unprivileged processes from spawning unconfined AppArmor children. Keeps
 the userns/jail restrictions from being trivially escaped into an unconfined
-process.
+process. Skipped when the kernel has no AppArmor.
 
 **Fix:** Add `kernel.apparmor_restrict_unprivileged_unconfined = 1` in a sysctl
 config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -402,7 +408,7 @@ Links:
 - Severity: Medium
 - Tags: `sysctl`, `KSPP`, `server`, `workstation`
 
-Panic on kernel WARNings: WARN_ON often means reachable memory corruption,
+Panic on kernel WARNings: `WARN_ON` often means reachable memory corruption,
 panicking stops continued exploitation. Prone to false-positive reboots from
 noisy drivers.
 
@@ -497,17 +503,19 @@ performance cost.
 **Fix:** Add `kernel.watchdog = 1` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 
-## SYK_040: sysctl `kernel.modprobe = /sbin/modprobe`
+## SYK_040: sysctl `kernel.modprobe = /sbin/modprobe` or `/usr/sbin/modprobe`
 
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
 Binary the kernel executes as root for module autoloading. If replaced, any
-autoload trigger (an unprivileged socket() call, device open) runs the attacker
-binary, even with modules_disabled = 1. Verify untampered.
+autoload trigger (an unprivileged `socket()` call, device open) runs the
+attacker binary, even with `modules_disabled` = 1. Verify untampered. Merged
+`/usr` kernels default to `/usr/sbin/modprobe`, older ones to `/sbin/modprobe`,
+both are accepted.
 
-**Fix:** Add `kernel.modprobe = /sbin/modprobe` in a sysctl config file
-`/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
+**Fix:** Add `kernel.modprobe = /sbin/modprobe` (or `/usr/sbin/modprobe`) in
+`/etc/sysctl.d/*.conf` and run `sysctl --system`.
 
 ## SYK_041: sysctl `kernel.hotplug = `
 
@@ -644,8 +652,8 @@ hardlink-based TOCTOU races and information leaks.
 
 Disable the miscellaneous binary format virtual file system to prevent
 unintended code execution. Breaks the ability to execute foreign binary formats
-via binfmt_misc (e.g. QEMU user-mode emulation for running ARM binaries on x86,
-running .exe via Wine).
+via `binfmt_misc` (e.g. QEMU user-mode emulation for running ARM binaries on
+x86, running .exe via Wine).
 
 **Fix:** Add `fs.binfmt_misc.status = 0` in `/etc/sysctl.d/*.conf` and run
 `sysctl --system`.
@@ -717,9 +725,9 @@ bugs. May break some legacy applications or Wine that map low memory addresses.
 
 Increase the maximum number of memory map areas a process is permitted to
 utilize. Required to accommodate the very large number of guard pages created by
-hardened_malloc. At low values, memory-intensive applications hit mmap failures,
-start-up errors and crashes; raising the limit only costs a slightly larger
-per-process memory footprint.
+`hardened_malloc`. At low values, memory-intensive applications hit mmap
+failures, start-up errors and crashes; raising the limit only costs a slightly
+larger per-process memory footprint.
 
 **Fix:** Add `vm.max_map_count = 1048576` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -752,7 +760,7 @@ Non-zero forces the legacy 2.4 mmap layout, weakening ASLR. Ensure it stays 0.
 - Tags: `sysctl`, `server`, `workstation`
 
 Create memfds non-executable (>= 6.3): 1 = noexec by default, 2 = enforced
-(MFD_ALLOW_EXEC rejected). memfd_create is a staple of fileless-malware
+(`MFD_ALLOW_EXEC` rejected). `memfd_create` is a staple of fileless-malware
 execution. Breaks JITs that legitimately exec from memfds.
 
 **Fix:** Add `vm.memfd_noexec = 1` (or higher) in a sysctl config file
@@ -932,10 +940,14 @@ exploitation. Adds a performance penalty to BPF program execution.
 Disable the eBPF JIT compiler. JIT compilation of BPF programs has been a source
 of kernel exploits. Falls back to the BPF interpreter, which is significantly
 slower and increases CPU usage for BPF-heavy workloads (e.g. network filtering,
-tracing, container runtimes).
+tracing, container runtimes). Kernels built with `CONFIG_BPF_JIT_ALWAYS_ON`
+(e.g. RHEL) have no interpreter and cannot turn the JIT off: the check warns
+there instead of failing.
 
 **Fix:** Add `net.core.bpf_jit_enable = 0` in a sysctl config file
-`/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
+`/etc/sysctl.d/*.conf`. Then run `sysctl --system`. Kernels built with
+`CONFIG_BPF_JIT_ALWAYS_ON` reject it, rely on `net.core.bpf_jit_harden = 2` and
+`kernel.unprivileged_bpf_disabled` there.
 
 ## SYN_003: sysctl `net.core.bpf_jit_kallsyms = 0`
 
@@ -965,9 +977,9 @@ non-zero cap. Root-only readable, reports Warning when audited as non-root.
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
-New network namespaces inherit interface sysctls (rp_filter, redirects, source
-route...) from init_net instead of weaker kernel defaults. Containers then start
-with the host's hardened values.
+New network namespaces inherit interface sysctls (`rp_filter`, redirects, source
+route...) from `init_net` instead of weaker kernel defaults. Containers then
+start with the host's hardened values.
 
 **Fix:** Add `net.core.devconf_inherit_init_net = 1` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -977,7 +989,7 @@ with the host's hardened values.
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
-Create fallback tunnel devices (sit0, ip6tnl0, ip_vti0...) only in the init
+Create fallback tunnel devices (sit0, ip6tnl0, `ip_vti0`...) only in the init
 namespace (1) or nowhere (2). Removes unused tunnel attack surface from every
 container namespace.
 
@@ -1343,7 +1355,7 @@ file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: High
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
-Enable RFC 1337 behavior to mitigate TIME_WAIT assassination attacks. Prevents
+Enable RFC 1337 behavior to mitigate `TIME_WAIT` assassination attacks. Prevents
 old duplicate segments from interfering with new connections.
 
 **Fix:** Add `net.ipv4.tcp_rfc1337 = 1` in a sysctl config file
@@ -1458,7 +1470,7 @@ meaningful while unicast forwarding is on.
 - Severity: High
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
-conf.default counterpart of SYN_075: never route 127.0.0.0/8 onto external
+conf.default counterpart of `SYN_075`: never route 127.0.0.0/8 onto external
 networks. Loopback-routable hosts are trivially spoofable/MITM-able.
 
 **Fix:** Add `net.ipv4.conf.default.route_localnet = 0` in a sysctl config file
@@ -1469,8 +1481,8 @@ networks. Loopback-routable hosts are trivially spoofable/MITM-able.
 - Severity: High
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
-conf.default counterpart of SYN_067: reject packets with this host's own source
-address arriving externally (local-net spoofing).
+conf.default counterpart of `SYN_067`: reject packets with this host's own
+source address arriving externally (local-net spoofing).
 
 **Fix:** Add `net.ipv4.conf.default.accept_local = 0` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -1480,7 +1492,7 @@ address arriving externally (local-net spoofing).
 - Severity: High
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
-conf.default counterpart of SYN_070: answer ARP only when the target IP is
+conf.default counterpart of `SYN_070`: answer ARP only when the target IP is
 configured on the receiving interface. Prevents ARP confusion on multi-homed
 hosts.
 
@@ -1492,8 +1504,8 @@ hosts.
 - Severity: High
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
-conf.default counterpart of SYN_076: drop gratuitous ARP. GARP is the canonical
-ARP-cache-poisoning vehicle.
+conf.default counterpart of `SYN_076`: drop gratuitous ARP. GARP is the
+canonical ARP-cache-poisoning vehicle.
 
 **Fix:** Add `net.ipv4.conf.default.drop_gratuitous_arp = 1` in a sysctl config
 file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -1667,7 +1679,7 @@ file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: Low
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
-Burst companion of icmp_msgs_per_sec. Keep the default 50.
+Burst companion of `icmp_msgs_per_sec`. Keep the default 50.
 
 **Fix:** Add `net.ipv4.icmp_msgs_burst = 50` (or lower) in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -1722,7 +1734,7 @@ Keep the minimum outgoing MSS floor from the CVE-2019-11477 (SACK Panic) fixes.
 - Tags: `sysctl`, `ipv4`, `server`, `workstation`
 
 Challenge-ACK limit against CVE-2016-5696 blind in-window attacks. Do not lower
-it on old kernels (INT_MAX on >= 5.19).
+it on old kernels (`INT_MAX` on >= 5.19).
 
 **Fix:** Add `net.ipv4.tcp_challenge_ack_limit = 1000` (or higher) in a sysctl
 config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2313,7 +2325,7 @@ config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: High
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-ICMPv6 twin of SYN_064: rate-limit outgoing ICMPv6 errors to block rate side
+ICMPv6 twin of `SYN_064`: rate-limit outgoing ICMPv6 errors to block rate side
 channels and slow reconnaissance. Kernel default 100. Must be non-zero, 0
 disables the rate limiting entirely.
 
@@ -2358,7 +2370,7 @@ file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: Low
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-Cap total destination-options length. The INT_MAX default allows huge option
+Cap total destination-options length. The `INT_MAX` default allows huge option
 blobs to burn CPU.
 
 **Fix:** Add `net.ipv6.max_dst_opts_length = 65536` (or lower) in a sysctl
@@ -2369,7 +2381,7 @@ config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: Low
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-Cap total hop-by-hop-options length. The INT_MAX default allows huge option
+Cap total hop-by-hop-options length. The `INT_MAX` default allows huge option
 blobs to burn CPU.
 
 **Fix:** Add `net.ipv6.max_hbh_length = 65536` (or lower) in a sysctl config
@@ -2424,7 +2436,7 @@ routing mode is additional parser attack surface.
 - Severity: Low
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-Keep RPL source routing disabled (same rationale as seg6_enabled).
+Keep RPL source routing disabled (same rationale as `seg6_enabled`).
 
 **Fix:** Add `net.ipv6.conf.all.rpl_seg_enabled = 0` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2434,7 +2446,7 @@ Keep RPL source routing disabled (same rationale as seg6_enabled).
 - Severity: Low
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-Keep RPL source routing disabled by default (same rationale as seg6_enabled).
+Keep RPL source routing disabled by default (same rationale as `seg6_enabled`).
 
 **Fix:** Add `net.ipv6.conf.default.rpl_seg_enabled = 0` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2444,7 +2456,7 @@ Keep RPL source routing disabled by default (same rationale as seg6_enabled).
 - Severity: Low
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-Keep in-situ OAM disabled (same rationale as seg6_enabled).
+Keep in-situ OAM disabled (same rationale as `seg6_enabled`).
 
 **Fix:** Add `net.ipv6.conf.all.ioam6_enabled = 0` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2454,7 +2466,7 @@ Keep in-situ OAM disabled (same rationale as seg6_enabled).
 - Severity: Low
 - Tags: `sysctl`, `ipv6`, `server`, `workstation`
 
-Keep in-situ OAM disabled by default (same rationale as seg6_enabled).
+Keep in-situ OAM disabled by default (same rationale as `seg6_enabled`).
 
 **Fix:** Add `net.ipv6.conf.default.ioam6_enabled = 0` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2464,7 +2476,7 @@ Keep in-situ OAM disabled by default (same rationale as seg6_enabled).
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
-Keep strict TCP window tracking. Out-of-window segments are marked INVALID and
+Keep strict TCP window tracking. Out-of-window segments are marked `INVALID` and
 dropped by policy firewalls (blind RST/SYN-injection hardening). 1 accepts them,
 weakening stateful filtering.
 
@@ -2476,8 +2488,8 @@ file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
-Keep marking out-of-window RSTs INVALID (default). Combined with an INVALID-drop
-rule this defeats blind RST teardown of tracked connections.
+Keep marking out-of-window RSTs `INVALID` (default). Combined with an
+INVALID-drop rule this defeats blind RST teardown of tracked connections.
 
 **Fix:** Add `net.netfilter.nf_conntrack_tcp_ignore_invalid_rst = 0` in a sysctl
 config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2487,7 +2499,7 @@ config file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 - Severity: Low
 - Tags: `sysctl`, `server`, `workstation`
 
-Do not pick up mid-stream connections as ESTABLISHED. Strict mode forces every
+Do not pick up mid-stream connections as `ESTABLISHED`. Strict mode forces every
 connection through NEW-state rules. Breaks asymmetric routing and firewall
 failover.
 
@@ -2500,8 +2512,8 @@ failover.
 - Tags: `sysctl`, `server`, `workstation`
 
 Keep L4 checksum verification of incoming packets. Corrupt packets become
-INVALID instead of being tracked. Small CPU cost, mostly moot with NIC checksum
-offload.
+`INVALID` instead of being tracked. Small CPU cost, mostly moot with NIC
+checksum offload.
 
 **Fix:** Add `net.netfilter.nf_conntrack_checksum = 1` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
@@ -2511,8 +2523,8 @@ offload.
 - Severity: Info
 - Tags: `sysctl`, `server`, `workstation`
 
-Detection option: log INVALID packets per protocol (255 = any). Very noisy under
-scan/attack, keep off by default.
+Detection option: log `INVALID` packets per protocol (255 = any). Very noisy
+under scan/attack, keep off by default.
 
 **Fix:** Add `net.netfilter.nf_conntrack_log_invalid = 0` in a sysctl config
 file `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.

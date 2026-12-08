@@ -1,0 +1,33 @@
+# Debian image running OpenSSH with one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` or `weak`.
+#
+# Same layout as the Ubuntu image: Debian's openssh-server is built with PAM,
+# Kerberos and GSSAPI support and glibc has wtmp/lastlog, so `sshd -T` reports
+# the seven build-dependent options (SSH_016..SSH_020, SSH_036, SSH_044), the
+# sftp-server path SSH_042 expects is native and `nogroup` exists.
+#
+# Unlike noble, trixie ships openssh 10.0p2 with `mlkem768x25519-sha256` as the
+# default key exchange, so the hardened profile does not pin KexAlgorithms:
+# SSH_038 passes with the defaults and fails with `--variant pqc` (classical
+# key exchanges kept), as on Alpine. SSH_202 fails even in hardened (needs
+# openssh 10.6).
+#
+# The Debian release is pinned to trixie (13). Package revisions still float
+# inside it and the checks compare against `sshd -T` output, see
+# e2e/findings.md (baseline stability).
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        openssh-server \
+    && rm -rf /var/lib/apt/lists/* \
+    && ssh-keygen -A \
+    && mkdir -p /run/sshd \
+    && chmod 755 /run/sshd
+
+COPY hardened /etc/ssh/profiles/hardened
+COPY weak /etc/ssh/profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

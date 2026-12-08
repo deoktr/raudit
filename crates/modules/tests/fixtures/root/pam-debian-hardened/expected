@@ -1,0 +1,11 @@
+# Debian/Ubuntu layout: services pull the shared stacks with `@include`,
+# bracketed controls stand for `required`
+PAM_001 Pass
+PAM_002 Pass
+PAM_003 Pass
+PAM_004 Pass
+PAM_005 Pass
+PAM_015 Pass
+# deny/unlock_time from /etc/security/faillock.conf
+PAM_024 Pass
+PAM_030 Pass

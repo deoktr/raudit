@@ -1,0 +1,15 @@
+# Hardened Debian apache2: conf-enabled/, sites-enabled/ symlinks, envvars,
+# <IfModule> wrappers, TLSv1.3-only SSLCipherSuite ignored for TLS 1.2
+APA_001 Pass
+APA_002 Pass
+APA_003 Pass
+APA_004 Pass
+APA_005 Pass
+APA_006 Pass
+APA_007 Pass
+APA_008 Pass
+APA_009 Pass
+APA_010 Pass
+APA_011 Pass
+APA_012 Pass
+APA_013 Pass

@@ -1,0 +1,14 @@
+# Debian layout, include_dir conf.d (hidden and non-.conf files skipped),
+# postgresql.auto.conf overrides, pg_hba include_dir, quoted names and
+# line continuation
+PGS_001 Pass
+PGS_002 Pass
+PGS_003 Pass
+PGS_004 Pass
+PGS_005 Pass
+PGS_006 Pass
+PGS_007 Pass
+PGS_008 Pass
+PGS_009 Pass
+PGS_010 Pass
+PGS_011 Pass

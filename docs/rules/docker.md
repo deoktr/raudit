@@ -7,7 +7,7 @@ Docker container engine.
 Checks the Docker daemon configuration and the running containers: privileges,
 capabilities, users, isolation, logging and storage.
 
-43 rules.
+60 rules.
 
 ## DCK_001: Docker containers are not started with the `--privileged` flag
 
@@ -17,6 +17,9 @@ capabilities, users, isolation, logging and storage.
 Privileged containers have full access to the host system, effectively disabling
 all security isolation and allowing container escape to root on the host.
 
+**Fix:** Remove `--privileged` (or `privileged: true` in compose) and grant only
+the specific capabilities and devices the container needs.
+
 ## DCK_002: Docker containers drop all capabilities
 
 - Severity: High
@@ -25,8 +28,11 @@ all security isolation and allowing container escape to root on the host.
 Dropping Linux capabilities reduces the kernel attack surface available to a
 compromised container, limiting the damage an attacker can do if they gain code
 execution. May break containers that require specific capabilities (e.g.
-NET_BIND_SERVICE for binding to low ports, SYS_PTRACE for debugging, NET_RAW for
-raw sockets).
+`NET_BIND_SERVICE` for binding to low ports, `SYS_PTRACE` for debugging,
+`NET_RAW` for raw sockets).
+
+**Fix:** Run containers with `--cap-drop=ALL` and add back only the needed
+capabilities with `--cap-add`.
 
 ## DCK_003: Docker containers run as a specified user
 
@@ -42,17 +48,19 @@ least privilege.
 **Fix:** Set `USER` in the Dockerfile to a non-root UID, or pass `--user <uid>`
 at run time.
 
-## DCK_004: Docker mount point `/var/lib/docker` exists
+## DCK_004: Docker root directory is a separate mount point
 
 - Severity: Medium
 - Tags: `container`, `docker`, `mount`, `CIS`, `server`
 
-A separate filesystem for /var/lib/containers lets the operator apply hardened
-mount options (e.g. nodev, quotas) to container storage and prevents a runaway
-container from filling the root filesystem and breaking host services.
+A separate filesystem for the Docker root directory
+(`docker info -f '{{ .DockerRootDir }}'`, usually `/var/lib/docker`) lets the
+operator apply hardened mount options (e.g. nodev, quotas) to container storage
+and prevents a runaway container from filling the root filesystem and breaking
+host services.
 
-**Fix:** Mount /var/lib/containers as a dedicated filesystem in /etc/fstab,
-consider `nodev` and disk quotas.
+**Fix:** Mount the Docker root directory (usually `/var/lib/docker`) as a
+dedicated filesystem in `/etc/fstab`, consider `nodev` and disk quotas.
 
 Links:
 
@@ -69,6 +77,9 @@ inter-container communication limits blast radius. Breaks legitimate
 inter-container communication on the default bridge network; use custom networks
 with explicit links if containers need to communicate.
 
+**Fix:** In `/etc/docker/daemon.json` set `{"icc": false}`, or start the daemon
+with `--icc=false`, then restart docker.
+
 Links:
 
 - <https://docs.docker.com/reference/cli/dockerd/>
@@ -83,7 +94,7 @@ without excessive noise, enabling effective incident detection and forensic
 analysis.
 
 **Fix:** In `/etc/docker/daemon.json` add `{"log-level": "info"}`, or start the
-daemon with `--no-new-privileges` flag.
+daemon with `--log-level info`.
 
 ## DCK_007: Docker is allowed to make changes to iptables
 
@@ -94,6 +105,9 @@ Docker manages container networking by inserting iptables rules. Disabling this
 breaks port publishing and network isolation, leaving containers exposed or
 unreachable.
 
+**Fix:** In `/etc/docker/daemon.json` remove `"iptables": false`, or remove
+`--iptables=false` from the daemon flags, then restart docker.
+
 ## DCK_008: Docker does not allow insecure registries
 
 - Severity: High
@@ -102,6 +116,9 @@ unreachable.
 Insecure registries allow unencrypted and unauthenticated communication,
 exposing image pulls and pushes to man-in-the-middle attacks and credential
 theft.
+
+**Fix:** In `/etc/docker/daemon.json` remove `insecure-registries`, or remove
+`--insecure-registry` from the daemon flags, and serve registries over TLS.
 
 Links:
 
@@ -116,6 +133,9 @@ The aufs storage driver is deprecated and has known security issues including
 incomplete layer isolation. Using a supported driver reduces the risk of
 container filesystem leaks.
 
+**Fix:** In `/etc/docker/daemon.json` set `{"storage-driver": "overlay2"}`
+instead of `aufs`, then restart docker.
+
 Links:
 
 - <https://docs.docker.com/reference/cli/dockerd/>
@@ -129,6 +149,9 @@ Setting dm.basesize caps the root filesystem size of new containers using the
 devicemapper driver. Growing it beyond the default increases disk consumption
 per container and can exhaust the thin-pool. Most workloads do not need to
 change it.
+
+**Fix:** Remove `dm.basesize` from `storage-opts` in `/etc/docker/daemon.json`
+or from the daemon `--storage-opt` flags, then restart docker.
 
 Links:
 
@@ -168,21 +191,6 @@ Links:
 
 - <https://docs.docker.com/reference/cli/dockerd/>
 
-## DCK_113: Docker builtin seccomp profile is used
-
-- Severity: High
-- Tags: `container`, `docker`, `seccomp`, `server`, `workstation`
-
-Use the builtin seccomp Docker profile to ensure some system calls are
-restricted within containers.
-
-**Fix:** In `/etc/docker/daemon.json` remove `{"seccomp-profile":
-"unconfined"}`, or start the daemon without `--seccomp-profile unconfined` flag.
-
-Links:
-
-- <https://docs.docker.com/reference/cli/dockerd/>
-
 ## DCK_013: Docker live restore is enabled
 
 - Severity: Low
@@ -190,6 +198,9 @@ Links:
 
 Live restore keeps containers running during daemon downtime, preventing denial
 of service during Docker daemon updates or restarts.
+
+**Fix:** In `/etc/docker/daemon.json` set `{"live-restore": true}`, or start the
+daemon with `--live-restore`, then restart docker.
 
 Links:
 
@@ -207,8 +218,8 @@ segmentation. Disabling it may break port publishing on systems where the kernel
 does not support hairpin NAT or when using the default bridge network on some
 platforms.
 
-**Fix:** In `/etc/docker/daemon.json` remove `{"userlad-proxy": false}`, or
-start the daemon without `--userlad-proxy false` flag.
+**Fix:** In `/etc/docker/daemon.json` set `{"userland-proxy": false}`, or start
+the daemon with `--userland-proxy=false`.
 
 Links:
 
@@ -223,6 +234,9 @@ Experimental features are not fully tested and may contain security
 vulnerabilities or unexpected behaviors that could be exploited to compromise
 the Docker host.
 
+**Fix:** In `/etc/docker/daemon.json` remove `"experimental": true`, or remove
+`--experimental` from the daemon flags, then restart docker.
+
 Links:
 
 - <https://docs.docker.com/reference/cli/dockerd/>
@@ -235,6 +249,9 @@ Links:
 If the Docker service file is not owned by root, a non-privileged user could
 modify it to escalate privileges or alter daemon startup behavior.
 
+**Fix:** chown root:root the docker service file
+(`systemctl show -p FragmentPath docker`).
+
 ## DCK_017: Docker service file has permissions 644
 
 - Severity: High
@@ -244,6 +261,9 @@ Overly permissive service file permissions allow unprivileged users to modify
 Docker daemon startup parameters, potentially disabling security features or
 mounting host filesystems.
 
+**Fix:** chmod 644 the docker service file
+(`systemctl show -p FragmentPath docker`).
+
 ## DCK_018: systemd docker socket file is owned by root
 
 - Severity: Critical
@@ -251,6 +271,9 @@ mounting host filesystems.
 
 The Docker socket grants full control over the Docker daemon. If not owned by
 root, an attacker could modify it to intercept or redirect Docker API requests.
+
+**Fix:** chown root:root the docker socket file
+(`systemctl show -p FragmentPath docker.socket`).
 
 ## DCK_019: systemd docker socket file has permissions 644
 
@@ -261,14 +284,19 @@ Overly permissive socket file permissions could allow unauthorized users to
 communicate with the Docker daemon, which is equivalent to root access on the
 host.
 
+**Fix:** chmod 644 the docker socket file
+(`systemctl show -p FragmentPath docker.socket`).
+
 ## DCK_020: Docker etc directory is owned by root
 
 - Severity: High
 - Tags: `container`, `docker`, `CIS`, `server`, `workstation`
 
-The /etc/docker directory contains sensitive configuration including TLS
+The `/etc/docker` directory contains sensitive configuration including TLS
 certificates. Non-root ownership could allow an attacker to tamper with daemon
 configuration or steal credentials.
+
+**Fix:** `chown root:root /etc/docker`
 
 ## DCK_021: Docker etc directory has permissions 755
 
@@ -277,34 +305,42 @@ configuration or steal credentials.
 
 Restrictive directory permissions prevent unauthorized users from reading or
 modifying Docker configuration files, TLS keys, and other sensitive data stored
-in /etc/docker.
+in `/etc/docker`.
+
+**Fix:** `chmod 755 /etc/docker`
 
 ## DCK_022: Docker daemon.json config file is owned by root
 
 - Severity: High
 - Tags: `container`, `docker`, `CIS`, `server`, `workstation`
 
-The daemon.json file controls Docker daemon behavior including security
+The `daemon.json` file controls Docker daemon behavior including security
 settings. Non-root ownership allows unauthorized modification of daemon
 configuration to weaken security controls.
+
+**Fix:** `chown root:root /etc/docker/daemon.json`
 
 ## DCK_023: Docker daemon.json config file has permissions 644
 
 - Severity: High
 - Tags: `container`, `docker`, `CIS`, `server`, `workstation`
 
-Overly permissive daemon.json permissions allow unprivileged users to alter
+Overly permissive `daemon.json` permissions allow unprivileged users to alter
 Docker daemon configuration, potentially enabling insecure registries or
 disabling security features.
+
+**Fix:** `chmod 644 /etc/docker/daemon.json`
 
 ## DCK_024: Docker default config file is owned by root
 
 - Severity: High
 - Tags: `container`, `docker`, `CIS`, `server`, `workstation`
 
-The /etc/default/docker file sets environment variables and options for the
+The `/etc/default/docker` file sets environment variables and options for the
 Docker daemon. Non-root ownership allows unprivileged users to inject malicious
 daemon startup options.
+
+**Fix:** `chown root:root /etc/default/docker`
 
 ## DCK_025: Docker default config file has permissions 644
 
@@ -315,6 +351,8 @@ Overly permissive file permissions on the default Docker config allow local
 users to modify daemon startup parameters, potentially disabling security
 protections.
 
+**Fix:** `chmod 644 /etc/default/docker`
+
 ## DCK_026: Docker sysconfig file is owned by root
 
 - Severity: High
@@ -324,6 +362,8 @@ The sysconfig docker file configures daemon options on RHEL/CentOS systems.
 Non-root ownership could allow an attacker to alter daemon behavior at next
 restart.
 
+**Fix:** `chown root:root /etc/sysconfig/docker`
+
 ## DCK_027: Docker sysconfig file has permissions 644
 
 - Severity: High
@@ -331,6 +371,8 @@ restart.
 
 Overly permissive sysconfig file permissions allow local users to modify Docker
 daemon options on RHEL/CentOS, potentially introducing insecure configurations.
+
+**Fix:** `chmod 644 /etc/sysconfig/docker`
 
 ## DCK_028: Docker containerd socket file is owned by root
 
@@ -341,6 +383,8 @@ The containerd socket provides direct access to the container runtime. Non-root
 ownership could allow unauthorized users to manipulate containers or escape to
 the host.
 
+**Fix:** `chown root:root /run/containerd/containerd.sock`
+
 ## DCK_029: Docker containerd socket file has permissions 660
 
 - Severity: Critical
@@ -349,6 +393,8 @@ the host.
 Overly permissive containerd socket permissions grant unauthorized users access
 to the container runtime, which can be leveraged for privilege escalation to
 root.
+
+**Fix:** `chmod 660 /run/containerd/containerd.sock`
 
 ## DCK_030: Docker swarm mode is disabled
 
@@ -359,6 +405,9 @@ Docker Swarm mode exposes additional attack surface including a distributed
 key-value store and overlay networking. Disabling it when not needed reduces the
 risk of cluster-level compromise.
 
+**Fix:** Leave swarm mode with `docker swarm leave` if the node is not meant to
+be part of a swarm.
+
 ## DCK_031: Docker group is empty
 
 - Severity: Critical
@@ -366,6 +415,9 @@ risk of cluster-level compromise.
 
 Membership in the docker group grants the ability to interact with the Docker
 socket, which effectively provides root-equivalent access to the host system.
+
+**Fix:** Remove users from the docker group with `gpasswd -d <user> docker`, use
+rootless docker or `sudo` instead.
 
 ## DCK_032: Docker containers mount their root filesystem read-only
 
@@ -377,9 +429,160 @@ modifying system files, or tampering with container contents after compromise.
 Forces explicit volume mounts for writable data, improving security posture and
 making containers more immutable.
 
-**Fix:** Start containers with `--read-only` flag, or set `"ReadonlyRootfs":
-true` in container config. Use `--tmpfs` or named volumes for directories that
-need write access.
+**Fix:** Start containers with `--read-only` flag, or set
+`"ReadonlyRootfs": true` in container config. Use `--tmpfs` or named volumes for
+directories that need write access.
+
+## DCK_033: Docker daemon TCP socket requires TLS authentication
+
+- Severity: Critical
+- Tags: `container`, `docker`, `ps`, `CIS`, `server`, `workstation`
+
+A Docker daemon listening on TCP without TLS client verification gives anyone
+who can reach the port full root-equivalent control of the host.
+
+**Fix:** Prefer the local unix socket or SSH (`DOCKER_HOST=ssh://...`). If TCP
+is required, set `"tlsverify": true` with `tlscacert`, `tlscert` and `tlskey` in
+`/etc/docker/daemon.json`.
+
+Links:
+
+- <https://docs.docker.com/engine/security/protect-access/>
+
+## DCK_034: Docker socket is not mounted inside containers
+
+- Severity: Critical
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+A container with the Docker (or containerd) socket mounted can start a
+privileged container and take full control of the host.
+
+**Fix:** Remove the `-v /var/run/docker.sock:/var/run/docker.sock` mount. If API
+access is required, use a filtering proxy that only exposes the needed
+endpoints.
+
+## DCK_035: Docker containers are not running with an unconfined AppArmor profile
+
+- Severity: High
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+AppArmor restricts which files, capabilities and mounts a container can use.
+Running with `apparmor=unconfined` removes that layer of protection.
+
+**Fix:** Remove `--security-opt apparmor=unconfined`, the default
+`docker-default` profile is applied otherwise.
+
+Links:
+
+- <https://docs.docker.com/engine/security/apparmor/>
+
+## DCK_036: Docker containers are not running with an unconfined seccomp profile
+
+- Severity: High
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+The default seccomp profile blocks dangerous system calls (e.g. `keyctl`,
+`mount`, `unshare`) often used in container escapes. Running with
+`seccomp=unconfined` disables it.
+
+**Fix:** Remove `--security-opt seccomp=unconfined`, or use a custom restrictive
+profile.
+
+Links:
+
+- <https://docs.docker.com/engine/security/seccomp/>
+
+## DCK_037: Docker containers only publish ports on a specific host address
+
+- Severity: Medium
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+Ports published without a host address are bound to all interfaces and Docker
+inserts its own iptables rules, bypassing host firewalls such as ufw. Ports
+other than 80 and 443 should usually only be reachable locally or behind a
+reverse proxy.
+
+**Fix:** Publish ports on a specific address, e.g. `-p 127.0.0.1:8080:8080`, or
+set `"ip": "127.0.0.1"` in `/etc/docker/daemon.json` to change the default.
+
+## DCK_038: Docker containers have a memory limit
+
+- Severity: Medium
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+Without a memory limit a single container can exhaust host memory and trigger
+the OOM killer on host services (denial of service).
+
+**Fix:** Start containers with `--memory <limit>` (or `mem_limit` /
+`deploy.resources.limits.memory` in compose).
+
+## DCK_039: Docker containers have a CPU limit
+
+- Severity: Low
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+Without a CPU limit or relative weight a single container can starve the host
+and other containers of CPU time.
+
+**Fix:** Start containers with `--cpus <n>` or `--cpu-shares <weight>` (or
+`cpus` / `deploy.resources.limits.cpus` in compose).
+
+## DCK_040: Docker containers have a PIDs limit
+
+- Severity: Medium
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+Without a PIDs limit a compromised or buggy container can fork-bomb the host and
+exhaust the process table.
+
+**Fix:** Start containers with `--pids-limit <n>` (or `pids_limit` in compose).
+
+## DCK_041: Docker containers do not share the host cgroup namespace
+
+- Severity: Medium
+- Tags: `container`, `docker`, `server`, `workstation`
+
+Sharing the host cgroup namespace exposes the host cgroup hierarchy to the
+container, leaking information and widening the attack surface for cgroup based
+escapes.
+
+**Fix:** Remove `--cgroupns=host`, or set `"default-cgroupns-mode": "private"`
+in `/etc/docker/daemon.json`.
+
+## DCK_042: Docker uses user namespace remapping
+
+- Severity: Medium
+- Tags: `container`, `docker`, `CIS`, `server`, `workstation`
+
+With user namespace remapping, root inside a container is mapped to an
+unprivileged user on the host, so a container escape does not directly grant
+host root. Rootless Docker also provides this isolation. May break containers
+that need host UIDs on bind mounts, `--privileged`, or host network/PID
+namespaces.
+
+**Fix:** In `/etc/docker/daemon.json` set `{"userns-remap": "default"}` then
+restart docker, or run Docker in rootless mode.
+
+Links:
+
+- <https://docs.docker.com/engine/security/userns-remap/>
+
+## DCK_043: Docker daemon runs rootless
+
+- Severity: Low
+- Tags: `container`, `docker`, `server`, `workstation`
+
+Rootless mode runs the Docker daemon and containers as an unprivileged user, so
+a compromise of the daemon or a container escape does not grant root on the
+host. Some features are unavailable (e.g. AppArmor, overlay networking, binding
+ports below 1024 without extra configuration).
+
+**Fix:** Install and run Docker in rootless mode with
+`dockerd-rootless-setuptool.sh install`.
+
+Links:
+
+- <https://docs.docker.com/engine/security/rootless/>
 
 ## DCK_100: Audit rule for docker daemon is present
 
@@ -388,6 +591,9 @@ need write access.
 
 Auditing the Docker daemon binary ensures all invocations are logged, enabling
 detection of unauthorized Docker usage or tampering with the daemon executable.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /usr/bin/dockerd -k docker`, then `augenrules --load`.
 
 ## DCK_101: Audit rule for docker run files and directories is present
 
@@ -398,40 +604,90 @@ Auditing the containerd runtime directory detects unauthorized modifications to
 runtime state, which could indicate container escape attempts or runtime
 tampering.
 
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-a exit,always -F path=/run/containerd -F perm=war -k docker`, then
+`augenrules --load`.
+
 ## DCK_102: Audit rule for docker var lib files and directories is present
 
 - Severity: Medium
 - Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
 
-The /var/lib/docker directory contains container images, volumes, and layer
+The `/var/lib/docker` directory contains container images, volumes, and layer
 data. Auditing it detects unauthorized access or modification of container
 storage.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /var/lib/docker -k docker`, then `augenrules --load`.
 
 ## DCK_103: Audit rule for docker etc files and directories is present
 
 - Severity: Medium
 - Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
 
-Auditing the /etc/docker directory detects unauthorized changes to Docker
+Auditing the `/etc/docker` directory detects unauthorized changes to Docker
 configuration files and TLS certificates, which could be used to weaken daemon
 security.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add `-w /etc/docker -k docker`,
+then `augenrules --load`.
+
+## DCK_104: Audit rule for docker service file is present
+
+- Severity: Medium
+- Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
+
+Auditing the `docker.service` unit file detects unauthorized changes to the
+Docker daemon startup parameters.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add `-w <path> -k docker` with the
+path from `systemctl show -p FragmentPath docker`, then `augenrules --load`.
+
+## DCK_105: Audit rule for containerd socket is present
+
+- Severity: Medium
+- Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
+
+Auditing the containerd socket detects unauthorized access to, or replacement
+of, the container runtime API.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /run/containerd/containerd.sock -k docker`, then `augenrules --load`.
+
+## DCK_106: Audit rule for docker socket file is present
+
+- Severity: Medium
+- Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
+
+Auditing the `docker.socket` unit file detects unauthorized changes to how the
+Docker API socket is exposed.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add `-w <path> -k docker` with the
+path from `systemctl show -p FragmentPath docker.socket`, then
+`augenrules --load`.
 
 ## DCK_107: Audit rule for docker etc default file is present
 
 - Severity: Medium
 - Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
 
-Auditing the /etc/default/docker file detects unauthorized changes to Docker
+Auditing the `/etc/default/docker` file detects unauthorized changes to Docker
 daemon environment variables and startup options that could weaken security.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /etc/default/docker -k docker`, then `augenrules --load`.
 
 ## DCK_108: Audit rule for docker etc daemon file is present
 
 - Severity: Medium
 - Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
 
-Auditing the daemon.json configuration file provides a trail of any changes to
+Auditing the `daemon.json` configuration file provides a trail of any changes to
 Docker daemon settings, enabling detection of unauthorized security
 configuration modifications.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /etc/docker/daemon.json -k docker`, then `augenrules --load`.
 
 ## DCK_109: Audit rule for docker etc containerd config file is present
 
@@ -442,6 +698,9 @@ Auditing the containerd configuration file detects unauthorized changes to the
 container runtime, which could disable security features like seccomp or
 AppArmor profiles.
 
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /etc/containerd/config.toml -k docker`, then `augenrules --load`.
+
 ## DCK_110: Audit rule for docker sysconfig file is present
 
 - Severity: Medium
@@ -449,6 +708,9 @@ AppArmor profiles.
 
 Auditing the sysconfig docker file detects unauthorized changes to Docker daemon
 options on RHEL/CentOS systems, which could introduce insecure configurations.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /etc/sysconfig/docker -k docker`, then `augenrules --load`.
 
 ## DCK_111: Audit rule for docker containerd bin is present
 
@@ -458,6 +720,9 @@ options on RHEL/CentOS systems, which could introduce insecure configurations.
 Auditing the containerd binary detects unauthorized replacement or modification
 of the container runtime, which could be used to bypass container isolation.
 
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /usr/bin/containerd -k docker`, then `augenrules --load`.
+
 ## DCK_112: Audit rule for docker runc bin is present
 
 - Severity: Medium
@@ -465,3 +730,55 @@ of the container runtime, which could be used to bypass container isolation.
 
 Auditing the runc binary detects unauthorized replacement or modification of the
 low-level container runtime.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add `-w /usr/bin/runc -k docker`,
+then `augenrules --load`.
+
+## DCK_113: Docker builtin seccomp profile is used
+
+- Severity: High
+- Tags: `container`, `docker`, `seccomp`, `server`, `workstation`
+
+Use the builtin seccomp Docker profile to ensure some system calls are
+restricted within containers.
+
+**Fix:** In `/etc/docker/daemon.json` remove
+`{"seccomp-profile": "unconfined"}`, or start the daemon without
+`--seccomp-profile unconfined` flag.
+
+Links:
+
+- <https://docs.docker.com/reference/cli/dockerd/>
+
+## DCK_114: Audit rule for docker containerd shim bin is present
+
+- Severity: Medium
+- Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
+
+Auditing the `containerd-shim` binary, which sits between containerd and each
+container process, detects its unauthorized replacement or modification.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /usr/bin/containerd-shim -k docker`, then `augenrules --load`.
+
+## DCK_115: Audit rule for docker containerd shim runc v1 bin is present
+
+- Severity: Medium
+- Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
+
+Auditing the `containerd-shim-runc-v1` binary, which sits between containerd and
+each container process, detects its unauthorized replacement or modification.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /usr/bin/containerd-shim-runc-v1 -k docker`, then `augenrules --load`.
+
+## DCK_116: Audit rule for docker containerd shim runc v2 bin is present
+
+- Severity: Medium
+- Tags: `container`, `docker`, `audit`, `CIS`, `server`, `workstation`
+
+Auditing the `containerd-shim-runc-v2` binary, which sits between containerd and
+each container process, detects its unauthorized replacement or modification.
+
+**Fix:** In `/etc/audit/rules.d/docker.rules` add
+`-w /usr/bin/containerd-shim-runc-v2 -k docker`, then `augenrules --load`.

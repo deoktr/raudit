@@ -15,8 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build
-        run: cargo build --verbose
+        run: cargo build --workspace --verbose
       - name: Run tests
-        run: cargo test --verbose
+        run: cargo test --workspace --verbose
       - name: Run clippy
-        run: cargo clippy
+        run: cargo clippy --workspace
+      - name: Lint checks
+        run: cargo xtask check-lint
+      - name: Check rules documentation is up to date
+        run: |
+          cargo xtask gen-docs docs/rules
+          if [ -n "$(git status --porcelain -- docs/rules)" ]; then
+            git status --short -- docs/rules
+            git diff -- docs/rules
+            echo "::error::docs/rules is out of date, run 'just docs' to fix"
+            exit 1
+          fi

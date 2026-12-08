@@ -1,0 +1,26 @@
+#
+# /etc/login.defs - Configuration control definitions for the login package.
+#
+MAIL_DIR        /var/mail
+FAILLOG_ENAB		yes
+LOG_UNKFAIL_ENAB	no
+LOG_OK_LOGINS		yes
+SYSLOG_SU_ENAB		yes
+SYSLOG_SG_ENAB		yes
+FTMP_FILE	/var/log/btmp
+#
+# Password aging controls:
+#
+#	PASS_MAX_DAYS	Maximum number of days a password may be used.
+#
+PASS_MAX_DAYS	99999
+PASS_MIN_DAYS	1
+PASS_WARN_AGE	14
+# local override, the last occurrence wins
+PASS_MAX_DAYS	365
+LOGIN_RETRIES		3
+LOGIN_TIMEOUT		60
+UMASK		077
+HOME_MODE	0750
+ENCRYPT_METHOD YESCRYPT
+YESCRYPT_COST_FACTOR 8

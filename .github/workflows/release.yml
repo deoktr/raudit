@@ -49,7 +49,7 @@ jobs:
       - name: Build
         run: |
           rustup target add "$TARGET"
-          cargo auditable build --release --locked --target "$TARGET"
+          cargo auditable build --release --locked --package raudit-cli --target "$TARGET"
           mv "target/${TARGET}/release/raudit" raudit-${{ matrix.target }}
           shasum -a 256 raudit-${{ matrix.target }}
 

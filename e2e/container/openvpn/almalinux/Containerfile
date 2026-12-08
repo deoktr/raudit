@@ -1,0 +1,32 @@
+# AlmaLinux image with an OpenVPN configuration for one of two profiles, selected
+# at runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# Configuration only: the daemon needs /dev/net/tun, which the container does
+# not get. The entrypoint installs the profile configuration files under
+# /etc/openvpn (static key peer), /etc/openvpn/server and /etc/openvpn/client,
+# applies the optional `setup.sh`, checks that openvpn parses every file
+# without an options error and keeps the container alive.
+#
+# The PKI (EC CA, server and client certificates) and the tls-crypt key are
+# generated at build time in /etc/openvpn/pki, keys at 0600.
+#
+# The AlmaLinux release is pinned (9, the RHEL 9 rebuild, OpenVPN 2.5 from
+# EPEL). EL 9.6+ ships OpenSSL 3.5, which implements ML-KEM, so the
+# post-quantum checks (OVP_017, OVP_019) pass in the hardened profile. RHEL
+# has no `nogroup` group, the hardened server drops privileges to
+# `nobody:nobody`.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y epel-release \
+    && dnf install -y openvpn openssl \
+    && dnf clean all
+
+COPY pki.sh /pki.sh
+RUN sh /pki.sh && rm /pki.sh
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

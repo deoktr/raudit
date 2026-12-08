@@ -18,6 +18,7 @@
 
 //! Security checks, grouped by the subsystem they verify.
 
+pub mod apache;
 pub mod apparmor;
 pub mod apt;
 pub mod audit;
@@ -25,10 +26,10 @@ pub mod bin;
 pub mod clamav;
 pub mod cron;
 pub mod docker;
-pub mod exploit;
 pub mod gdm;
 pub mod group;
 pub mod grub;
+pub mod haproxy;
 pub mod hosts;
 pub mod kconfig;
 pub mod kernel;
@@ -36,14 +37,18 @@ pub mod login_defs;
 pub mod malloc;
 pub mod modprobe;
 pub mod mount;
+pub mod mysql;
 pub mod nginx;
 pub mod openssh_client;
 pub mod openssh_server;
+pub mod openvpn;
 pub mod pam;
 pub mod podman;
+pub mod postgresql;
 pub mod redis;
 pub mod secureboot;
 pub mod shell;
+pub mod squid;
 pub mod sudo;
 pub mod sysctl;
 pub mod system;
@@ -53,6 +58,7 @@ pub mod user;
 
 /// Every category of checks, by module name, with its registration function.
 pub const CATEGORIES: &[(&str, fn())] = &[
+    ("apache", apache::add_checks),
     ("apparmor", apparmor::add_checks),
     ("apt", apt::add_checks),
     ("audit", audit::add_checks),
@@ -60,10 +66,10 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("clamav", clamav::add_checks),
     ("cron", cron::add_checks),
     ("docker", docker::add_checks),
-    ("exploit", exploit::add_checks),
     ("gdm", gdm::add_checks),
     ("group", group::add_checks),
     ("grub", grub::add_checks),
+    ("haproxy", haproxy::add_checks),
     ("hosts", hosts::add_checks),
     ("kconfig", kconfig::add_checks),
     ("kernel", kernel::add_checks),
@@ -71,14 +77,18 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("malloc", malloc::add_checks),
     ("modprobe", modprobe::add_checks),
     ("mount", mount::add_checks),
+    ("mysql", mysql::add_checks),
     ("nginx", nginx::add_checks),
     ("openssh_client", openssh_client::add_checks),
     ("openssh_server", openssh_server::add_checks),
+    ("openvpn", openvpn::add_checks),
     ("pam", pam::add_checks),
     ("podman", podman::add_checks),
+    ("postgresql", postgresql::add_checks),
     ("redis", redis::add_checks),
     ("secureboot", secureboot::add_checks),
     ("shell", shell::add_checks),
+    ("squid", squid::add_checks),
     ("sudo", sudo::add_checks),
     ("sysctl", sysctl::add_checks),
     ("system", system::add_checks),

@@ -1,0 +1,30 @@
+# Debian image running nginx with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# Same profiles as the Ubuntu context, the Debian stock layout (`www-data`
+# worker user, `/run/nginx.pid`, the `modules-enabled` include).
+#
+# The Debian release is pinned (trixie, 13) so the nginx version (1.26) stays
+# stable for baselines. A self-signed certificate is generated at build time
+# so the hardened profile can serve HTTPS behind the HTTP to HTTPS redirect
+# checked by NGX_006.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        nginx \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/nginx/ssl \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/nginx/ssl/e2e.key \
+        -out /etc/nginx/ssl/e2e.crt \
+    && chmod 600 /etc/nginx/ssl/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

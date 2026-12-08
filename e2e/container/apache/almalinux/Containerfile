@@ -1,0 +1,31 @@
+# AlmaLinux image running Apache httpd with one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# AlmaLinux 9 (RHEL rebuild) ships Apache 2.4 (`httpd`, binary `httpd`) with
+# `mod_ssl` and OpenSSL 3.x. The profiles keep the RHEL layout: ServerRoot
+# /etc/httpd, /etc/httpd/conf/httpd.conf includes the stock
+# `conf.modules.d/*.conf` (ssl and headers loaded there) and the profile
+# virtual hosts in `conf.d`. The stock `conf.d` snippets (ssl.conf with its
+# default virtual host, welcome.conf, ...) are removed. A self-signed
+# certificate is generated at build time for the TLS virtual hosts.
+#
+# APA_005 (User not root) passes in the weak profile too: Apache refuses to
+# serve requests as root, so the service could not start.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y httpd mod_ssl openssl procps-ng \
+    && dnf clean all \
+    && rm -f /etc/httpd/conf.d/*.conf \
+    && mkdir -p /etc/httpd/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/httpd/tls/e2e.key \
+        -out /etc/httpd/tls/e2e.crt \
+    && chmod 600 /etc/httpd/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

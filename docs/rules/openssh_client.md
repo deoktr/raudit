@@ -33,8 +33,8 @@ Restricting accepted host key algorithms prevents a server, or an attacker in
 the middle, from negotiating weak host key signatures such as SHA-1 `ssh-rsa` or
 DSA. Servers that only offer legacy host keys will be unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `HostKeyAlgorithms
-ssh-mldsa44-ed25519-cert-v01@openssh.com,ssh-mldsa44-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,rsa-sha2-512,rsa-sha2-256,ecdsa-sha2-nistp521-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp384,ecdsa-sha2-nistp256,sk-ecdsa-sha2-nistp256@openssh.com`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`HostKeyAlgorithms ssh-mldsa44-ed25519-cert-v01@openssh.com,ssh-mldsa44-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,rsa-sha2-512,rsa-sha2-256,ecdsa-sha2-nistp521-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp384,ecdsa-sha2-nistp256,sk-ecdsa-sha2-nistp256@openssh.com`
 
 Links:
 
@@ -49,8 +49,8 @@ Accepting only post-quantum hybrid ML-DSA-44 + Ed25519 host keys keeps a future
 quantum-capable adversary from forging a server host key signature to
 impersonate a server. Servers without an ML-DSA host key will be unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `HostKeyAlgorithms
-ssh-mldsa44-ed25519-cert-v01@openssh.com,ssh-mldsa44-ed25519`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`HostKeyAlgorithms ssh-mldsa44-ed25519-cert-v01@openssh.com,ssh-mldsa44-ed25519`
 
 Links:
 
@@ -66,8 +66,8 @@ to weak/legacy KEX (e.g. SHA-1-based DH groups) when connecting to a hostile or
 misconfigured server. Servers that only support legacy algorithms will be
 unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `KexAlgorithms
-mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521`
 
 Links:
 
@@ -83,8 +83,8 @@ downgrade to non-quantum safe algorithms, so today's recorded sessions cannot be
 decrypted by future quantum-capable adversaries. Servers that do not support
 post-quantum key exchange will be unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `KexAlgorithms
-mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`
 
 Links:
 
@@ -101,8 +101,8 @@ still accepted for compatibility with older servers. MACs are only used with CTR
 ciphers, AEAD ciphers (`chacha20-poly1305`, `aes*-gcm`) have built-in integrity.
 Servers that only support legacy MACs will be unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `MACs
-hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com`
 
 Links:
 
@@ -120,8 +120,8 @@ the live session, so recorded traffic is not at risk. MACs are only used with
 CTR ciphers, AEAD ciphers have built-in integrity. Servers that only support
 legacy MACs will be unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `MACs
-hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com`
 
 ## SSC_005: SSH client is configured with `Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr`
 
@@ -132,25 +132,25 @@ Pinning client ciphers to authenticated-encryption (AEAD) and CTR modes blocks
 downgrade to CBC, RC4 and 3DES. Servers that only support legacy ciphers will be
 unreachable.
 
-**Fix:** In `/etc/ssh/ssh_config` add: `Ciphers
-chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr`
+**Fix:** In `/etc/ssh/ssh_config` add:
+`Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr`
 
 Links:
 
 - <https://infosec.mozilla.org/guidelines/openssh#openssh-client>
 
-## SSC_201: SSH client version supports post-quantum key exchange (OpenSSH >= 10.0)
+## SSC_201: SSH client version supports post-quantum key exchange (OpenSSH >= 9.9)
 
 - Severity: High
 - Tags: `openssh-client`, `ssh`, `crypto`, `pqc`
 
-OpenSSH 10.0 makes the post-quantum hybrid `mlkem768x25519-sha256` key exchange
-the default. Older clients cannot negotiate it, and the post-quantum
+OpenSSH 9.9 adds the post-quantum hybrid `mlkem768x25519-sha256` key exchange,
+the default since 10.0. Older clients cannot negotiate it, and the post-quantum
 `KexAlgorithms` check is skipped on them, so sessions recorded today could be
 decrypted by a future quantum-capable adversary (harvest now, decrypt later)
 without any other check failing.
 
-**Fix:** Upgrade the OpenSSH client to version 10.0 or newer.
+**Fix:** Upgrade the OpenSSH client to version 9.9 or newer.
 
 ## SSC_202: SSH client version supports post-quantum signatures (OpenSSH >= 10.6)
 

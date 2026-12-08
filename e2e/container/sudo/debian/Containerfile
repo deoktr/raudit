@@ -1,0 +1,29 @@
+# Debian image with a sudo configuration for one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# sudo has no daemon to wait for, the entrypoint installs the profile sudoers
+# files, validates them with `visudo -c` and keeps the container alive.
+#
+# The hardened profile keeps a README and a dot-file drop-in in
+# /etc/sudoers.d, both are ignored by sudo and by raudit's sudoers parser:
+# they are the regression guard for the SUD_202/SUD_203 file filter and the
+# SUD_015 parser, see e2e/findings.md. Unlike Ubuntu (0644), Debian ships that
+# README at 0440, so it is kept at 0440 here.
+#
+# The profile sudoers use `@includedir`, the form Debian's own sudoers ships
+# with sudo 1.9.x.
+#
+# The Debian release is pinned to trixie (13, sudo 1.9.16), so the sudo
+# version stays stable for baselines.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sudo \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

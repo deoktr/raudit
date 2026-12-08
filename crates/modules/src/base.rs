@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use regex::Regex;
 use std::fs;
 use std::os::unix::fs::FileTypeExt;
@@ -26,7 +28,7 @@ use raudit_core::{check, log_trace};
 
 /// Check if file is either empty or not present.
 pub fn empty_or_missing_file(path: &str) -> check::CheckReturn {
-    match fs::metadata(path) {
+    match rootfs::metadata(path) {
         Ok(meta) => {
             if meta.len() == 0 {
                 (check::CheckState::Pass, None)
@@ -44,7 +46,7 @@ pub fn empty_or_missing_file(path: &str) -> check::CheckReturn {
 /// Check if file exist and is empty.
 #[allow(dead_code)]
 pub fn empty_file(path: &str) -> check::CheckReturn {
-    match fs::metadata(path) {
+    match rootfs::metadata(path) {
         Ok(meta) => {
             if meta.len() == 0 {
                 (check::CheckState::Pass, None)
@@ -60,7 +62,7 @@ pub fn empty_file(path: &str) -> check::CheckReturn {
 #[allow(dead_code)]
 pub fn directory_exist(path: &str) -> check::CheckReturn {
     let p = Path::new(path);
-    if p.exists() && p.is_dir() {
+    if p.rooted().exists() && p.rooted().is_dir() {
         (check::CheckState::Pass, None)
     } else {
         (check::CheckState::Fail, None)
@@ -193,7 +195,7 @@ fn with_entry<F>(path: &str, kind: EntryKind, ignore_missing: bool, check: F) ->
 where
     F: FnOnce(&fs::Metadata) -> check::CheckReturn,
 {
-    let metadata = match fs::metadata(path) {
+    let metadata = match rootfs::metadata(path) {
         Ok(metadata) => metadata,
         Err(err) => {
             return match err.kind() {
@@ -251,7 +253,7 @@ fn check_dir_files_with<F>(path: &str, ignore_missing: bool, mut check: F) -> ch
 where
     F: FnMut(&Path, &fs::Metadata) -> check::CheckReturn,
 {
-    let entries = match fs::read_dir(path) {
+    let entries = match rootfs::read_dir(path) {
         Ok(entries) => entries,
         Err(err) => {
             if ignore_missing && err.kind() == std::io::ErrorKind::NotFound {
@@ -279,11 +281,11 @@ where
         };
 
         let file = entry.path();
-        if !file.is_file() {
+        if !file.rooted().is_file() {
             continue;
         }
 
-        if let Ok(metadata) = fs::metadata(&file) {
+        if let Ok(metadata) = rootfs::metadata(&file) {
             let (state, message) = check(&file, &metadata);
             if state != check::CheckState::Pass {
                 return (state, message);
@@ -497,7 +499,7 @@ pub fn check_file_content_regex(path: &str, pattern: &str) -> check::CheckReturn
         }
     };
 
-    let content = match fs::read_to_string(path) {
+    let content = match rootfs::read_to_string(path) {
         Ok(content) => content,
         Err(err) => match err.kind() {
             std::io::ErrorKind::NotFound => {

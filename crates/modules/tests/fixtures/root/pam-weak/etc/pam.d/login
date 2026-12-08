@@ -1,0 +1,5 @@
+auth       optional   pam_faildelay.so  delay=3000000
+auth       requisite  pam_nologin.so
+@include common-auth
+@include common-account
+@include common-password

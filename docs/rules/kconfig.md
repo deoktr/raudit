@@ -278,6 +278,10 @@ pages. It is off at runtime unless `CONFIG_PAGE_TABLE_CHECK_ENFORCED` is set or
 overhead and extra memory per page on mapping changes, so it is mainly an
 assurance or debugging feature.
 
+**Fix:** Recompile the kernel with `CONFIG_PAGE_TABLE_CHECK=y` in the .config
+(or set in kconfig). Alternatively some distributions have hardened kernels with
+different compilation options.
+
 ## KNC_018: Kernel build option `CONFIG_PAGE_TABLE_CHECK_ENFORCED` is set
 
 - Severity: Low
@@ -547,8 +551,8 @@ only when SELinux is built in. Costs nothing, but breaks the unsupported
 practice of disabling SELinux without a reboot, so recovery from a broken policy
 must be done by relabeling or from external media.
 
-**Fix:** Recompile the kernel with `# CONFIG_SECURITY_SELINUX_DISABLE is not
-set` in .config and reboot.
+**Fix:** Recompile the kernel with
+`# CONFIG_SECURITY_SELINUX_DISABLE is not set` in .config and reboot.
 
 ## KNC_034: Kernel build option `CONFIG_SECURITY_SELINUX_BOOTPARAM` is not set
 
@@ -776,8 +780,9 @@ Remove the netlink `INET_DIAG`/`SOCK_DIAG` interface used to enumerate sockets
 and their state. It leaks connection metadata (peers, ports, timers, memory
 usage) that lets an unprivileged process fingerprint traffic or detect other
 users' sessions, and its netlink attribute parsing has had several
-vulnerabilities. Breaks `ss`, `netstat` variants that use sock_diag, and network
-monitoring agents; `/proc/net/tcp` still exists unless it is hidden separately.
+vulnerabilities. Breaks `ss`, `netstat` variants that use `sock_diag`, and
+network monitoring agents; `/proc/net/tcp` still exists unless it is hidden
+separately.
 
 **Fix:** Recompile the kernel with `CONFIG_INET_DIAG` disabled, and reboot.
 
@@ -1092,6 +1097,8 @@ Remove the a.out executable format loader. Its parsing of the obsolete format
 (together with `uselib`, `CONFIG_USELIB`) has been the basis of classic local
 root exploits, and no software ships a.out binaries any more.
 
+**Fix:** Recompile the kernel with `CONFIG_BINFMT_AOUT` disabled, and reboot.
+
 ## KNC_072: Kernel build option `CONFIG_KPROBE_EVENTS` is not set
 
 - Severity: Medium
@@ -1114,8 +1121,8 @@ tooling and many observability agents.
 Remove uprobe trace events, the ability to attach a probe to a userspace binary
 from the tracing filesystem. It allows transparent instrumentation of any
 process, including privileged ones, and its perf-event interface has had several
-bugs. Requires uprobes, which are pulled in by `CONFIG_BPF_EVENTS`. Breaks `perf
-probe` on userspace binaries, `bpftrace uprobe:`, USDT-based tracing and
+bugs. Requires uprobes, which are pulled in by `CONFIG_BPF_EVENTS`. Breaks
+`perf probe` on userspace binaries, `bpftrace uprobe:`, USDT-based tracing and
 language-runtime profilers.
 
 **Fix:** Recompile the kernel with `CONFIG_UPROBE_EVENTS` disabled, and reboot.
@@ -1457,14 +1464,14 @@ firmware or ramdisk region as a flash device.
 - Severity: High
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove io_uring entirely. Its asynchronous submission and completion machinery
+Remove `io_uring` entirely. Its asynchronous submission and completion machinery
 has produced a long stream of local privilege escalations, which is why many
 distributions and large deployments disable it for unprivileged users through
 `kernel.io_uring_disabled`. Compiling it out is the only mitigation that cannot
 be relaxed at runtime. Breaks every application using it: `liburing`-based
 software, database asynchronous I/O paths (PostgreSQL, MariaDB, RocksDB),
 Node.js and Deno, Samba, QEMU `aio=io_uring` and some container storage drivers,
-which fall back to slower paths. If io_uring is required, keep the option and
+which fall back to slower paths. If `io_uring` is required, keep the option and
 set `kernel.io_uring_disabled=2` instead (needs Linux >= 6.6).
 
 **Fix:** Recompile the kernel with `CONFIG_IO_URING` disabled, and reboot.
@@ -1571,10 +1578,10 @@ real-mode boot code. Goes together with `CONFIG_MODIFY_LDT_SYSCALL`.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove ublk, the io_uring-based userspace block device driver. It lets a
+Remove ublk, the `io_uring`-based userspace block device driver. It lets a
 userspace daemon back a block device, combining two large attack surfaces
-(io_uring and the block layer), which is why several distributions restrict it.
-Requires `CONFIG_IO_URING`; absent when io_uring is off. Breaks ublk-based
+(`io_uring` and the block layer), which is why several distributions restrict
+it. Requires `CONFIG_IO_URING`; absent when `io_uring` is off. Breaks ublk-based
 storage backends (Ceph ublk, userspace LVM or SPDK targets, `ublksrv`).
 
 **Fix:** Recompile the kernel with `CONFIG_BLK_DEV_UBLK` disabled, and reboot.
@@ -1852,7 +1859,7 @@ command line).
 Remove user namespaces so no unprivileged process can create a namespace in
 which it is root. Unprivileged user namespaces are the entry point for a large
 share of recent local privilege escalations, because they expose interfaces that
-are otherwise root-only (netfilter, overlayfs, io_uring, mounts). This is the
+are otherwise root-only (netfilter, overlayfs, `io_uring`, mounts). This is the
 strongest but most disruptive option: it breaks rootless Podman and Docker,
 Flatpak, Snap and most application sandboxes (Chromium, Firefox, bubblewrap),
 `systemd-nspawn` and any container runtime that is not fully privileged. Where
@@ -1930,8 +1937,8 @@ code is old, rarely exercised and has had use-after-free bugs. Breaks
 applications linked against libaio: some database and storage stacks (older
 MySQL with `innodb_use_native_aio`, Samba, Ceph, QEMU `aio=native`), which fall
 back to synchronous or thread-pool I/O at a performance cost. Check what uses
-libaio before disabling it, and note that io_uring is not a drop-in replacement
-for these paths.
+libaio before disabling it, and note that `io_uring` is not a drop-in
+replacement for these paths.
 
 **Fix:** Recompile the kernel with `CONFIG_AIO` disabled, and reboot.
 
@@ -3251,9 +3258,9 @@ different compilation options.
 - Severity: Medium
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove the AF_ALG socket interface, which exposes the kernel crypto
+Remove the `AF_ALG` socket interface, which exposes the kernel crypto
 implementations to any unprivileged process and has been the source of several
-use-after-free and race bugs. Breaks applications doing crypto through AF_ALG
+use-after-free and race bugs. Breaks applications doing crypto through `AF_ALG`
 instead of a userspace library, which is rare: `cryptsetup` and `openssl` use it
 only when built with the engine enabled.
 
@@ -3265,9 +3272,9 @@ reboot.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove the AEAD part of the AF_ALG socket interface (`CRYPTO_USER_API`), which
+Remove the AEAD part of the `AF_ALG` socket interface (`CRYPTO_USER_API`), which
 lets unprivileged processes drive kernel AEAD ciphers and has carried its share
-of memory safety bugs. Breaks applications that use AF_ALG for authenticated
+of memory safety bugs. Breaks applications that use `AF_ALG` for authenticated
 encryption.
 
 **Fix:** Recompile the kernel with `CONFIG_CRYPTO_USER_API_AEAD` disabled, and
@@ -3278,9 +3285,9 @@ reboot.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove the hash part of the AF_ALG socket interface (`CRYPTO_USER_API`), the
-path used by `openssl`'s AF_ALG engine and by some integrity measurement tools.
-Breaks those applications, which fall back to userspace implementations.
+Remove the hash part of the `AF_ALG` socket interface (`CRYPTO_USER_API`), the
+path used by `openssl`'s `AF_ALG` engine and by some integrity measurement
+tools. Breaks those applications, which fall back to userspace implementations.
 
 **Fix:** Recompile the kernel with `CONFIG_CRYPTO_USER_API_HASH` disabled, and
 reboot.
@@ -3290,7 +3297,7 @@ reboot.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove the random number generator part of the AF_ALG socket interface
+Remove the random number generator part of the `AF_ALG` socket interface
 (`CRYPTO_USER_API`), reachable by any unprivileged process. Breaks applications
 drawing kernel random numbers through a socket instead of `getrandom()`.
 
@@ -3302,7 +3309,7 @@ reboot.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove the CAVP testing interface of the AF_ALG random number generator, which
+Remove the CAVP testing interface of the `AF_ALG` random number generator, which
 exists only for FIPS certification testing and adds options to a socket any
 process can open. Breaks the CAVP validation test runs and nothing else.
 
@@ -3314,9 +3321,9 @@ and reboot.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Remove the symmetric cipher part of the AF_ALG socket interface
+Remove the symmetric cipher part of the `AF_ALG` socket interface
 (`CRYPTO_USER_API`), which lets unprivileged processes drive kernel ciphers and
-has had several reference counting bugs. Breaks applications using AF_ALG for
+has had several reference counting bugs. Breaks applications using `AF_ALG` for
 encryption.
 
 **Fix:** Recompile the kernel with `CONFIG_CRYPTO_USER_API_SKCIPHER` disabled,
@@ -3327,10 +3334,10 @@ and reboot.
 - Severity: Low
 - Tags: `kernel`, `kconfig`, `conditional`
 
-Keep the obsolete crypto algorithms out of the AF_ALG socket interface, so an
+Keep the obsolete crypto algorithms out of the `AF_ALG` socket interface, so an
 unprivileged process cannot reach implementations that are only kept for
 compatibility and are no longer maintained against side channels or memory bugs.
-Breaks users of those legacy ciphers through AF_ALG.
+Breaks users of those legacy ciphers through `AF_ALG`.
 
 **Fix:** Recompile the kernel with `CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE`
 disabled, and reboot.

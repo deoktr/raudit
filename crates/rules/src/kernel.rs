@@ -69,6 +69,7 @@ pub fn add_checks() {
         vec![kernel::init_kernel_params],
     )
     .skip_when(|| kernel::skip_kernel_since((5, 3, 0)))
+    .with_description("Poison freed pages so that use-after-free bugs read a known pattern instead of stale data, and freed memory such as secrets is wiped. Adds overhead on every page free.")
     .with_fix("Add `page_poison=1` to bootloader kernel params.")
     .register();
 
@@ -720,6 +721,7 @@ pub fn add_checks() {
         vec![kernel::init_kernel_params],
     )
     .skip_when(|| kernel::skip_kernel_since((6, 9, 0)))
+    .with_description("Enables sanity checks (F) and red zoning (Z) in the SLUB allocator, detecting heap corruption and buffer overflows by placing guard areas around objects. Replaced by `slab_debug` in v6.9. Significant performance and memory overhead.")
     .with_fix("Add `slub_debug=FZ` to bootloader kernel params.")
     .register();
 

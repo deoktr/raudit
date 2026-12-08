@@ -1,0 +1,24 @@
+# Debian image running a Docker daemon (Docker in Docker) with one of two
+# profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`. Needs `--privileged` and a volume on /var/lib/docker (see
+# container_test.py).
+#
+# The inner containers run a minimal image imported from busybox-static at
+# startup, so no registry access is needed.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        docker.io \
+        docker-cli \
+        busybox-static \
+        iptables \
+        procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

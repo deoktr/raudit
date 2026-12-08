@@ -1,0 +1,16 @@
+[package]
+name = "xtask"
+description = "Development tasks of rAudit"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+raudit-core.workspace = true
+raudit-rules.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+# Debian image with an OpenSSH client configured with one of three profiles,
+# selected at runtime by the entrypoint argument: `hardened`, `weak` or `user`
+# (see entrypoint.sh). There is no daemon, SSC_* read `ssh -G`.
+#
+# Trixie ships OpenSSH 10.0: the post-quantum key exchange is there (the
+# hardened profile pins mlkem, SSC_003 passes in both variants, SSC_201 and
+# SSC_203 pass), ML-DSA host keys are not (SSC_002 is skipped with `pqc`) and
+# SSC_202 fails even in hardened (needs OpenSSH 10.6).
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

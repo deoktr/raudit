@@ -1,0 +1,32 @@
+# AlmaLinux (RHEL rebuild) image with a user database for one of two
+# profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`.
+#
+# /etc/passwd, /etc/shadow and /etc/default/useradd are static files shipped
+# per profile so results never depend on runtime state. They reproduce the
+# stock AlmaLinux 9 account set (/sbin/nologin, `sync` with /bin/sync,
+# `shutdown` and `halt` with /sbin/shutdown and /sbin/halt, `!!`-locked
+# tss/systemd-coredump/dbus, a locked root `*` keeping its /bin/bash shell for
+# USR_016) and the stock /etc/default/useradd (INACTIVE=0 in hardened).
+#
+# The stock login.defs hashes with SHA512 and shadow-utils 4.9 rejects
+# YESCRYPT (it falls back to DES), but libxcrypt and pam_unix do support
+# yescrypt, so the hardened `audit` hash is the same yescrypt hash as on
+# Ubuntu (USR_006); the weak root keeps the MD5 hash.
+#
+# /etc/shadow is root:root 0000 here (USR_100/USR_101 take the RHEL
+# permissions), the weak profile chowns to `nobody` (RHEL has no `nogroup`).
+#
+# The `user` tag selects USR_001..USR_018 and USR_100..USR_107 (the
+# passwd/shadow/shadow-/opasswd file permission checks), the weak profile
+# sabotages their ownership and permissions too, see e2e/findings.md.
+#
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

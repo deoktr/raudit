@@ -7,7 +7,7 @@ APT package manager configuration.
 Checks the APT settings that keep package downloads authenticated and the
 installed package set minimal.
 
-19 rules.
+35 rules.
 
 ## APT_001: APT is configured with `Acquire::http::AllowRedirect` = `false`
 
@@ -100,8 +100,8 @@ Links:
 Blocks use of repositories without valid cryptographic signatures, preventing
 installation of tampered packages.
 
-**Fix:** In `/etc/apt/apt.conf` add: `Acquire::AllowInsecureRepositories
-"false";`
+**Fix:** In `/etc/apt/apt.conf` add:
+`Acquire::AllowInsecureRepositories "false";`
 
 Links:
 
@@ -136,7 +136,102 @@ Links:
 
 - <https://wiki.debian.org/SecureApt>
 
-## APT_010: APT is configured with `Unattended-Upgrade::Remove-Unused-Dependencies` = `true`
+## APT_012: APT is configured with `Acquire::Check-Valid-Until` = `true`
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Rejects repository metadata past its `Valid-Until` date, preventing replay and
+freeze attacks that serve stale signed metadata to hide security updates. Secure
+by default, a missing key passes.
+
+**Fix:** In `/etc/apt/apt.conf` remove the key or set:
+`Acquire::Check-Valid-Until "true";`
+
+Links:
+
+- <https://wiki.debian.org/SecureApt>
+
+## APT_013: APT is configured with `Acquire::Check-Date` = `true`
+
+- Severity: Medium
+- Tags: `apt`, `server`, `workstation`
+
+Rejects repository metadata dated in the future, protecting the `Valid-Until`
+freshness checks from clock manipulation. Secure by default, a missing key
+passes.
+
+**Fix:** In `/etc/apt/apt.conf` remove the key or set:
+`Acquire::Check-Date "true";`
+
+Links:
+
+- <https://wiki.debian.org/SecureApt>
+
+## APT_014: APT is configured with `Acquire::AllowWeakRepositories` = `false`
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Rejects repositories signed only with weak algorithms (like SHA1), which could
+be forged. Secure by default, a missing key passes.
+
+**Fix:** In `/etc/apt/apt.conf` remove the key or set:
+`Acquire::AllowWeakRepositories "false";`
+
+Links:
+
+- <https://wiki.debian.org/SecureApt>
+
+## APT_015: APT is configured with `Acquire::https::Verify-Peer` = `true`
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Verifies the TLS certificate of HTTPS repositories, preventing man-in-the-middle
+attacks. Secure by default, a missing key passes.
+
+**Fix:** In `/etc/apt/apt.conf` remove the key or set:
+`Acquire::https::Verify-Peer "true";`
+
+Links:
+
+- <https://wiki.debian.org/SecureApt>
+
+## APT_016: APT is configured with `Acquire::https::Verify-Host` = `true`
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Verifies the hostname in the TLS certificate of HTTPS repositories, preventing
+man-in-the-middle attacks. Secure by default, a missing key passes.
+
+**Fix:** In `/etc/apt/apt.conf` remove the key or set:
+`Acquire::https::Verify-Host "true";`
+
+Links:
+
+- <https://wiki.debian.org/SecureApt>
+
+## APT_017: No APT source disables authentication or freshness checks
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Source options like `trusted=yes`, `allow-insecure=yes`, `allow-weak=yes` or
+`check-valid-until=no` bypass signature or freshness checks for that repository,
+allowing tampered packages to be installed.
+
+**Fix:** Remove `trusted`, `allow-insecure`, `allow-weak`,
+`allow-downgrade-to-insecure`, `check-valid-until` and `check-date` options from
+`/etc/apt/sources.list` and `/etc/apt/sources.list.d/*`, and use `signed-by`
+with the repository key instead.
+
+Links:
+
+- <https://manpages.debian.org/trixie/apt/sources.list.5.en.html>
+
+## APT_018: APT is configured with `Unattended-Upgrade::Remove-Unused-Dependencies` = `true`
 
 - Severity: Medium
 - Tags: `apt`, `workstation`, `unattended-upgrade`
@@ -150,7 +245,7 @@ Links:
 
 - <https://wiki.debian.org/PeriodicUpdates>
 
-## APT_011: APT is configured with `Unattended-Upgrade::Remove-Unused-Kernel-Packages` = `true`
+## APT_019: APT is configured with `Unattended-Upgrade::Remove-Unused-Kernel-Packages` = `true`
 
 - Severity: Medium
 - Tags: `apt`, `workstation`, `unattended-upgrade`
@@ -172,7 +267,7 @@ Links:
 Prevents unauthorized modification of package repositories. Could be exploited
 to download packages from attacker controlled servers.
 
-**Fix:** chmod 644 /etc/apt/sources.list
+**Fix:** `chmod 644 /etc/apt/sources.list`
 
 Links:
 
@@ -186,7 +281,7 @@ Links:
 Prevents unauthorized modification of package repositories. Could be exploited
 to download packages from attacker controlled servers.
 
-**Fix:** chown root:root /etc/apt/sources.list
+**Fix:** `chown root:root /etc/apt/sources.list`
 
 Links:
 
@@ -200,7 +295,7 @@ Links:
 Prevents unauthorized modification of package repositories. Could be exploited
 to download packages from attacker controlled servers.
 
-**Fix:** chmod -R 644 /etc/apt/sources.list.d/*
+**Fix:** `chmod -R 644 /etc/apt/sources.list.d/*`
 
 Links:
 
@@ -214,7 +309,7 @@ Links:
 Prevents unauthorized modification of package repositories. Could be exploited
 to download packages from attacker controlled servers.
 
-**Fix:** chown -R root:root /etc/apt/sources.list.d/*
+**Fix:** `chown -R root:root /etc/apt/sources.list.d/*`
 
 Links:
 
@@ -228,7 +323,7 @@ Links:
 Could be exploited to modify package installation behavior, and could lead to a
 wide range of impacts.
 
-**Fix:** chmod 644 /etc/apt/apt.conf
+**Fix:** `chmod 644 /etc/apt/apt.conf`
 
 Links:
 
@@ -242,7 +337,7 @@ Links:
 Could be exploited to modify package installation behavior, and could lead to a
 wide range of impacts.
 
-**Fix:** chown root:root /etc/apt/apt.conf
+**Fix:** `chown root:root /etc/apt/apt.conf`
 
 Links:
 
@@ -256,7 +351,7 @@ Links:
 Could be exploited to modify package installation behavior, and could lead to a
 wide range of impacts.
 
-**Fix:** chmod -R 644 /etc/apt/apt.conf.d/*
+**Fix:** `chmod -R 644 /etc/apt/apt.conf.d/*`
 
 Links:
 
@@ -270,8 +365,148 @@ Links:
 Could be exploited to modify package installation behavior, and could lead to a
 wide range of impacts.
 
-**Fix:** chown -R root:root /etc/apt/apt.conf.d/*
+**Fix:** `chown -R root:root /etc/apt/apt.conf.d/*`
 
 Links:
 
 - <https://wiki.debian.org/SecureApt>
+
+## APT_108: /etc/apt/keyrings/ directory has permissions 755 or stricter
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chmod 755 /etc/apt/keyrings`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_109: /etc/apt/keyrings/ directory is owned by root
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chown root:root /etc/apt/keyrings`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_110: All /etc/apt/keyrings/ files have permissions 644 or stricter
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chmod 644 /etc/apt/keyrings/*`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_111: All /etc/apt/keyrings/ files are owned by root
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chown root:root /etc/apt/keyrings/*`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_112: /etc/apt/trusted.gpg.d/ directory has permissions 755 or stricter
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chmod 755 /etc/apt/trusted.gpg.d`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_113: /etc/apt/trusted.gpg.d/ directory is owned by root
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chown root:root /etc/apt/trusted.gpg.d`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_114: All /etc/apt/trusted.gpg.d/ files have permissions 644 or stricter
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chmod 644 /etc/apt/trusted.gpg.d/*`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_115: All /etc/apt/trusted.gpg.d/ files are owned by root
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chown root:root /etc/apt/trusted.gpg.d/*`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_116: /etc/apt/trusted.gpg file has permissions 644 or stricter
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chmod 644 /etc/apt/trusted.gpg`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_117: /etc/apt/trusted.gpg is owned by root
+
+- Severity: High
+- Tags: `apt`, `server`, `workstation`
+
+Could be exploited to replace a repository signing key, allowing malicious
+packages to be installed as trusted.
+
+**Fix:** `chown root:root /etc/apt/trusted.gpg`
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>

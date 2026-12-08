@@ -1,0 +1,27 @@
+# AlmaLinux (RHEL rebuild) image with a group database for one of two
+# profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`.
+#
+# /etc/group and /etc/gshadow are static files shipped per profile so results
+# never depend on runtime state. Both databases reproduce the stock AlmaLinux 9
+# layout: `nobody` at 65534 (no `nogroup`), `wheel` at 10 as the admin group,
+# no `shadow` group, and a populated gshadow whose password fields are empty
+# (`root:::`) or locked (`!`), both of which GRP_001 must accept.
+#
+# The weak profile sabotages the group database content (a SHA-512 group
+# password, a second GID 0 group, duplicate GIDs and names) and the ownership
+# and permissions of /etc/group, /etc/gshadow and /etc/gshadow-, which are
+# `root:root 0000` on RHEL (GRP_102..GRP_105).
+#
+# GRP_006 (the `shadow` group) is Debian specific: RHEL has no such group,
+# so the weak profile cannot add a member to it.
+#
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

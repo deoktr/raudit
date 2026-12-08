@@ -102,7 +102,7 @@ pub fn add_checks() {
     )
     .variant("pqc")
     .skip_when(openssh_client::skip_no_ssh)
-    .skip_when(|| openssh_client::skip_ssh_before((10, 0, 0)))
+    .skip_when(|| openssh_client::skip_ssh_before((9, 9, 0)))
     .with_description("Pinning client key-exchange algorithms to post-quantum hybrids only blocks downgrade to non-quantum safe algorithms, so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Servers that do not support post-quantum key exchange will be unreachable.")
     .with_fix(&format!("In `/etc/ssh/ssh_config` add: `KexAlgorithms {KEX_ALGORITHMS_PQC}`"))
     .with_link(MOZILLA_LINK)
@@ -153,15 +153,15 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_201",
-        "SSH client version supports post-quantum key exchange (OpenSSH >= 10.0)",
+        "SSH client version supports post-quantum key exchange (OpenSSH >= 9.9)",
         Severity::High,
         vec!["openssh-client", "ssh", "crypto", "pqc"],
-        || openssh_client::check_ssh_version_since((10, 0, 0)),
+        || openssh_client::check_ssh_version_since((9, 9, 0)),
         vec![],
     )
     .skip_when(openssh_client::skip_no_ssh)
-    .with_description("OpenSSH 10.0 makes the post-quantum hybrid `mlkem768x25519-sha256` key exchange the default. Older clients cannot negotiate it, and the post-quantum `KexAlgorithms` check is skipped on them, so sessions recorded today could be decrypted by a future quantum-capable adversary (harvest now, decrypt later) without any other check failing.")
-    .with_fix("Upgrade the OpenSSH client to version 10.0 or newer.")
+    .with_description("OpenSSH 9.9 adds the post-quantum hybrid `mlkem768x25519-sha256` key exchange, the default since 10.0. Older clients cannot negotiate it, and the post-quantum `KexAlgorithms` check is skipped on them, so sessions recorded today could be decrypted by a future quantum-capable adversary (harvest now, decrypt later) without any other check failing.")
+    .with_fix("Upgrade the OpenSSH client to version 9.9 or newer.")
     .register();
 
     check::Check::new(

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
 use std::path::Path;
 
 use raudit_core::check::{self, State};
@@ -119,9 +119,10 @@ fn parse_mounts(mounts: String) -> MountConfig {
 
 /// Get mounts configuration by reading `/proc/mounts`.
 fn get_mounts() -> Result<MountConfig, String> {
-    Ok(parse_mounts(fs::read_to_string(PROC_MOUNTS_PATH).map_err(
-        |err| format!("failed to read `{}`: {}", PROC_MOUNTS_PATH, err),
-    )?))
+    Ok(parse_mounts(
+        rootfs::read_to_string(PROC_MOUNTS_PATH)
+            .map_err(|err| format!("failed to read `{}`: {}", PROC_MOUNTS_PATH, err))?,
+    ))
 }
 
 /// Init mounts configuration by reading `/proc/mounts`.
@@ -167,7 +168,7 @@ pub fn check_mount_option(target: &str, option: &str) -> check::CheckReturn {
 /// Resolve a device path to its `/sys/block` name, following symlinks like
 /// `/dev/mapper/foo` to `/dev/dm-0`.
 fn resolve_device_name(source: &str) -> Option<String> {
-    let path = fs::canonicalize(source).ok()?;
+    let path = rootfs::canonicalize(source).ok()?;
     path.file_name()?.to_str().map(|name| name.to_string())
 }
 
@@ -180,7 +181,7 @@ fn dm_uuid_is_luks(content: &str) -> bool {
 /// Check if a block device is a LUKS device opened by cryptsetup.
 fn dev_is_luks(dev: &str) -> Option<bool> {
     let path = Path::new(SYS_BLOCK_PATH).join(dev).join("dm/uuid");
-    let content = fs::read_to_string(path).ok()?;
+    let content = rootfs::read_to_string(path).ok()?;
     Some(dm_uuid_is_luks(&content))
 }
 
@@ -200,7 +201,7 @@ fn find_luks_device(dev: &str, depth: usize) -> Option<String> {
     }
 
     let slaves_path = Path::new(SYS_BLOCK_PATH).join(dev).join("slaves");
-    if let Ok(entries) = fs::read_dir(slaves_path) {
+    if let Ok(entries) = rootfs::read_dir(slaves_path) {
         for entry in entries.flatten() {
             if let Some(name) = entry.file_name().to_str()
                 && let Some(luks) = find_luks_device(name, depth + 1)

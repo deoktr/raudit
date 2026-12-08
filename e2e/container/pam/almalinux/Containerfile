@@ -1,0 +1,28 @@
+# AlmaLinux image with a Linux-PAM configuration for one of two profiles,
+# selected at runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# PAM has no daemon, raudit parses the files under /etc/pam.d/, the entrypoint
+# installs the profile service files and keeps the container alive.
+#
+# The hardened profile reproduces the RHEL (authselect) layout instead of the
+# Debian one: the service files pull the shared `system-auth` stack (and
+# `postlogin`) with the standard `include` and `substack` controls rather than
+# `@include common-*`, and `password-auth` mirrors `system-auth` for remote
+# services. It is the regression test for raudit's `include`/`substack`
+# resolution. The weak profile is the same minimal stack as the other distros,
+# missing every hardening rule (it has no includes, the layout does not
+# matter).
+#
+# No package is installed: `pam` (which owns /etc/pam.d) is already part of
+# the AlmaLinux base image, and raudit only reads the files.
+#
+# The release is pinned to AlmaLinux 9 (RHEL 9 rebuild), so baselines stay
+# stable.
+FROM docker.io/almalinux:9
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

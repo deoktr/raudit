@@ -1,0 +1,27 @@
+# toor shares UID 0
+USR_001 Fail
+# alice listed twice
+USR_002 Fail
+# bob and carol share UID 1001 (and root/toor UID 0)
+USR_003 Fail
+USR_004 Fail
+# daemon has /bin/sh
+USR_005 Fail
+# SHA512 hashes, no shadow-utils binary in the tree to excuse them
+USR_006 Fail
+# alice expired on day 1
+USR_007 Fail
+# /home/carol is missing
+USR_008 Fail
+USR_009 Fail
+# guest has an empty passwd field
+USR_010 Fail
+# legacy has a hash in /etc/passwd
+USR_011 Fail
+# .rhosts / .shosts files
+USR_012 Fail
+# root has a SHA512 hash and bash
+USR_016 Fail
+# bob has no inactivity period
+USR_017 Fail
+USR_018 Fail

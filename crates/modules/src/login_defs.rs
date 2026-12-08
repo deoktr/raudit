@@ -16,12 +16,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
 use std::collections::HashMap;
-use std::fs;
 
 use raudit_core::check::{self, State};
 
 const LOGIN_DEFS_PATH: &str = "/etc/login.defs";
+
+/// shadow-utils binaries that hash passwords from `ENCRYPT_METHOD`.
+const SHADOW_HASHING_BINARIES: [&str; 4] = [
+    "/usr/sbin/chpasswd",
+    "/sbin/chpasswd",
+    "/usr/sbin/newusers",
+    "/sbin/newusers",
+];
 
 static LOGIN_DEFS_CONFIG: State<LoginDefsConfig> = State::new("login.defs config");
 
@@ -43,7 +51,7 @@ fn parse_login_defs(login_defs: String) -> LoginDefsConfig {
 
 /// Get login.defs configuration by reading `/etc/login.defs`.
 fn get_login_defs() -> Result<LoginDefsConfig, String> {
-    let content = fs::read_to_string(LOGIN_DEFS_PATH)
+    let content = rootfs::read_to_string(LOGIN_DEFS_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", LOGIN_DEFS_PATH, err))?;
     Ok(parse_login_defs(content))
 }
@@ -56,6 +64,43 @@ pub fn init_login_defs() {
 /// Check login.defs value from a collected configuration.
 pub fn get_login_defs_value(key: &str) -> Result<Option<String>, String> {
     Ok(LOGIN_DEFS_CONFIG.try_get()?.get(key).cloned())
+}
+
+/// Whether the installed shadow-utils can hash with yescrypt.
+///
+/// shadow-utils only knows `YESCRYPT` when built with `--with-yescrypt` (4.10
+/// and later), EL8 and EL9 are not. A build that supports it carries the
+/// `YESCRYPT_COST_FACTOR` login.defs item. `None` when no binary is found.
+pub fn shadow_supports_yescrypt() -> Option<bool> {
+    SHADOW_HASHING_BINARIES
+        .iter()
+        .find_map(|path| rootfs::read(path).ok())
+        .map(|bin| contains(&bin, b"YESCRYPT_COST_FACTOR"))
+}
+
+fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+    haystack
+        .windows(needle.len())
+        .any(|window| window == needle)
+}
+
+/// `ENCRYPT_METHOD` check: `YESCRYPT`, or `SHA512` when shadow-utils has no
+/// yescrypt (a warning, the platform cannot do better).
+pub fn check_encrypt_method() -> check::CheckReturn {
+    let result = check_login_defs("ENCRYPT_METHOD", "YESCRYPT");
+    if result.0 == check::CheckState::Fail
+        && matches!(get_login_defs_value("ENCRYPT_METHOD"), Ok(Some(v)) if v == "SHA512")
+        && shadow_supports_yescrypt() == Some(false)
+    {
+        return (
+            check::CheckState::Warning,
+            Some(
+                "shadow-utils has no yescrypt support, `SHA512` is the strongest method available"
+                    .to_string(),
+            ),
+        );
+    }
+    result
 }
 
 /// Check login.defs value from a collected configuration.

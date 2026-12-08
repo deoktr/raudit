@@ -1,0 +1,2 @@
+# Checks exempt from `cargo xtask check-lint` requirements.
+# One entry per line: `description <ID>` or `fix <ID>`.

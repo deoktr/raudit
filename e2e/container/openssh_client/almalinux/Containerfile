@@ -1,0 +1,21 @@
+# AlmaLinux image with an OpenSSH client configured with one of three
+# profiles, selected at runtime by the entrypoint argument: `hardened`, `weak`
+# or `user` (see entrypoint.sh). There is no daemon, SSC_* read `ssh -G`.
+#
+# AlmaLinux 9 (RHEL 9 rebuild) ships OpenSSH 9.9p1. The stock ssh_config
+# includes ssh_config.d/50-redhat.conf, which pulls the crypto-policies back
+# end; the entrypoint removes the drop-ins, so the profile is the whole
+# configuration. `ssh -Q kex` offers `mlkem768x25519-sha256`, so the hardened
+# profile pins the post-quantum hybrids and SSC_201 (>= 9.9) passes. The
+# `pqc` variant of SSC_002 is skipped (no ML-DSA before 10.6) and SSC_202
+# fails even in hardened. shadow-utils (`useradd`) is installed for
+# the `user` profile.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y openssh-clients shadow-utils \
+    && dnf clean all
+
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

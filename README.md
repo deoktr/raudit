@@ -270,6 +270,8 @@ Options:
           Disable automatic skipping of rules [env: NO_SKIP=]
       --user <USER>
           Comma-separated list of users whose own configuration is audited (e.g. `~/.ssh/config`), defaults to `$SUDO_USER` or the current user [env: AUDIT_USERS=]
+      --root <DIR>
+          Audit the filesystem under DIR instead of the running host (mounted disk, extracted image, test fixture). Checks needing the running host (commands such as `sshd -T` or `sysctl`) report an error [env: ROOT=]
       --format <FORMAT>
           Output format: text (human readable), json (OCSF) or html [env: FORMAT=] [default: text] [possible values: text, json, html]
       --convert <FILE>...
@@ -285,6 +287,12 @@ Options:
 > [!NOTE]
 > You can get the list of tags and filters, by using their corresponding flags
 > without any value.
+
+> [!NOTE]
+> `--root DIR` audits the files under `DIR` (a mounted disk, an extracted
+> image) instead of the running host. Checks that need the running host, such
+> as `sshd -T` or `systemctl`, report an error; sysctl values are read from
+> `DIR/proc/sys`.
 
 > [!NOTE]
 > `raudit --help` prints the same options followed by an extended guide, which
@@ -326,18 +334,20 @@ What is supported:
 - Bin.
 - Cron service and configuration.
 - Exploits mitigations.
+- Apache.
+- HAProxy.
 - Nginx.
+- OpenVPN.
+- PostgreSQL.
+- MySQL and MariaDB.
 - Redis.
+- Squid.
 
 Support planned:
 
 - SELinux.
 - IP and nftables.
 - Systemd units.
-- Apache.
-- MySQL.
-- Squid.
-- PostgreSQL.
 - ProFTPD.
 - Firejail.
 
@@ -371,6 +381,17 @@ The project is a Cargo workspace:
 - `core` (`raudit-core`) check engine, reporting, configuration, logging.
 - `modules` (`raudit-modules`) host data collection, one module per subsystem.
 - `rules` (`raudit-rules`) the security checks, built on top of the modules.
+- `xtask` development tasks (`cargo xtask <task>`), never shipped.
+
+### Before committing
+
+The rules documentation in [`docs/rules`](docs/rules/) is generated from the
+checks. Regenerate it before every commit that adds, removes or changes a check,
+and commit the result with it:
+
+```bash
+just docs
+```
 
 ## Security
 
@@ -422,13 +443,13 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 
 ## TODO
 
+- Reduce dependencies
 - Add an agent mode, and a small collection server, the agent must be able to
   sign the result using it's OpenSSH key, or another key. The agent must be
   configured from a config file in YAML. Write logs to `/var/log/raudit.log` by
   default (can be configured in config). Must send logs to server via SSH.
 - Add version based skips for every checks that would require it
 - Give much more detailed logs of the error
-- Create custom parsers for complex configurations (sudo, nginx, etc.)
 - Give the user's the ability to specify config paths, with globing
 - Check permissions on startup (root or not) and warn user if needed
 - Use [OPA](https://www.openpolicyagent.org/) to define rules?
@@ -441,7 +462,6 @@ sudo aa-exec -p raudit -- ./target/release/raudit
   to create config
 - Add check to avoid check name or ID collision
 - Fix all TODO and FIXME in code
-- Add flag to force printing the description and the fix for all checks
 - Improve documentation
 - Add a language/prose/grammar linter
 

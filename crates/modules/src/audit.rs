@@ -20,8 +20,8 @@
 // TODO: parse individual audit rules into struct
 
 use core::str;
+use raudit_core::rootfs;
 use std::collections::HashMap;
-use std::fs;
 use std::process;
 use std::process::Stdio;
 
@@ -47,6 +47,7 @@ type AuditRules = Vec<String>;
 
 /// Get audit rules by running `auditctl -l`.
 fn get_audit_rules() -> Result<AuditRules, String> {
+    rootfs::live()?;
     // FIXME: running `auditctl -l` is not enought to gather all audit rules!
     // for example `-e 2` is missing from the output
     // also note that some command are defined differently from the rule file
@@ -100,7 +101,7 @@ fn parse_audit_config(content: String) -> AuditConfig {
 
 /// Get audit configuration by reading `/etc/audit/auditd.conf`.
 fn get_audit_config() -> Result<AuditConfig, String> {
-    let content = fs::read_to_string(AUDIT_CFG_PATH)
+    let content = rootfs::read_to_string(AUDIT_CFG_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", AUDIT_CFG_PATH, err))?;
     Ok(parse_audit_config(content))
 }

@@ -1,0 +1,11 @@
+Defaults	!env_reset
+Defaults	umask=0022
+#Defaults	use_pty
+Defaults	!pwfeedback
+Defaults:%sudo	noexec
+Defaults>root	requiretty
+Defaults	timestamp_timeout=15
+Defaults	lecture="once"
+root	ALL=(ALL:ALL) ALL
+%sudo	ALL=(ALL:ALL) ALL
+#includedir /etc/sudoers.d

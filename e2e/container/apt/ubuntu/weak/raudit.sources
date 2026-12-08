@@ -1,0 +1,7 @@
+# deb822 source bypassing signature and freshness checks (APT_017)
+Types: deb
+URIs: http://raudit.invalid/debian
+Suites: stable
+Components: main
+Trusted: yes
+Check-Valid-Until: no

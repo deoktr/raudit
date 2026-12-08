@@ -1,0 +1,37 @@
+# Debian image running Apache with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The profiles keep the Debian layout: `apache2.conf` includes `mods-enabled`
+# (ssl, headers and the stock modules are enabled with a2enmod) and the
+# profile virtual hosts in `sites-enabled`, `User ${APACHE_RUN_USER}` is
+# resolved from `envvars`. The stock `conf-enabled` snippets are not included.
+#
+# The Debian release is pinned (trixie, Apache 2.4.71 with OpenSSL 3.5), so
+# the Apache version stays stable for baselines; same Debian packaging as
+# Ubuntu, the profiles are identical. A self-signed certificate is
+# generated at build time for the TLS virtual hosts.
+#
+# APA_005 (User not root) passes in the weak profile too: Apache refuses to
+# serve requests as root, so the service could not start.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        apache2 \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod ssl headers \
+    && rm -f /etc/apache2/sites-enabled/* \
+    && mkdir -p /etc/apache2/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/apache2/tls/e2e.key \
+        -out /etc/apache2/tls/e2e.crt \
+    && chmod 600 /etc/apache2/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

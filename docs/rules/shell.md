@@ -15,7 +15,21 @@ Checks the shell configuration, such as the automatic logout of idle sessions.
 
 Avoid leaving opened shells, potentially with elevated permissions. Set a
 readonly `TMOUT` shell variable in `/etc/profile` or any file under
-`/etc/profile.d/`: ` TMOUT=900 readonly TMOUT export TMOUT`
+`/etc/profile.d/`:
+
+```text
+TMOUT=900
+readonly TMOUT
+export TMOUT
+```
+
+**Fix:** In `/etc/profile.d/tmout.sh` add
+
+```text
+TMOUT=900
+readonly TMOUT
+export TMOUT
+```
 
 Links:
 

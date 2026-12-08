@@ -65,8 +65,8 @@ pub fn add_checks() {
         || base::check_dir_owner_id("/etc/modprobe.d", 0, 0),
         vec![],
     )
-    .with_description("/etc/modprobe.d holds the module loading policy (blacklist, install, options) that every other module check relies on, non-root ownership lets that user rewrite the policy, re-enable disabled modules or inject module options, allowing for local privilege escalation.")
-    .with_fix("chown root:root /etc/modprobe.d")
+    .with_description("`/etc/modprobe.d` holds the module loading policy (blacklist, install, options) that every other module check relies on, non-root ownership lets that user rewrite the policy, re-enable disabled modules or inject module options, allowing for local privilege escalation.")
+    .with_fix("`chown root:root /etc/modprobe.d`")
     .register();
 
     check::Check::new(
@@ -77,8 +77,8 @@ pub fn add_checks() {
         || base::check_dir_permission_or_stricter("/etc/modprobe.d", 0o755),
         vec![],
     )
-    .with_description("/etc/modprobe.d holds the module loading policy, group or world writable permissions let unprivileged users drop a config file to override blacklists, re-enable disabled modules or inject module options, allowing for local privilege escalation.")
-    .with_fix("chmod 755 /etc/modprobe.d")
+    .with_description("`/etc/modprobe.d` holds the module loading policy, group or world writable permissions let unprivileged users drop a config file to override blacklists, re-enable disabled modules or inject module options, allowing for local privilege escalation.")
+    .with_fix("`chmod 755 /etc/modprobe.d`")
     .register();
 
     check::Check::new(
@@ -89,8 +89,8 @@ pub fn add_checks() {
         || base::check_dir_files_owner_id("/etc/modprobe.d/", 0, 0),
         vec![],
     )
-    .with_description("Modprobe reads every `.conf` file in /etc/modprobe.d to build the module loading policy, a config file owned by a non-root user lets that user blacklist, re-enable or change options of any module, allowing for local privilege escalation.")
-    .with_fix("chown -R root:root /etc/modprobe.d/*")
+    .with_description("Modprobe reads every `.conf` file in `/etc/modprobe.d` to build the module loading policy, a config file owned by a non-root user lets that user blacklist, re-enable or change options of any module, allowing for local privilege escalation.")
+    .with_fix("`chown -R root:root /etc/modprobe.d/*`")
     .register();
 
     check::Check::new(
@@ -101,8 +101,8 @@ pub fn add_checks() {
         || base::check_dir_files_permission_or_stricter("/etc/modprobe.d/", 0o644),
         vec![],
     )
-    .with_description("Modprobe reads every `.conf` file in /etc/modprobe.d to build the module loading policy, a writable config file lets unprivileged users blacklist, re-enable or change options of any module, allowing for local privilege escalation.")
-    .with_fix("chmod -R 644 /etc/modprobe.d/*")
+    .with_description("Modprobe reads every `.conf` file in `/etc/modprobe.d` to build the module loading policy, a writable config file lets unprivileged users blacklist, re-enable or change options of any module, allowing for local privilege escalation.")
+    .with_fix("`chmod -R 644 /etc/modprobe.d/*`")
     .register();
 
     // blacklisted modules

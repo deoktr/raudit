@@ -79,8 +79,8 @@ pub fn add_checks() {
         users::yescrypt_hashes,
         vec![users::init_shadow],
     )
-    .with_description("Hashes from older algorithms (DES, MD5, SHA-256/512 crypt) are far cheaper to crack on modern GPUs than yescrypt (which also requires RAM to crack/calculate).")
-    .with_fix("Edit PAM passwd to use yescrypt when changing password, and force users to change passwords `passwd --expire <user>`.")
+    .with_description("Hashes from older algorithms (DES, MD5, SHA-256/512 crypt) are far cheaper to crack on modern GPUs than yescrypt (which also requires RAM to crack/calculate). When shadow-utils is built without yescrypt (e.g. RHEL 8 and 9), SHA512 hashes are reported as a warning.")
+    .with_fix("Edit PAM passwd to use yescrypt when changing password, and force users to change passwords `passwd --expire <user>`. On musl-based systems (Alpine), `crypt(3)` has no yescrypt and `mkpasswd -m yescrypt` silently falls back to MD5.")
     .register();
 
     check::Check::new(
@@ -115,7 +115,7 @@ pub fn add_checks() {
         users::no_empty_shadow_password,
         vec![users::init_shadow],
     )
-    .with_description("An empty password field in `/etc/shadow` lets that account log in with no password at all, on any service that consults shadow (login, ssh PasswordAuthentication, etc.).")
+    .with_description("An empty password field in `/etc/shadow` lets that account log in with no password at all, on any service that consults shadow (login, ssh `PasswordAuthentication`, etc.).")
     .with_fix("Lock the account immediately: `passwd -l <name>`; then either set a real password `passwd <name>` or delete the account.")
     .register();
 
@@ -325,7 +325,7 @@ pub fn add_checks() {
         vec![users::init_passwd, users::init_shadow],
     )
     .with_description("Set the number of days after a password expires until the account is permanently disabled to instantly. Password expiry could mean that the account should rotate it's password, or that the password was compromised, in either case the account should be locked to prevent it from being used until the password is changed. Only user accounts (UID >= 1000) are checked, system accounts don't login with a password. Especially useful when doing mandatory password rotation, but be careful to always keep a valid access to the host.")
-    .with_fix("Set a user inactivity_period to 0: `chage -I 0 <username>`.")
+    .with_fix("Set a user `inactivity_period` to 0: `chage -I 0 <username>`.")
     .register();
 
     check::Check::new(

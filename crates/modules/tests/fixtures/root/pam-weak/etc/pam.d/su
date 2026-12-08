@@ -1,0 +1,6 @@
+auth       sufficient pam_rootok.so
+# Uncomment this to force users to be a member of group wheel
+# before they can use `su'.
+# auth       required   pam_wheel.so
+@include common-auth
+@include common-account

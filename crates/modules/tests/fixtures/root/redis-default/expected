@@ -1,0 +1,14 @@
+RDS_001 Fail
+RDS_002 Fail
+RDS_003 Fail
+RDS_004 Fail
+RDS_005 Fail
+RDS_006 Fail
+RDS_010 Fail
+RDS_011 Fail
+# not a replica, not a cluster
+RDS_007 Pass
+RDS_008 Pass
+RDS_014 Pass
+RDS_015 Pass
+RDS_016 Fail

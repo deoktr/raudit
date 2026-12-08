@@ -28,7 +28,7 @@ The hostname file should be owned by root to prevent unauthorized modification
 of the system hostname, which could affect network identification and log
 attribution.
 
-**Fix:** chown root:root /etc/hostname
+**Fix:** `chown root:root /etc/hostname`
 
 ## SYT_003: /etc/hostname has permissions 644
 
@@ -38,7 +38,7 @@ attribution.
 The hostname file should have appropriate permissions to prevent unauthorized
 modification.
 
-**Fix:** chmod 644 /etc/hostname
+**Fix:** `chmod 644 /etc/hostname`
 
 ## SYT_004: /etc/machine-id is owned by root
 
@@ -48,7 +48,7 @@ modification.
 The machine-id file should be owned by root. Tampering with machine-id can break
 logging, licensing, and other system identification mechanisms.
 
-**Fix:** chown root:root /etc/machine-id
+**Fix:** `chown root:root /etc/machine-id`
 
 ## SYT_005: /etc/machine-id has permissions 444
 
@@ -58,51 +58,51 @@ logging, licensing, and other system identification mechanisms.
 The machine-id should be read-only to prevent unauthorized changes. Some systems
 may not have this file.
 
-**Fix:** chmod 444 /etc/machine-id
+**Fix:** `chmod 444 /etc/machine-id`
 
 ## SYT_006: /etc/hosts file is owned by root
 
 - Severity: High
 - Tags: `system`, `server`, `workstation`
 
-The /etc/hosts file controls hostname resolution. Non-root ownership could allow
-an attacker to redirect traffic by modifying DNS entries, enabling
+The `/etc/hosts` file controls hostname resolution. Non-root ownership could
+allow an attacker to redirect traffic by modifying DNS entries, enabling
 man-in-the-middle attacks.
 
-**Fix:** chown root:root /etc/hosts
+**Fix:** `chown root:root /etc/hosts`
 
 ## SYT_007: /etc/hosts file has permissions 644
 
 - Severity: High
 - Tags: `system`, `server`, `workstation`
 
-The /etc/hosts file should have restrictive permissions to prevent unauthorized
-modification of hostname resolution, which could redirect traffic to malicious
-servers.
+The `/etc/hosts` file should have restrictive permissions to prevent
+unauthorized modification of hostname resolution, which could redirect traffic
+to malicious servers.
 
-**Fix:** chmod 644 /etc/hosts
+**Fix:** `chmod 644 /etc/hosts`
 
 ## SYT_008: /etc/resolv.conf is owned by root or systemd-resolve
 
 - Severity: High
 - Tags: `system`, `server`, `workstation`
 
-The resolv.conf file controls DNS resolution. Non-root ownership could allow an
-attacker to redirect DNS queries to malicious servers. When systemd-resolved
-manages DNS, ownership by systemd-resolve:systemd-resolve is also acceptable.
+The `resolv.conf` file controls DNS resolution. Non-root ownership could allow
+an attacker to redirect DNS queries to malicious servers. When systemd-resolved
+manages DNS, ownership by `systemd-resolve:systemd-resolve` is also acceptable.
 
-**Fix:** chown root:root /etc/resolv.conf (or leave as
-systemd-resolve:systemd-resolve if using systemd-resolved)
+**Fix:** `chown root:root /etc/resolv.conf` (or leave as
+`systemd-resolve:systemd-resolve` if using `systemd-resolved`)
 
 ## SYT_009: /etc/resolv.conf has permissions 644
 
 - Severity: Medium
 - Tags: `system`, `server`, `workstation`
 
-The resolv.conf file should have restrictive permissions to prevent unauthorized
-modification of DNS configuration.
+The `resolv.conf` file should have restrictive permissions to prevent
+unauthorized modification of DNS configuration.
 
-**Fix:** chmod 644 /etc/resolv.conf
+**Fix:** `chmod 644 /etc/resolv.conf`
 
 ## SYT_010: System clock is synchronized with NTP
 
@@ -115,6 +115,6 @@ Kerberos or TOTP. The kernel only reports the clock as synchronized while an NTP
 client (chrony, ntpd, systemd-timesyncd...) actively disciplines it, so this
 detects a missing, stopped or unreachable client, whatever its configuration.
 
-**Fix:** Install and enable an NTP client, for example: systemctl enable --now
-systemd-timesyncd (or chrony), then verify with: timedatectl show -p
-NTPSynchronized
+**Fix:** Install and enable an NTP client, for example:
+`systemctl enable --now systemd-timesyncd` (or chrony), then verify with:
+`timedatectl show -p NTPSynchronized`

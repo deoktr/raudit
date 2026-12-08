@@ -1,0 +1,20 @@
+# last rule is `deny !all`, not `deny all`
+SQD_001 Fail
+SQD_002 Pass
+SQD_003 Pass
+SQD_004 Pass
+# manager only allowed with localhost, no deny manager: still pass
+SQD_005 Pass
+# not set: default on
+SQD_006 Fail
+# included file overrides `via off`
+SQD_007 Fail
+SQD_008 Pass
+# options=NO_TLSv1,NO_TLSv1_1 instead of tls-min-version
+SQD_010 Pass
+# tls_outgoing_options not set
+SQD_011 Fail
+SQD_012 Fail
+SQD_013 Pass
+SQD_015 Pass
+SQD_016 Fail

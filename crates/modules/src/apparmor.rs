@@ -17,19 +17,20 @@
  */
 
 // TODO: parse apparmor profiles
-use std::fs;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::path::Path;
 
 use raudit_core::check;
 
 /// Skip when AppArmor LSM is not present in the running kernel.
 pub fn skip_no_apparmor() -> bool {
-    !Path::new("/sys/module/apparmor").exists()
+    !Path::new("/sys/module/apparmor").rooted().exists()
 }
 
 /// Ensure AppArmor is enabled.
 pub fn apparmor_enabled() -> check::CheckReturn {
-    match fs::read_to_string("/sys/module/apparmor/parameters/enabled") {
+    match rootfs::read_to_string("/sys/module/apparmor/parameters/enabled") {
         Ok(content) => {
             if content == "Y\n" {
                 (check::CheckState::Pass, None)

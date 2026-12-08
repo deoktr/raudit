@@ -44,7 +44,7 @@ them visible: noble ships the values that trip them.
 
 - It calls `base::check_file_permission[_ignore_missing]`, i.e.
   `ModeMatch::Exact` (`crates/modules/src/base.rs`), so a *stricter* mode is
-  reported as a failure — the class finding 18 fixed for `SUD_200`/`SUD_202`/
+  reported as a failure — the class already fixed for `SUD_200`/`SUD_202`/
   `SUD_205`, the cron directories and the shadow family (`USR_101`, `USR_103`,
   `GRP_103`, `GRP_105`), which now use the `_or_stricter` variants.
 
@@ -124,7 +124,8 @@ them visible: noble ships the values that trip them.
   from the hardened expectations on several keys at once; the code path is
   distro independent.
 
-- Same class as finding 22 (failed checks without a usable message).
+- Failed checks without a usable message (the same class was fixed for `SSH_*`
+  and `USR_018`).
 
 - Fix: build the same "wanted/got" pair the other families use:
 
@@ -155,7 +156,7 @@ them visible: noble ships the values that trip them.
   ```
 
 - Not Ubuntu-specific: the Alpine user container reports the identical 13 uids.
-  Finding 22 fixed this for the sshd directives and `USR_018`, these families
+  This was fixed for the sshd directives and `USR_018`, these families
   were not covered.
 
 - Two distinct problems, both worth fixing:

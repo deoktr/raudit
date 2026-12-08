@@ -1,0 +1,15 @@
+# SHA512 and no shadow-utils binary in the tree to excuse it
+LDF_001 Fail
+LDF_002 Fail
+LDF_003 Fail
+LDF_004 Fail
+LDF_005 Fail
+LDF_006 Fail
+LDF_007 Fail
+# the commented `#UMASK 077` is ignored
+LDF_008 Fail
+LDF_009 Fail
+LDF_010 Fail
+LDF_011 Fail
+LDF_012 Fail
+LDF_013 Fail

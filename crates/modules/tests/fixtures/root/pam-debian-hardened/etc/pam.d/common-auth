@@ -1,0 +1,11 @@
+#
+# /etc/pam.d/common-auth - authentication settings common to all services
+#
+auth	required			pam_faillock.so preauth
+# here are the per-package modules (the "Primary" block)
+auth	[success=1 default=ignore]	pam_unix.so try_first_pass
+auth	[default=die]			pam_faillock.so authfail
+# here's the fallback if no module succeeds
+auth	requisite			pam_deny.so
+auth	required			pam_permit.so
+auth	sufficient			pam_faillock.so authsucc

@@ -64,6 +64,10 @@ allocation. Impact varies by workload.
 - Severity: Medium
 - Tags: `kernel`, `KSPP`, `server`, `workstation`
 
+Poison freed pages so that use-after-free bugs read a known pattern instead of
+stale data, and freed memory such as secrets is wiped. Adds overhead on every
+page free.
+
 **Fix:** Add `page_poison=1` to bootloader kernel params.
 
 ## KNP_006: Kernel boot parameter `init_on_free=1` is present
@@ -701,6 +705,10 @@ Links:
 
 - Severity: Medium
 - Tags: `kernel`, `KSPP`, `server`, `workstation`, `tails`
+
+Enables sanity checks (F) and red zoning (Z) in the SLUB allocator, detecting
+heap corruption and buffer overflows by placing guard areas around objects.
+Replaced by `slab_debug` in v6.9. Significant performance and memory overhead.
 
 **Fix:** Add `slub_debug=FZ` to bootloader kernel params.
 

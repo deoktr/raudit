@@ -255,5 +255,34 @@ chmod 0666 /etc/apt/sources.list
 chown nobody:nogroup /etc/apt/sources.list
 chmod -R 0666 /etc/apt/sources.list.d
 chown -R nobody:nogroup /etc/apt/sources.list.d
+# authentication and freshness checks disabled (APT_012..APT_016), and a
+# source bypassing them (APT_017)
+cat >/etc/apt/apt.conf.d/01-insecure-auth <<'APT_EOF'
+Acquire::Check-Valid-Until "false";
+Acquire::Check-Date "false";
+Acquire::AllowWeakRepositories "true";
+Acquire::https::Verify-Peer "false";
+Acquire::https::Verify-Host "false";
+APT_EOF
+cat >/etc/apt/sources.list.d/raudit.sources <<'APT_EOF'
+Types: deb
+URIs: http://raudit.invalid/debian
+Suites: stable
+Components: main
+Trusted: yes
+Check-Valid-Until: no
+APT_EOF
+# repository signing keys replaceable by anyone (APT_108..APT_117), the
+# legacy trusted.gpg is created so its checks run
+mkdir -p /etc/apt/keyrings
+printf 'raudit test key\n' >/etc/apt/keyrings/raudit.asc
+printf 'raudit test key\n' >/etc/apt/trusted.gpg.d/raudit.asc
+printf 'raudit test key\n' >/etc/apt/trusted.gpg
+chown nobody:nogroup /etc/apt/keyrings /etc/apt/keyrings/raudit.asc \
+    /etc/apt/trusted.gpg.d /etc/apt/trusted.gpg.d/raudit.asc \
+    /etc/apt/trusted.gpg
+chmod 0777 /etc/apt/keyrings /etc/apt/trusted.gpg.d
+chmod 0666 /etc/apt/keyrings/raudit.asc /etc/apt/trusted.gpg.d/raudit.asc \
+    /etc/apt/trusted.gpg
 
 echo "INSECURE SETUP COMPLETE"

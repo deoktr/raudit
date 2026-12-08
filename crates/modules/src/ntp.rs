@@ -46,6 +46,7 @@ static CLOCK_SYNC: State<ClockSync> = State::new("clock synchronization state");
 
 /// Read the kernel clock synchronization state with `adjtimex(2)`.
 fn get_clock_sync() -> Result<ClockSync, String> {
+    raudit_core::rootfs::live()?;
     // `modes = 0` only reads the state, it does not modify the clock and does
     // not require any privilege.
     let mut tx: libc::timex = unsafe { std::mem::zeroed() };

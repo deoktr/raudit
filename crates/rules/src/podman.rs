@@ -30,7 +30,7 @@ pub fn add_checks() {
         vec![podman::init_containers_inspect],
     )
     .skip_when(podman::skip_no_podman)
-    .with_description("Dropping Linux capabilities reduces the kernel attack surface available to a compromised container, limiting the damage an attacker can do if they gain code execution. May break containers that require specific capabilities (e.g. NET_BIND_SERVICE for binding to low ports, SYS_PTRACE for debugging, NET_RAW for raw sockets).")
+    .with_description("Dropping Linux capabilities reduces the kernel attack surface available to a compromised container, limiting the damage an attacker can do if they gain code execution. May break containers that require specific capabilities (e.g. `NET_BIND_SERVICE` for binding to low ports, `SYS_PTRACE` for debugging, `NET_RAW` for raw sockets).")
     .with_fix("Start containers with flag `--cap-drop all`")
     .register();
 
@@ -49,15 +49,14 @@ pub fn add_checks() {
 
     check::Check::new(
         "PDM_004",
-        "Podman mount point `/var/lib/containers` exists",
+        "Podman storage is a separate mount point",
         Severity::Medium,
         vec!["container", "podman", "mount", "server", "workstation"],
-        // TODO: get path by running: podman info -f '{{ .Store.RunRoot }}'
-        || mount::check_mount_present("/var/lib/containers"),
-        vec![mount::init_mounts],
+        podman::check_storage_mount,
+        vec![podman::init_podman_info, mount::init_mounts],
     )
     .skip_when(podman::skip_no_podman)
-    .with_description("A separate filesystem for `/var/lib/containers` lets the operator apply hardened mount options (e.g. nodev, quotas) to container storage and prevents a runaway container from filling the root filesystem and breaking host services.")
+    .with_description("A separate filesystem for the Podman storage (`podman info -f '{{ .Store.GraphRoot }}'`, usually `/var/lib/containers/storage`, or its parent `/var/lib/containers`) lets the operator apply hardened mount options (e.g. nodev, quotas) to container storage and prevents a runaway container from filling the root filesystem and breaking host services.")
     .with_fix("Mount `/var/lib/containers` as a dedicated filesystem in `/etc/fstab`, consider `nodev` and disk quotas.")
     .register();
 

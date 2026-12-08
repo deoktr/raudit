@@ -17,10 +17,10 @@ pub fn add_checks() {
         "login.defs `ENCRYPT_METHOD` = `YESCRYPT`",
         Severity::High,
         vec!["login_defs", "server", "workstation"],
-        || login_defs::check_login_defs("ENCRYPT_METHOD", "YESCRYPT"),
+        login_defs::check_encrypt_method,
         vec![login_defs::init_login_defs],
     )
-    .with_description("Use stronger hashing algorithms.")
+    .with_description("Use stronger hashing algorithms. When shadow-utils is built without yescrypt (e.g. RHEL 8 and 9), `SHA512` is reported as a warning: it is the strongest method the platform offers.")
     .with_fix("Set `ENCRYPT_METHOD YESCRYPT` in `/etc/login.defs`.")
     .register();
 
@@ -58,7 +58,7 @@ pub fn add_checks() {
         },
         vec![login_defs::init_login_defs],
     )
-    .with_description("A higher cost factor multiplies the work an attacker must spend per guess in offline cracking. With yescrypt now consumed by PAM, this directly raises the bar for password cracking from any leaked /etc/shadow. Higher cost factors increase CPU time for password hashing during login and password changes, which may cause noticeable delays on systems with many concurrent logins.")
+    .with_description("A higher cost factor multiplies the work an attacker must spend per guess in offline cracking. With yescrypt now consumed by PAM, this directly raises the bar for password cracking from any leaked `/etc/shadow`. Higher cost factors increase CPU time for password hashing during login and password changes, which may cause noticeable delays on systems with many concurrent logins.")
     .with_fix("Set `YESCRYPT_COST_FACTOR 5` or higher (up to 11) in `/etc/login.defs`.")
     .with_link("https://github.com/linux-pam/linux-pam/issues/607")
     .register();
@@ -227,7 +227,7 @@ pub fn add_checks() {
         },
         vec![login_defs::init_login_defs],
     )
-    .with_description("Maximum number of login retries in case of bad password. This will most likely be overridden by PAM, since the default pam_unix module has its own built in of 3 retries. However, this is a safe fallback in case you are using an authentication module that does not enforce PAM_MAXTRIES.")
+    .with_description("Maximum number of login retries in case of bad password. This will most likely be overridden by PAM, since the default `pam_unix` module has its own built in of 3 retries. However, this is a safe fallback in case you are using an authentication module that does not enforce `PAM_MAXTRIES`.")
     .with_fix("Set `LOGIN_RETRIES 3` or lower in `/etc/login.defs`.")
     .register();
 
@@ -272,7 +272,7 @@ pub fn add_checks() {
         || login_defs::check_login_defs("FAILLOG_ENAB", "yes"),
         vec![login_defs::init_login_defs],
     )
-    .with_description("Recording failed login attempts to /var/log/faillog lets administrators and tools reconstruct brute-force or credential-stuffing campaigns. Without it, failed attempts leave no trace on disk. Replaced by pam_faillock.")
+    .with_description("Recording failed login attempts to `/var/log/faillog` lets administrators and tools reconstruct brute-force or credential-stuffing campaigns. Without it, failed attempts leave no trace on disk. Replaced by `pam_faillock`.")
     .with_fix("Set `FAILLOG_ENAB yes` in `/etc/login.defs`.")
     .register();
 

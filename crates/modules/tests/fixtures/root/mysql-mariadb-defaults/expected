@@ -1,0 +1,11 @@
+# MariaDB unsafe defaults when options are unset
+MYS_001 Pass
+MYS_002 Fail
+MYS_003 Fail
+MYS_004 Fail
+MYS_005 Fail
+MYS_006 Fail
+MYS_007 Pass
+MYS_008 Pass
+MYS_009 Pass
+MYS_010 Pass

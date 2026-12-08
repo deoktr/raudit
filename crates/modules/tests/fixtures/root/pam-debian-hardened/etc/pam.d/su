@@ -1,0 +1,9 @@
+#
+# The PAM configuration file for the Shadow `su' service
+#
+auth       sufficient pam_rootok.so
+auth       required   pam_wheel.so use_uid group=sudo
+session       required   pam_env.so readenv=1
+@include common-auth
+@include common-account
+@include common-session

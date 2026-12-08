@@ -1,0 +1,34 @@
+# AlmaLinux image running Oracle MySQL with one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# AlmaLinux 9 (RHEL rebuild) ships MySQL 8.0 from the AppStream `mysql-server`
+# package, binary `mysqld` in /usr/libexec, RHEL layout: /etc/my.cnf with
+# `!includedir /etc/my.cnf.d` (replaced by the profile), socket in the data
+# directory. The data directory is initialized at build time and a self-signed
+# certificate is generated for the TLS listener. MYS_006 passes in the weak
+# profile too: MySQL 8.0.28+ refuses TLSv1 and TLSv1.1 in `tls-version`, the
+# server does not start. The package grants mysqld file capabilities
+# (cap_sys_nice), which rootless podman cannot exec: they are removed.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y mysql-server openssl procps-ng libcap \
+    && setcap -r /usr/libexec/mysqld \
+    && dnf clean all \
+    && rm -rf /var/lib/mysql \
+    && mkdir -p /var/lib/mysql /run/mysqld /var/lib/mysql-files /etc/my.cnf.tls \
+    && chown mysql:mysql /var/lib/mysql /run/mysqld /var/lib/mysql-files \
+    && chmod 750 /var/lib/mysql /var/lib/mysql-files \
+    && /usr/libexec/mysqld --no-defaults --initialize-insecure --user=mysql --datadir=/var/lib/mysql \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/my.cnf.tls/e2e.key \
+        -out /etc/my.cnf.tls/e2e.crt \
+    && chown -R mysql:mysql /etc/my.cnf.tls \
+    && chmod 600 /etc/my.cnf.tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

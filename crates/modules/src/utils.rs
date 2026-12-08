@@ -18,9 +18,11 @@
 
 //! Helpers shared by the host data collection modules.
 
+use raudit_core::rootfs;
 use std::env;
 use std::ffi::CStr;
-use std::path::PathBuf;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 
 /// Length of a `struct utsname` field, `UTS_LEN` characters plus the null byte.
 const UTS_FIELD_LEN: usize = 65;
@@ -41,16 +43,25 @@ unsafe extern "C" {
 }
 
 /// Resolve an executable name against `$PATH`. Returns the first matching
-/// absolute path, or None if the binary is not found.
+/// regular file with an execute bit set, or None if the binary is not found.
+///
+/// Like a shell lookup, a non-executable file of the same name is skipped, so
+/// the `skip_no_*` predicates agree with what `Command` can actually spawn.
 pub fn which(bin: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
     for dir in env::split_paths(&path) {
-        let candidate = dir.join(bin);
-        if candidate.is_file() {
+        let candidate = rootfs::resolve(dir.join(bin));
+        if is_executable(&candidate) {
             return Some(candidate);
         }
     }
     None
+}
+
+/// Whether `path` is a regular file (following symlinks) with an execute bit.
+fn is_executable(path: &Path) -> bool {
+    path.metadata()
+        .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
 /// Get the machine hardware name with the `uname` syscall, like `uname -m`.
@@ -103,6 +114,21 @@ pub fn check_algos_value(val: &str, allowed: &str) -> raudit_core::check::CheckR
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_is_executable() {
+        let dir = env::temp_dir().join(format!("raudit-which-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("bin");
+        std::fs::write(&file, "").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(!is_executable(&file));
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(is_executable(&file));
+        assert!(!is_executable(&dir));
+        assert!(!is_executable(&dir.join("missing")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn test_check_algos_value() {

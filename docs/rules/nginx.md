@@ -5,16 +5,17 @@
 Nginx web server.
 
 Checks the Nginx configuration: information disclosure, security headers, HTTPS
-redirection and TLS settings.
+redirection, TLS settings, and the configuration and private key file
+permissions.
 
-8 rules.
+10 rules.
 
 ## NGX_001: Nginx server_tokens is set to off
 
 - Severity: Low
 - Tags: `nginx`, `server`
 
-The server_tokens directive controls whether nginx sends its version number in
+The `server_tokens` directive controls whether nginx sends its version number in
 error pages and the Server response header. This is not directly a security
 measure as it offer no protection against attacks, but prevent information
 leakage about update management that could reflect a company security and
@@ -70,8 +71,9 @@ location block, nginx drops the inherited `add_header` directives in a block
 defining its own, and it must carry the `always` flag to also be sent on error
 responses.
 
-**Fix:** Add `add_header Strict-Transport-Security "max-age=63072000;
-includeSubDomains; preload" always;` in the http or server block.
+**Fix:** Add
+`add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;`
+in the http or server block.
 
 Links:
 
@@ -88,7 +90,7 @@ on the port 80 must hold the redirect, one in an unrelated vhost protects
 nobody.
 
 **Fix:** Add a server block listening on port 80 with 'return 301
-https://$host$request_uri;'.
+https://$host$`request_uri`;'.
 
 ## NGX_007: Nginx TLS library supports post-quantum key exchange
 
@@ -98,7 +100,7 @@ https://$host$request_uri;'.
 Post-quantum key exchange protects TLS sessions recorded today against
 decryption by a future quantum computer (harvest now, decrypt later). nginx
 delegates the key exchange to its TLS library, which must implement the ML-KEM
-hybrid groups (X25519MLKEM768): OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or
+hybrid groups (`X25519MLKEM768`): OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or
 AWS-LC. The library nginx runs with is read from `nginx -V`.
 
 **Fix:** Upgrade nginx to a build linked against OpenSSL 3.5 or later, or
@@ -131,11 +133,11 @@ Links:
 - Tags: `nginx`, `server`, `tls`, `pqc`
 
 The `ssl_ecdh_curve` directive selects the key exchange groups offered by the
-server, an ML-KEM hybrid group (X25519MLKEM768, SecP256r1MLKEM768,
-SecP384r1MLKEM1024) must be in it for post-quantum clients to negotiate it.
+server, an ML-KEM hybrid group (`X25519MLKEM768`, `SecP256r1MLKEM768`,
+`SecP384r1MLKEM1024`) must be in it for post-quantum clients to negotiate it.
 Every server listening with `ssl` or `quic` is checked with its effective,
 inherited value. An unset or `auto` value uses the TLS library defaults, which
-only offer X25519MLKEM768 with OpenSSL 3.5+.
+only offer `X25519MLKEM768` with OpenSSL 3.5+.
 
 **Fix:** Set `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;` in the
 http block, with nginx linked against a TLS library supporting ML-KEM.
@@ -143,3 +145,31 @@ http block, with nginx linked against a TLS library supporting ML-KEM.
 Links:
 
 - <https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_ecdh_curve>
+
+## NGX_010: Nginx configuration files are owned by root and not writable by other users
+
+- Severity: Medium
+- Tags: `nginx`, `server`
+
+The nginx master process runs as root and reads its configuration at every
+reload: a user able to write it, such as the `www-data` worker account after a
+web application compromise, can load modules, change the `user` directive or
+serve any file and take over the server. Every file listed by `nginx -T`, the
+main file and all its includes, must be owned by root and not writable by group
+or others.
+
+**Fix:** `chown -R root:root /etc/nginx` and `chmod -R go-w /etc/nginx`, and the
+same for the included files outside of it.
+
+## NGX_011: Nginx TLS private keys are not readable by other users
+
+- Severity: High
+- Tags: `nginx`, `server`, `tls`
+
+A leaked private key lets an attacker impersonate the server and, without
+forward secrecy, decrypt recorded traffic. The files of the
+`ssl_certificate_key` directives must have permissions 640 or stricter, nginx
+reads them as root before dropping privileges. Keys loaded with variables,
+`data:` or `engine:` are not checked.
+
+**Fix:** `chown root:root` and `chmod 600` the key files.

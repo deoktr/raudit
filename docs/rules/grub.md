@@ -15,9 +15,9 @@ cannot be changed at boot to bypass security.
 - Tags: `grub`, `server`, `workstation`
 
 Setting a GRUB bootloader password prevents an attacker with physical access
-from editing kernel boot parameters (e.g., adding init=/bin/bash) to bypass
+from editing kernel boot parameters (e.g., adding init=`/bin/bash`) to bypass
 authentication and gain root access. Even if the root fs is encrypted, an
-attacker could boot in recovery mode, and tamper with EFI or /boot partition,
+attacker could boot in recovery mode, and tamper with EFI or `/boot` partition,
 potentially enabling passphrase theft. Forgetting the GRUB password requires
 physical access with a live CD/USB to reset, potentially locking out legitimate
 administrators.

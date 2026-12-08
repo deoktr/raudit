@@ -18,7 +18,7 @@
 
 use clap::Parser;
 use raudit_core::html::{self, HtmlReport};
-use raudit_core::{check, config, logger, utils};
+use raudit_core::{check, config, logger, rootfs, utils};
 use raudit_rules as rules;
 use std::fs;
 use std::io::Read;
@@ -221,6 +221,12 @@ struct Cli {
     )]
     users: Option<Vec<String>>,
 
+    /// Audit the filesystem under DIR instead of the running host (mounted
+    /// disk, extracted image, test fixture). Checks needing the running host
+    /// (commands such as `sshd -T` or `sysctl`) report an error
+    #[arg(long, value_name = "DIR", env = "ROOT")]
+    root: Option<PathBuf>,
+
     /// Output format: text (human readable), json (OCSF) or html
     #[arg(long, value_enum, value_name = "FORMAT", env = "FORMAT", default_value_t = Format::Text)]
     format: Format,
@@ -283,6 +289,16 @@ pub fn cli() {
     config::set_colored_output(!args.no_colors && !to_file);
 
     logger::set_log_level(args.log_level);
+
+    if let Some(ref root) = args.root {
+        match std::fs::canonicalize(root) {
+            Ok(root) if root.is_dir() => rootfs::set_root(root),
+            _ => {
+                eprintln!("--root: `{}` is not a directory", root.display());
+                std::process::exit(2);
+            }
+        }
+    }
 
     if let Some(ref users) = args.users {
         config::set_audit_users(users.clone());

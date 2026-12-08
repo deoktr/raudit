@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::os::unix::process::CommandExt;
@@ -113,8 +115,9 @@ fn run_ssh_g(mut cmd: process::Command) -> Result<SshConfig, String> {
 /// The system configuration file is passed explicitly with `-F` so the
 /// auditing user's own `~/.ssh/config` does not change the result.
 fn get_system_ssh_config() -> Result<SshConfig, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("ssh");
-    if Path::new(SSH_CONFIG_PATH).exists() {
+    if Path::new(SSH_CONFIG_PATH).rooted().exists() {
         cmd.args(["-F", SSH_CONFIG_PATH]);
     } else {
         cmd.args(["-F", "/dev/null"]);
@@ -129,6 +132,7 @@ fn get_system_ssh_config() -> Result<SshConfig, String> {
 /// `ssh` finds the user configuration from its real uid, not from `$HOME`, so
 /// it is run as that user when it is not the current one, which needs root.
 fn get_user_ssh_config(account: &Account) -> Result<SshConfig, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("ssh");
     // SAFETY: geteuid has no preconditions and cannot fail.
     if account.uid != unsafe { libc::geteuid() } {
@@ -214,7 +218,7 @@ fn get_ssh_configs() -> Result<SshConfigs, String> {
                 ));
             }
             let user_config = Path::new(&account.home).join(".ssh/config");
-            if !user_config.exists() {
+            if !user_config.rooted().exists() {
                 log_debug!(
                     "no `{}`, user `{}` uses the system config",
                     user_config.display(),
@@ -305,6 +309,7 @@ where
 
 /// Get the OpenSSH client version by running `ssh -V`.
 fn get_ssh_version() -> Result<SshVersion, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("ssh");
     cmd.stdin(Stdio::null());
     cmd.arg("-V");

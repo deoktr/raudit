@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
 use std::path::Path;
 use std::process;
@@ -32,7 +34,7 @@ type AptConfig = HashMap<String, String>;
 
 /// Skip when apt is not installed (no `apt-config` binary or no `/etc/apt`).
 pub fn skip_no_apt() -> bool {
-    utils::which("apt-config").is_none() || !Path::new("/etc/apt").is_dir()
+    utils::which("apt-config").is_none() || !Path::new("/etc/apt").rooted().is_dir()
 }
 
 /// Parse `apt-config dump` command stdout.
@@ -52,6 +54,7 @@ fn parse_apt_config(stdout: String) -> AptConfig {
 
 /// Get apt configuration by running `apt-config dump`.
 fn get_apt_config() -> Result<AptConfig, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("apt-config");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["dump"]);
@@ -148,6 +151,129 @@ pub fn check_apt_bool(key: &str, value: bool) -> check::CheckReturn {
     })
 }
 
+/// Ensure an APT boolean key has the wanted value, for keys whose built-in
+/// apt default is secure: a key that is not set uses `default`.
+pub fn check_apt_bool_or_default(key: &str, value: bool, default: bool) -> check::CheckReturn {
+    APT_CONFIG.with(|config| match config.get(key) {
+        Some(_) => check_apt_bool(key, value),
+        None if default == value => (
+            check::CheckState::Pass,
+            Some(format!(
+                "key `{}` not present, apt default: {}",
+                key, default
+            )),
+        ),
+        None => (
+            check::CheckState::Fail,
+            Some(format!(
+                "key `{}` not present, apt default: {}",
+                key, default
+            )),
+        ),
+    })
+}
+
+/// Source options that weaken or disable repository authentication when set
+/// to `yes`, in one-line (`[trusted=yes]`) and deb822 (`Trusted: yes`) form.
+const INSECURE_SOURCE_OPTIONS: [&str; 4] = [
+    "trusted",
+    "allow-insecure",
+    "allow-weak",
+    "allow-downgrade-to-insecure",
+];
+
+/// Source options that disable metadata freshness checks when set to `no`.
+const FRESHNESS_SOURCE_OPTIONS: [&str; 2] = ["check-valid-until", "check-date"];
+
+/// Whether a source option `name` with value `value` is insecure.
+fn insecure_source_option(name: &str, value: &str) -> bool {
+    let name = name.trim().to_ascii_lowercase();
+    // one-line options may be `opt=a,b` or `opt+=a`/`opt-=a`, only booleans
+    // matter here
+    let Some(value) = parse_apt_bool(value.trim()) else {
+        return false;
+    };
+    (value && INSECURE_SOURCE_OPTIONS.contains(&name.as_str()))
+        || (!value && FRESHNESS_SOURCE_OPTIONS.contains(&name.as_str()))
+}
+
+/// Find insecure options in a one-line style sources list
+/// (`deb [trusted=yes] http://... suite component`).
+fn parse_sources_list_insecure(content: &str) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    for (num, line) in content.lines().enumerate() {
+        let line = line.split('#').next().unwrap_or("").trim();
+        if !(line.starts_with("deb") || line.starts_with("deb-src")) {
+            continue;
+        }
+        let Some(start) = line.find('[') else {
+            continue;
+        };
+        let Some(end) = line[start..].find(']') else {
+            continue;
+        };
+        for option in line[start + 1..start + end].split_whitespace() {
+            if let Some((name, value)) = option.split_once('=')
+                && insecure_source_option(name, value)
+            {
+                found.push((num + 1, option.to_string()));
+            }
+        }
+    }
+    found
+}
+
+/// Find insecure fields in a deb822 style sources file (`Trusted: yes`).
+fn parse_deb822_sources_insecure(content: &str) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    for (num, line) in content.lines().enumerate() {
+        if line.starts_with('#') || line.starts_with(' ') || line.starts_with('\t') {
+            continue;
+        }
+        if let Some((name, value)) = line.split_once(':')
+            && insecure_source_option(name, value)
+        {
+            found.push((num + 1, line.trim().to_string()));
+        }
+    }
+    found
+}
+
+/// Ensure no APT source disables or weakens repository authentication or
+/// metadata freshness checks (`trusted=yes`, `allow-insecure=yes`,
+/// `check-valid-until=no`...), in `/etc/apt/sources.list` and
+/// `/etc/apt/sources.list.d/*.{list,sources}`.
+pub fn check_sources_insecure_options() -> check::CheckReturn {
+    let mut files = vec![std::path::PathBuf::from("/etc/apt/sources.list")];
+    if let Ok(entries) = rootfs::read_dir("/etc/apt/sources.list.d") {
+        let mut entries: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        entries.sort();
+        files.extend(entries);
+    }
+
+    let mut found = Vec::new();
+    for file in files {
+        let parse: fn(&str) -> Vec<(usize, String)> =
+            match file.extension().and_then(|e| e.to_str()) {
+                Some("sources") => parse_deb822_sources_insecure,
+                Some("list") => parse_sources_list_insecure,
+                _ => continue,
+            };
+        let Ok(content) = rootfs::read_to_string(&file) else {
+            continue;
+        };
+        for (line, option) in parse(&content) {
+            found.push(format!("{}:{}: `{}`", file.display(), line, option));
+        }
+    }
+
+    if found.is_empty() {
+        (check::CheckState::Pass, None)
+    } else {
+        (check::CheckState::Fail, Some(found.join(", ")))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,5 +322,55 @@ APT::Sandbox::Seccomp \"1\";
         for value in ["2", "-1", "maybe", "", "yess", "true "] {
             assert_eq!(parse_apt_bool(value), None, "{:?}", value);
         }
+    }
+
+    #[test]
+    fn test_parse_sources_list_insecure() {
+        let found = parse_sources_list_insecure(
+            "deb http://deb.debian.org/debian trixie main
+deb [arch=amd64 signed-by=/etc/apt/keyrings/a.asc] http://a trixie main
+deb [trusted=yes] http://b trixie main
+deb-src [allow-insecure=yes check-valid-until=no] http://c trixie main
+deb [check-valid-until=yes trusted=no] http://d trixie main
+# deb [trusted=yes] http://e trixie main
+",
+        );
+        assert_eq!(
+            found,
+            vec![
+                (3, "trusted=yes".to_string()),
+                (4, "allow-insecure=yes".to_string()),
+                (4, "check-valid-until=no".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_deb822_sources_insecure() {
+        let found = parse_deb822_sources_insecure(
+            "Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Trusted: no
+Check-Valid-Until: yes
+
+Types: deb
+URIs: http://b
+Trusted: yes
+allow-weak: Yes
+Check-Date: no
+# Allow-Insecure: yes
+",
+        );
+        assert_eq!(
+            found,
+            vec![
+                (11, "Trusted: yes".to_string()),
+                (12, "allow-weak: Yes".to_string()),
+                (13, "Check-Date: no".to_string()),
+            ]
+        );
     }
 }

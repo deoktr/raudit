@@ -639,6 +639,21 @@ AcceptEnv LANG LC_*
 Subsystem sftp /usr/libexec/openssh/sftp-server -f AUTHPRIV -l INFO
 AllowGroups sshusers
 SSH_EOF
+# KexAlgorithms is not left to the crypto policy, which enables the DH groups
+# (and group14-sha1 on EL8) and the NIST mlkem hybrids on EL10: post-quantum
+# hybrids only where mlkem exists (OpenSSH >= 9.9, the `pqc` variant passes
+# too), the modern set the installed sshd implements otherwise
+if grep -qx 'mlkem768x25519-sha256' <<<"${ssh_kex_available}"; then
+    sshd_kex="mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com"
+else
+    sshd_kex=""
+    for kex in sntrup761x25519-sha512@openssh.com curve25519-sha256 curve25519-sha256@libssh.org ecdh-sha2-nistp521 ecdh-sha2-nistp384 ecdh-sha2-nistp256; do
+        if grep -qx "${kex}" <<<"${ssh_kex_available}"; then
+            sshd_kex="${sshd_kex:+${sshd_kex},}${kex}"
+        fi
+    done
+fi
+echo "KexAlgorithms ${sshd_kex}" >>/etc/ssh/sshd_config.d/00-hardening.conf
 chmod 0600 /etc/ssh/sshd_config.d/00-hardening.conf
 # the stock sshd_config also defines the sftp subsystem: openssh >= 9.5 keeps
 # the first definition (the drop-in above) but 8.0 (EL8) and 8.7 (EL9) reject

@@ -16,6 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 use std::process;
 use std::process::Stdio;
 
@@ -26,7 +29,15 @@ use raudit_core::check::State;
 
 const NGINX_CONF_PATH: &str = "/etc/nginx/nginx.conf";
 
+/// Directory relative paths in the configuration are resolved against.
+const NGINX_CONF_DIR: &str = "/etc/nginx";
+
+/// Header `nginx -T` prints before the content of every configuration file.
+const FILE_HEADER: &str = "# configuration file ";
+
 static NGINX_CONFIG: State<NginxConfig> = State::new("nginx configuration");
+
+static NGINX_TLS_LIBRARY: State<TlsLibrary> = State::new("nginx TLS library");
 
 /// A single nginx configuration directive (key = value).
 #[derive(Debug, Clone)]
@@ -51,6 +62,8 @@ struct NginxBlock {
 struct NginxConfig {
     directives: Vec<NginxDirective>,
     blocks: Vec<NginxBlock>,
+    /// Configuration files listed by `nginx -T`, includes and maps too.
+    files: Vec<PathBuf>,
 }
 
 /// Skip if nginx is not installed
@@ -60,6 +73,11 @@ pub fn skip_no_nginx() -> bool {
 
 /// Parse nginx -T output into a structured config.
 fn parse_nginx_config(content: &str) -> NginxConfig {
+    let files = content
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix(FILE_HEADER)?.strip_suffix(':'))
+        .map(PathBuf::from)
+        .collect();
     let lines: Vec<&str> = content
         .lines()
         .map(|l| l.trim())
@@ -70,7 +88,11 @@ fn parse_nginx_config(content: &str) -> NginxConfig {
         .collect();
     let mut pos = 0;
     let (directives, blocks) = parse_block_contents(&lines, &mut pos);
-    NginxConfig { directives, blocks }
+    NginxConfig {
+        directives,
+        blocks,
+        files,
+    }
 }
 
 /// Parse the contents of a block (or root level) until end or closing brace.
@@ -441,8 +463,10 @@ fn server_name(server: &NginxBlock) -> String {
         .directives
         .iter()
         .find(|directive| directive.name == "server_name")
-        .map(|directive| directive.value.clone())
-        .unwrap_or_else(|| "default".to_string())
+        .map(|directive| directive.value.trim())
+        // `_` is the conventional catch-all name, not a host name
+        .filter(|value| !value.is_empty() && *value != "_")
+        .map_or_else(|| "default".to_string(), str::to_string)
 }
 
 /// Check that the HTTP traffic is redirected to HTTPS.
@@ -481,6 +505,7 @@ pub fn check_https_redirect() -> check::CheckReturn {
 
 /// Get nginx config by running `nginx -T`.
 fn get_nginx_config() -> Result<NginxConfig, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("nginx");
     cmd.stdin(Stdio::null());
     cmd.args(["-c", NGINX_CONF_PATH, "-T"]);
@@ -511,7 +536,82 @@ pub fn init_nginx_config() {
     NGINX_CONFIG.init(get_nginx_config);
 }
 
-static NGINX_TLS_LIBRARY: State<TlsLibrary> = State::new("nginx TLS library");
+fn result(failures: Vec<String>) -> check::CheckReturn {
+    if failures.is_empty() {
+        (check::CheckState::Pass, None)
+    } else {
+        (check::CheckState::Fail, Some(failures.join(", ")))
+    }
+}
+
+/// Failure message of a file not owned by root or writable by group or
+/// others.
+fn config_file_failure(path: &Path, uid: u32, mode: u32) -> Option<String> {
+    if uid != 0 {
+        Some(format!("`{}` is owned by uid {}", path.display(), uid))
+    } else if mode & 0o022 != 0 {
+        Some(format!("`{}` has permissions {:o}", path.display(), mode))
+    } else {
+        None
+    }
+}
+
+/// Check that every configuration file is owned by root and not writable by
+/// group or others.
+pub fn check_config_permissions() -> check::CheckReturn {
+    NGINX_CONFIG.with(|config| {
+        result(
+            config
+                .files
+                .iter()
+                .filter_map(|path| match rootfs::metadata(path) {
+                    Ok(metadata) => {
+                        config_file_failure(path, metadata.uid(), metadata.mode() & 0o7777)
+                    }
+                    Err(err) => Some(format!("`{}`: {}", path.display(), err)),
+                })
+                .collect(),
+        )
+    })
+}
+
+/// Private key files of the `ssl_certificate_key` directives, relative paths
+/// resolved against the configuration directory. Keys loaded with variables,
+/// `data:` or `engine:` are not files and skipped.
+fn key_files(config: &NginxConfig) -> Vec<PathBuf> {
+    let mut values = Vec::new();
+    collect_directives_from_config(config, "ssl_certificate_key", &mut values);
+    let mut paths: Vec<PathBuf> = values
+        .iter()
+        .map(|v| v.trim().trim_matches(|c| c == '"' || c == '\''))
+        .filter(|v| !v.is_empty() && !v.contains('$'))
+        .filter(|v| !v.starts_with("data:") && !v.starts_with("engine:"))
+        .map(|v| Path::new(NGINX_CONF_DIR).join(v))
+        .collect();
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+/// Check that the TLS private key files are not accessible by other users,
+/// nor writable by their group.
+pub fn check_key_permissions() -> check::CheckReturn {
+    NGINX_CONFIG.with(|config| {
+        result(
+            key_files(config)
+                .iter()
+                .filter_map(|path| match rootfs::metadata(path) {
+                    Ok(metadata) => {
+                        let mode = metadata.mode() & 0o777;
+                        (mode & 0o037 != 0)
+                            .then(|| format!("`{}` has permissions {:o}", path.display(), mode))
+                    }
+                    Err(err) => Some(format!("`{}`: {}", path.display(), err)),
+                })
+                .collect(),
+        )
+    })
+}
 
 /// Parse the TLS library out of the `nginx -V` output.
 ///
@@ -534,6 +634,7 @@ fn parse_tls_library(output: &str) -> Option<TlsLibrary> {
 
 /// Get the nginx TLS library by running `nginx -V`.
 fn get_nginx_tls_library() -> Result<TlsLibrary, String> {
+    rootfs::live()?;
     let output = process::Command::new("nginx")
         .stdin(Stdio::null())
         .arg("-V")
@@ -666,29 +767,25 @@ pub fn check_ecdh_curve_pqc() -> check::CheckReturn {
 
         let mut offenders = Vec::new();
         for (server, value) in tls_server_values(config, "ssl_ecdh_curve") {
-            let ok = match value.as_deref() {
-                None | Some("auto") => library.is_some_and(TlsLibrary::mlkem_by_default),
-                Some(list) => curve_list_has_mlkem(list),
+            let problem = match value.as_deref() {
+                None | Some("auto") => (!library.is_some_and(TlsLibrary::mlkem_by_default)).then(|| {
+                    format!(
+                        "sets no `ssl_ecdh_curve` and `{}` offers no ML-KEM hybrid group by default",
+                        library.map_or_else(|| "unknown TLS library".to_string(), TlsLibrary::name)
+                    )
+                }),
+                Some(list) => (!curve_list_has_mlkem(list))
+                    .then(|| format!("has no ML-KEM hybrid group in `ssl_ecdh_curve {list}`")),
             };
-            if !ok {
-                offenders.push(format!(
-                    "{} ({})",
-                    server,
-                    value.unwrap_or_else(|| "library default".to_string())
-                ));
+            if let Some(problem) = problem {
+                offenders.push(format!("`{server}` {problem}"));
             }
         }
 
         if offenders.is_empty() {
             (check::CheckState::Pass, None)
         } else {
-            (
-                check::CheckState::Fail,
-                Some(format!(
-                    "no ML-KEM hybrid group offered by: `{}`",
-                    offenders.join("`, `")
-                )),
-            )
+            (check::CheckState::Fail, Some(offenders.join(", ")))
         }
     })
 }
@@ -824,6 +921,37 @@ http {
                 .iter()
                 .any(|v| v.starts_with("Strict-Transport-Security"))
         );
+    }
+
+    #[test]
+    fn test_config_files_listed() {
+        let config = parse_nginx_config(
+            "# configuration file /etc/nginx/nginx.conf:\nhttp {\ninclude /etc/nginx/conf.d/*.conf;\n}\n\n# configuration file /etc/nginx/conf.d/a.conf:\nserver {\nssl_certificate_key /etc/ssl/a.key;\nssl_certificate_key keys/b.key;\nssl_certificate_key $ssl_server_name.key;\nssl_certificate_key data:$var;\n}\n",
+        );
+        assert_eq!(
+            config.files,
+            vec![
+                PathBuf::from("/etc/nginx/nginx.conf"),
+                PathBuf::from("/etc/nginx/conf.d/a.conf")
+            ]
+        );
+        assert_eq!(
+            key_files(&config),
+            vec![
+                PathBuf::from("/etc/nginx/keys/b.key"),
+                PathBuf::from("/etc/ssl/a.key")
+            ]
+        );
+    }
+
+    #[test]
+    fn test_config_file_failure() {
+        let path = Path::new("/etc/nginx/nginx.conf");
+        assert_eq!(config_file_failure(path, 0, 0o644), None);
+        assert_eq!(config_file_failure(path, 0, 0o640), None);
+        assert!(config_file_failure(path, 0, 0o664).is_some());
+        assert!(config_file_failure(path, 0, 0o646).is_some());
+        assert!(config_file_failure(path, 33, 0o644).is_some());
     }
 
     #[test]

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
 use std::io;
 
 use raudit_core::check;
@@ -26,7 +26,7 @@ use raudit_core::check;
 /// Try to read the efivarfs entry for Secure Boot from:
 /// `/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c`.
 pub fn is_secureboot_enabled() -> check::CheckReturn {
-    match fs::read_to_string(
+    match rootfs::read_to_string(
         "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c",
     ) {
         Ok(content) => {

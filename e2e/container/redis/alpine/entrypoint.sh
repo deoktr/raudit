@@ -11,5 +11,6 @@ fi
 
 cp "${src}/redis.conf" /etc/redis.conf
 chown redis:redis /etc/redis.conf
+if [ "${profile}" = hardened ]; then chmod 640 /etc/redis.conf; else chmod 644 /etc/redis.conf; fi
 
 exec su -s /bin/sh redis -c "exec redis-server /etc/redis.conf"

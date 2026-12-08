@@ -1,0 +1,17 @@
+# pam_unix through `account include` with a full module path, the
+# loop-a <-> loop-b include cycle is cut
+PAM_001 Pass
+# minlen=8 on the rule wins over pwquality.conf (14)
+PAM_002 Fail
+# no algorithm flag: ENCRYPT_METHOD applies
+PAM_003 Pass
+# commented nullok, nullok on a password rule, and a sub directory are ignored
+PAM_004 Pass
+# pam_pwhistory placed after pam_unix
+PAM_005 Fail
+# `deny` reverses pam_wheel
+PAM_015 Fail
+# no `authfail` record
+PAM_024 Fail
+# no delay flag and no /etc/login.defs
+PAM_030 Warning

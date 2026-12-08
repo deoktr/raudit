@@ -1,0 +1,20 @@
+# scoped defaults (`Defaults:%sudo`, `Defaults>root`) do not count
+SUD_001 Fail
+SUD_002 Fail
+# commented out
+SUD_003 Fail
+SUD_004 Fail
+SUD_005 Fail
+SUD_006 Fail
+SUD_007 Fail
+SUD_008 Fail
+SUD_010 Fail
+SUD_011 Fail
+SUD_012 Fail
+SUD_013 Fail
+SUD_014 Fail
+# cloud-init NOPASSWD rule
+SUD_015 Fail
+SUD_016 Fail
+SUD_017 Fail
+SUD_018 Fail

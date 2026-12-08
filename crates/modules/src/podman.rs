@@ -26,12 +26,13 @@
 // TODO: ensure resources are limited to avoid container DOS the host
 // TODO: if no containers to check because no running, mark as skipped
 
+use raudit_core::rootfs;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::process;
 use std::process::Stdio;
 
-use crate::utils;
+use crate::{mount, utils};
 use raudit_core::check::{self, State};
 use raudit_core::log_debug;
 
@@ -51,6 +52,7 @@ pub fn skip_no_podman() -> bool {
 
 /// Get podman info by running `podman info -f json`.
 fn get_podman_info() -> Result<PodmanInfo, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("podman");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["info", "-f", "json"]);
@@ -83,6 +85,7 @@ pub fn init_podman_info() {
 /// Get container inspect by running `podman ps --format '{{.ID}}'` and
 /// then `podman container inspect <ids>`.
 fn get_containers_inspect() -> Result<Containers, String> {
+    rootfs::live()?;
     let mut podman_ps = process::Command::new("podman");
     podman_ps.stdin(Stdio::null());
     podman_ps.args(vec!["ps", "--format", "{{.ID}}"]);
@@ -187,6 +190,45 @@ pub fn check_podman_info(pointer: &str, expected: Value) -> check::CheckReturn {
     }
 }
 
+/// Check that the Podman storage is a separate mount point: either the
+/// storage root (`podman info -f '{{ .Store.GraphRoot }}'`, usually
+/// `/var/lib/containers/storage`) or its parent directory.
+///
+/// Requires `init_podman_info` and `mount::init_mounts`.
+pub fn check_storage_mount() -> check::CheckReturn {
+    let graph_root = match PODMAN_INFO.get() {
+        Ok(info) => info
+            .pointer("/store/graphRoot")
+            .and_then(Value::as_str)
+            .unwrap_or("/var/lib/containers/storage")
+            .to_string(),
+        Err(err) => return err,
+    };
+
+    let parent = std::path::Path::new(&graph_root)
+        .parent()
+        .map(|p| p.to_string_lossy().to_string());
+
+    let res = mount::check_mount_present(&graph_root);
+    match (&res.0, parent) {
+        (check::CheckState::Fail, Some(parent)) if parent != "/" => {
+            let res = mount::check_mount_present(&parent);
+            if res.0 == check::CheckState::Fail {
+                (
+                    check::CheckState::Fail,
+                    Some(format!(
+                        "neither {} nor {} is a mount point",
+                        graph_root, parent
+                    )),
+                )
+            } else {
+                res
+            }
+        }
+        _ => res,
+    }
+}
+
 /// Ensure containers are not started with `--privileged` flag.
 ///
 /// Don't start containers with `--privileged`.
@@ -261,6 +303,13 @@ pub fn podman_cap_drop() -> check::CheckReturn {
     }
 }
 
+/// Return true if a container `User` value is root (empty means the image
+/// default, which is root unless the image sets `USER`).
+fn is_root_user(user: &str) -> bool {
+    let name = user.split(':').next().unwrap_or_default();
+    matches!(name, "" | "0" | "root")
+}
+
 /// Ensure containers services are running as user.
 ///
 /// Start containers and run process as a user inside it.
@@ -279,9 +328,9 @@ pub fn podman_user() -> check::CheckReturn {
     let ids: Vec<String> = containers
         .iter()
         .filter_map(|(id, container)| {
-            let user = &container["Config"]["User"];
-            log_debug!("podman container {} user: {}", id, user);
-            if *user == Value::String("0".to_string()) {
+            let user = container["Config"]["User"].as_str().unwrap_or_default();
+            log_debug!("podman container {} user: {:?}", id, user);
+            if is_root_user(user) {
                 Some(id.clone())
             } else {
                 None
@@ -366,5 +415,20 @@ pub fn podman_readonly_rootfs() -> check::CheckReturn {
     } else {
         log_debug!("containers running without read-only rootfs: {:?}", ids);
         (check::CheckState::Fail, Some(ids.join(", ")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_root_user() {
+        assert!(is_root_user(""));
+        assert!(is_root_user("0"));
+        assert!(is_root_user("root"));
+        assert!(is_root_user("0:0"));
+        assert!(!is_root_user("1000"));
+        assert!(!is_root_user("app:app"));
     }
 }

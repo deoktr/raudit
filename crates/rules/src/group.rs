@@ -16,7 +16,7 @@ pub fn add_checks() {
         group::no_usable_gshadow_passwords,
         vec![],
     )
-    .with_description("A group password stored in /etc/gshadow lets any holder switch into the group via `newgrp`, expanding lateral movement. Every entry must have its password field locked (`!`/`*`, what `gpasswd -r` produces) or empty, the file may also be absent, so this attack vector does not exist.")
+    .with_description("A group password stored in `/etc/gshadow` lets any holder switch into the group via `newgrp`, expanding lateral movement. Every entry must have its password field locked (`!`/`*`, what `gpasswd -r` produces) or empty, the file may also be absent, so this attack vector does not exist.")
     .with_fix("Lock every group password via `gpasswd -r <group>`, or remove `/etc/gshadow`.")
     .register();
 
@@ -28,7 +28,7 @@ pub fn add_checks() {
         group::no_password_in_group,
         vec![group::init_group],
     )
-    .with_description("A password in /etc/group lets any user with that password assume the group's privileges via `newgrp`, bypassing the membership list, turning the group hash into a shared lateral-movement credential as soon as it leaks.")
+    .with_description("A password in `/etc/group` lets any user with that password assume the group's privileges via `newgrp`, bypassing the membership list, turning the group hash into a shared lateral-movement credential as soon as it leaks.")
     .with_fix("Remove passwords from groups via `gpasswd -r <group>`.")
     .register();
 

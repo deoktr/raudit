@@ -26,10 +26,11 @@ password stack has no account stack at all, which is what several distributions
 ship, so this fails on a stock install rather than on a weakened one.
 
 **Fix:** Add an account stack to `/etc/pam.d/passwd`, `@include common-account`
-where the stacks are split into shared files (before `@include
-common-password`), `account required pam_unix.so` followed by `account requisite
-pam_deny.so` otherwise. The bracketed control the shared account files often
-ship, `account [success=1 new_authtok_reqd=done default=ignore] pam_unix.so`, is
+where the stacks are split into shared files (before
+`@include common-password`), `account required pam_unix.so` followed by
+`account requisite pam_deny.so` otherwise. The bracketed control the shared
+account files often ship,
+`account [success=1 new_authtok_reqd=done default=ignore] pam_unix.so`, is
 accepted as well and lets an expired password go through the change instead of
 refusing it.
 
@@ -45,19 +46,20 @@ it every password is accepted and a short or dictionary one falls to an offline
 attack on `/etc/shadow` in minutes, no matter how strong the hashing algorithm
 is. It replaced `pam_cracklib` and is backward compatible with its options. The
 thresholds live on the rule or in `/etc/security/pwquality.conf`, the rule
-winning, and only the rule is read here: an unset `minlen` is a warning, the
-module default of 8 being below the bar. Impact: users are rejected at change
-time, and automation setting passwords without a human (`chpasswd`, provisioning
-scripts) has to provide passwords that pass, unless `enforce_for_root` is left
-off, which is the default and lets root set a weak password with only a printed
-warning.
+winning (the `pwquality.conf.d/*.conf` drop-ins are read before
+`pwquality.conf`, the later value winning): a `minlen` set in neither is a
+warning, the module default of 8 being below the bar. Impact: users are rejected
+at change time, and automation setting passwords without a human (`chpasswd`,
+provisioning scripts) has to provide passwords that pass, unless
+`enforce_for_root` is left off, which is the default and lets root set a weak
+password with only a printed warning.
 
 **Fix:** Add `password requisite pam_pwquality.so retry=3 minlen=14 difok=3` to
 the password stack of `/etc/pam.d/passwd`, or set the thresholds in
 `/etc/security/pwquality.conf` where the service includes a shared password
-stack: `minlen = 14`, `retry = 3`, `difok = 3`, and `dcredit = -1`, `ucredit =
--1`, `lcredit = -1`, `ocredit = -1` to require one character of each class. Add
-`enforce_for_root` to refuse weak passwords set by root too.
+stack: `minlen = 14`, `retry = 3`, `difok = 3`, and `dcredit = -1`,
+`ucredit = -1`, `lcredit = -1`, `ocredit = -1` to require one character of each
+class. Add `enforce_for_root` to refuse weak passwords set by root too.
 
 ## PAM_003: PAM service `passwd` hashes new passwords with yescrypt
 
@@ -75,11 +77,12 @@ their owner changes them. Impact: the cost is paid on every authentication as
 well as on every change, a slower login that also lets an attacker burn CPU by
 failing logins on purpose.
 
-**Fix:** Add `yescrypt` to the `pam_unix` rule of the password stack, `password
-required pam_unix.so yescrypt` in `/etc/pam.d/passwd` (or `common-password`),
-remove any weaker algorithm flag (`sha512`, `sha256`, `md5`...), and set
-`ENCRYPT_METHOD YESCRYPT` in `/etc/login.defs` for the tools that do not go
-through PAM. Existing hashes are not migrated, force a change to rehash them.
+**Fix:** Add `yescrypt` to the `pam_unix` rule of the password stack,
+`password required pam_unix.so yescrypt` in `/etc/pam.d/passwd` (or
+`common-password`), remove any weaker algorithm flag (`sha512`, `sha256`,
+`md5`...), and set `ENCRYPT_METHOD YESCRYPT` in `/etc/login.defs` for the tools
+that do not go through PAM. Existing hashes are not migrated, force a change to
+rehash them.
 
 ## PAM_004: No PAM `auth` rule of `pam_unix` has flag `nullok`
 
@@ -101,8 +104,9 @@ reset is required.
 
 **Fix:** Remove `nullok` from the `pam_unix` rules of `/etc/pam.d/`, listed by
 `grep -rl nullok /etc/pam.d/`, usually `common-auth` or `system-auth`, then give
-a password to or lock every account with a blank one: `awk -F: '($2 == "") {
-print $1 }' /etc/shadow` lists them and `passwd -l <user>` locks them.
+a password to or lock every account with a blank one:
+`awk -F: '($2 == "") { print $1 }' /etc/shadow` lists them and
+`passwd -l <user>` locks them.
 
 ## PAM_005: PAM service `passwd` remembers at least 5 previous passwords
 
@@ -123,10 +127,11 @@ it wants, and the history is kept in `/etc/security/opasswd`, which must stay
 readable by root only. The module is local, it cannot check the history of NIS,
 LDAP or Kerberos passwords.
 
-**Fix:** Add `password required pam_pwhistory.so remember=5 use_authtok
-enforce_for_root` to the password stack of `/etc/pam.d/passwd` (or
-`common-password`), before the `pam_unix` rule that writes the new password, and
-keep `/etc/security/opasswd` owned by root with mode 0600.
+**Fix:** Add
+`password required pam_pwhistory.so remember=5 use_authtok enforce_for_root` to
+the password stack of `/etc/pam.d/passwd` (or `common-password`), before the
+`pam_unix` rule that writes the new password, and keep `/etc/security/opasswd`
+owned by root with mode 0600.
 
 ## PAM_015: PAM service `su` has rule `auth required pam_wheel use_uid`
 
@@ -152,9 +157,10 @@ every distribution ships a `wheel` group.
 **Fix:** Add `auth required pam_wheel.so use_uid` to `/etc/pam.d/su`, after the
 `pam_rootok` rule, create the group with `groupadd wheel` when the system has
 none and put the administrators in it with `gpasswd -a <user> wheel`. Where the
-administrators live in another group, use `auth required pam_wheel.so use_uid
-group=sudo` instead, and drop any `trust` or `deny` flag. Verify that `su -`
-from an account outside the group is refused without a password prompt.
+administrators live in another group, use
+`auth required pam_wheel.so use_uid group=sudo` instead, and drop any `trust` or
+`deny` flag. Verify that `su -` from an account outside the group is refused
+without a password prompt.
 
 ## PAM_024: PAM service `login` locks accounts after repeated failures with `pam_faillock`
 
@@ -172,21 +178,23 @@ for a password while `authsucc` clears the counter on success, without one of
 them a locked account is still prompted and unrelated failures accumulate. The
 thresholds (`deny`, `unlock_time`, `fail_interval`, `even_deny_root`) belong in
 `/etc/security/faillock.conf`, the module defaults being `deny=3`,
-`unlock_time=600` and `fail_interval=900`, and an `account required
-pam_faillock.so` rule is what keeps a locked account out of the services that
-authenticate it another way, a key or a certificate for example. `pam_tally2` is
-gone from linux-pam since 1.4, a stack still using it locks nobody. Impact: a
-lockout is a denial of service an attacker can trigger on purpose against an
-account he knows, root is spared by default (`even_deny_root` opts it in) and a
-short `unlock_time` bounds it.
+`unlock_time=600` and `fail_interval=900`; `deny` must be between 1 and 5 and
+`unlock_time` 0 (manual unlock) or at least 900, read from the rule first then
+from the file, and an `account required pam_faillock.so` rule is what keeps a
+locked account out of the services that authenticate it another way, a key or a
+certificate for example. `pam_tally2` is gone from linux-pam since 1.4, a stack
+still using it locks nobody. Impact: a lockout is a denial of service an
+attacker can trigger on purpose against an account he knows, root is spared by
+default (`even_deny_root` opts it in) and a short `unlock_time` bounds it.
 
 **Fix:** Wrap the auth stack of `/etc/pam.d/login` (or `common-auth`) with the
-two records, `auth required pam_faillock.so preauth silent deny=5
-unlock_time=900` before the `pam_unix` rule and `auth [default=die]
-pam_faillock.so authfail deny=5 unlock_time=900` after it, add `account required
-pam_faillock.so` to the account stack, and keep the thresholds in
-`/etc/security/faillock.conf` rather than on the rules. `faillock` shows the
-counters, `faillock --user <name> --reset` unlocks an account.
+two records,
+`auth required pam_faillock.so preauth silent deny=5 unlock_time=900` before the
+`pam_unix` rule and
+`auth [default=die] pam_faillock.so authfail deny=5 unlock_time=900` after it,
+add `account required pam_faillock.so` to the account stack, and keep the
+thresholds in `/etc/security/faillock.conf` rather than on the rules. `faillock`
+shows the counters, `faillock --user <name> --reset` unlocks an account.
 
 ## PAM_030: PAM service `login` has rule `auth optional pam_faildelay` with `delay` >= 4000000
 
@@ -199,11 +207,11 @@ costs seconds per attempt instead of milliseconds, and the pause covers the
 timing difference between an unknown account and a wrong password, an
 enumeration oracle `pam_unix` offers for free. The value on the rule is in
 microseconds, `delay=4000000` being 4 seconds, and without it the module takes
-`FAIL_DELAY` from `/etc/login.defs`, in seconds, which is not read here, hence
-the warning. The rule is `optional` because the module only returns
-`PAM_IGNORE`, it never decides the outcome of the stack. The delay and the
-account lockout are complementary, one slows every attempt down and the other
-caps their number. Impact: a user who mistypes waits, and automation
+`FAIL_DELAY` from `/etc/login.defs`, in seconds, which is read as the fallback,
+neither being set is a warning. The rule is `optional` because the module only
+returns `PAM_IGNORE`, it never decides the outcome of the stack. The delay and
+the account lockout are complementary, one slows every attempt down and the
+other caps their number. Impact: a user who mistypes waits, and automation
 authenticating in a loop with a wrong credential slows down by the same amount.
 
 **Fix:** Set `auth optional pam_faildelay.so delay=4000000` in

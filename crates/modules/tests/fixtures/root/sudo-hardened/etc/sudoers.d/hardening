@@ -1,0 +1,8 @@
+# local hardening, `#` comments allowed after a value
+Defaults noexec,requiretty , ignore_dot
+Defaults umask = 0027
+Defaults passwd_timeout=1, timestamp_timeout=0   # re-authenticate every time
+Defaults logfile="/var/log/sudo.log"
+Defaults lecture="always", \
+         lecture_file="/usr/share/doc/sudo_lecture.txt"
+Defaults pwfeedback

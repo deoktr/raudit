@@ -1,0 +1,14 @@
+# no key set: the defaults apply
+LDF_001 Fail
+# YESCRYPT_COST_FACTOR defaults to 5
+LDF_002 Pass
+LDF_003 Fail
+LDF_004 Fail
+LDF_005 Fail
+LDF_006 Fail
+LDF_007 Fail
+LDF_008 Fail
+LDF_010 Fail
+LDF_011 Fail
+LDF_012 Fail
+LDF_013 Fail

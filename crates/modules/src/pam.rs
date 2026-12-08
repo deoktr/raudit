@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use raudit_core::check::{self, State};
@@ -25,8 +26,34 @@ use raudit_core::{log_error, log_trace, log_warn};
 
 const PAM_DIR_PATH: &str = "/etc/pam.d/";
 
+/// Password hashing algorithms `pam_unix` accepts, strongest first.
+const PAM_UNIX_CRYPT_FLAGS: [&str; 7] = [
+    "yescrypt",
+    "gost_yescrypt",
+    "blowfish",
+    "sha512",
+    "sha256",
+    "bigcrypt",
+    "md5",
+];
+
+const PWQUALITY_CONF_PATH: &str = "/etc/security/pwquality.conf";
+const PWQUALITY_CONF_DIR_PATH: &str = "/etc/security/pwquality.conf.d";
+const FAILLOCK_CONF_PATH: &str = "/etc/security/faillock.conf";
+
 /// Maximum import resolution depth, protects against include cycles.
 const MAX_INCLUDE_DEPTH: u32 = 16;
+
+/// Match a rule control against the expected one.
+///
+/// An exact match always wins. Additionally, when the check expects `required`,
+/// the other enforcing controls are accepted: `requisite` (fails the stack
+/// immediately instead of at the end) and the bracketed forms like
+/// `[success=1 new_authtok_reqd=done default=ignore]` that the Debian/Ubuntu
+/// stock stacks use for the same intent. Without this a correctly hardened
+/// Debian/Ubuntu can never satisfy the `required` checks.
+/// Control selector matching any rule control.
+pub const CONTROL_ANY: &str = "any";
 
 static PAM_RULES: State<PamRules> = State::new("pam rules");
 
@@ -242,7 +269,7 @@ fn import_file(
         return;
     }
 
-    let content = match fs::read_to_string(&path) {
+    let content = match rootfs::read_to_string(&path) {
         Ok(content) => content,
         Err(err) => {
             log_error!("Error opening {}: {}", path.display(), err);
@@ -322,16 +349,16 @@ fn parse_pam_file(
 
 /// Get PAM configuration by reading files in `/etc/pam.d/`.
 fn get_pam() -> Result<PamRules, String> {
-    let paths: Vec<PathBuf> = fs::read_dir(PAM_DIR_PATH)
+    let paths: Vec<PathBuf> = rootfs::read_dir(PAM_DIR_PATH)
         .map_err(|err| format!("failed to open {}: {}", PAM_DIR_PATH, err))?
         .filter_map(|dentry| dentry.ok())
         .map(|dentry| dentry.path())
-        .filter(|path| !path.is_dir())
+        .filter(|path| !path.rooted().is_dir())
         .collect();
 
     let mut config: PamRules = HashMap::new();
     for path in paths {
-        let content = match fs::read_to_string(&path) {
+        let content = match rootfs::read_to_string(&path) {
             Ok(content) => content,
             Err(err) => {
                 return Err(format!("failed to open {}: {}", path.display(), err));
@@ -360,16 +387,11 @@ pub fn init_pam() {
     PAM_RULES.init(get_pam);
 }
 
-/// Match a rule control against the expected one.
-///
-/// An exact match always wins. Additionally, when the check expects `required`,
-/// the other enforcing controls are accepted: `requisite` (fails the stack
-/// immediately instead of at the end) and the bracketed forms like
-/// `[success=1 new_authtok_reqd=done default=ignore]` that the Debian/Ubuntu
-/// stock stacks use for the same intent. Without this a correctly hardened
-/// Debian/Ubuntu can never satisfy the `required` checks.
 fn control_matches(rule_control: &str, expected: &str) -> bool {
-    if rule_control == expected {
+    // `any` selects a rule whatever its control, for checks about what a
+    // module does rather than whether it is enforcing (e.g. the hashing
+    // algorithm of `pam_unix`, `sufficient` on RHEL/authselect)
+    if expected == CONTROL_ANY || rule_control == expected {
         return true;
     }
     expected == "required" && (rule_control == "requisite" || rule_control.starts_with('['))
@@ -377,14 +399,19 @@ fn control_matches(rule_control: &str, expected: &str) -> bool {
 
 /// Match a rule against a selector.
 ///
-/// NOTE: on NixOS external lib have a full path, ex:
-/// `/nix/store/.../lib/security/pam_....so` that's why we only check the end of
-/// the module (it's name) and not the whole thing
-/// TODO: this is far from perfect
+/// The module is compared by name: on NixOS and other distros external
+/// modules are given with a full path, ex: `/nix/store/.../lib/security/pam_x.so`,
+/// so only the file name is compared, exactly, `pam_unix` must not match
+/// `pam_unix2` nor `my_pam_unix`.
 fn rule_matches(rule: &PamRule, rule_type: &str, control: &str, module: &str) -> bool {
     rule.rule_type == rule_type
         && control_matches(&rule.control, control)
-        && rule.module.ends_with(module)
+        && module_is(&rule.module, module)
+}
+
+/// Whether the module of a rule, a name or a path without `.so`, is `name`.
+fn module_is(rule_module: &str, name: &str) -> bool {
+    rule_module.rsplit('/').next() == Some(name)
 }
 
 /// Rules of a service matching a selector, in the order PAM runs them.
@@ -548,7 +575,7 @@ fn find_rule_flag_files(
         .flatten()
         .filter(|rule| {
             rule.rule_type == rule_type
-                && rule.module.ends_with(module)
+                && module_is(&rule.module, module)
                 && rule.settings.contains_key(flag)
         })
         .map(|rule| rule.file.to_string_lossy().to_string())
@@ -666,16 +693,178 @@ pub fn check_rule_flag_min(
     })
 }
 
-/// Password hashing algorithms `pam_unix` accepts, strongest first.
-const PAM_UNIX_CRYPT_FLAGS: [&str; 7] = [
-    "yescrypt",
-    "gost_yescrypt",
-    "blowfish",
-    "sha512",
-    "sha256",
-    "bigcrypt",
-    "md5",
-];
+/// Get the value of `key` in a `pwquality.conf` content, `key = value` lines,
+/// `#` comments, the last occurrence winning.
+fn parse_pwquality_value(content: &str, key: &str) -> Option<String> {
+    content
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default().trim())
+        .filter_map(|line| line.split_once('='))
+        .filter(|(k, _)| k.trim() == key)
+        .map(|(_, v)| v.trim().to_string())
+        .next_back()
+}
+
+/// Get the value of `key` from the `libpwquality` configuration: the
+/// `pwquality.conf.d/*.conf` drop-ins in name order, then `pwquality.conf`,
+/// a later value overriding an earlier one, like `libpwquality` reads them.
+fn get_pwquality_value(key: &str) -> Option<(String, String)> {
+    let mut files: Vec<PathBuf> = rootfs::read_dir(PWQUALITY_CONF_DIR_PATH)
+        .map(|entries| {
+            entries
+                .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+                .filter(|path| path.extension().is_some_and(|ext| ext == "conf"))
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    files.push(PathBuf::from(PWQUALITY_CONF_PATH));
+
+    files
+        .iter()
+        .filter_map(|path| {
+            let content = rootfs::read_to_string(path).ok()?;
+            parse_pwquality_value(&content, key).map(|value| (path.display().to_string(), value))
+        })
+        .next_back()
+}
+
+/// Ensure a numeric `libpwquality` setting is at least `min` in
+/// `pwquality.conf`, the fallback of `pam_pwquality` for an option its rule does
+/// not set. `absent` is returned when no file sets it.
+pub fn check_pwquality_conf_min(
+    key: &str,
+    min: i32,
+    absent: check::CheckReturn,
+) -> check::CheckReturn {
+    match get_pwquality_value(key) {
+        Some((path, value)) => match value.parse::<i32>() {
+            Ok(val) if val >= min => (check::CheckState::Pass, Some(format!("`{path}`: {val}"))),
+            Ok(val) => (
+                check::CheckState::Fail,
+                Some(format!("`{path}`: `{key} = {val}` < {min}")),
+            ),
+            Err(err) => (
+                check::CheckState::Warning,
+                Some(format!("`{path}`: `{key} = {value}`: {err}")),
+            ),
+        },
+        None => absent,
+    }
+}
+
+/// Where a module setting comes from: the rule, the configuration file of the
+/// module, or the module default.
+fn setting_source(
+    config: &PamRules,
+    service: &str,
+    rule_type: &str,
+    control: &str,
+    module: &str,
+    flag: &str,
+    conf: Option<(String, String)>,
+) -> Option<(String, String)> {
+    get_pam_rule_flag(config, service, rule_type, control, module, flag)
+        .map(|value| (format!("`{module}` rule"), value))
+        .or(conf)
+}
+
+/// Evaluate a numeric setting against `accept`, `describe` explaining the
+/// expected value in a failure.
+fn eval_setting(
+    origin: &str,
+    key: &str,
+    value: &str,
+    accept: impl Fn(i64) -> bool,
+    describe: &str,
+) -> check::CheckReturn {
+    match value.parse::<i64>() {
+        Ok(val) if accept(val) => (
+            check::CheckState::Pass,
+            Some(format!("{origin}: `{key}={val}`")),
+        ),
+        Ok(val) => (
+            check::CheckState::Fail,
+            Some(format!("{origin}: `{key}={val}`, expected {describe}")),
+        ),
+        Err(err) => (
+            check::CheckState::Warning,
+            Some(format!("{origin}: `{key}={value}`: {err}")),
+        ),
+    }
+}
+
+/// Ensure a numeric `pam_faillock` setting of a service is accepted.
+///
+/// The value comes from the `auth` rules of the service, then from
+/// `/etc/security/faillock.conf`, then from the module `default`, the rule
+/// winning over the file like `pam_faillock` reads them.
+pub fn check_faillock_setting(
+    service: &str,
+    key: &str,
+    default: i64,
+    accept: impl Fn(i64) -> bool,
+    describe: &str,
+) -> check::CheckReturn {
+    PAM_RULES.with(|config| {
+        let conf = rootfs::read_to_string(FAILLOCK_CONF_PATH)
+            .ok()
+            .and_then(|content| parse_pwquality_value(&content, key))
+            .map(|value| (format!("`{FAILLOCK_CONF_PATH}`"), value));
+        let (origin, value) = setting_source(
+            config,
+            service,
+            "auth",
+            "required",
+            "pam_faillock",
+            key,
+            conf,
+        )
+        .unwrap_or_else(|| ("module default".to_string(), default.to_string()));
+        eval_setting(&origin, key, &value, accept, describe)
+    })
+}
+
+/// Ensure the `pam_faildelay` delay of a service is at least `min_us`
+/// microseconds.
+///
+/// The `delay` flag of the rule wins, without it the module uses `FAIL_DELAY`
+/// from `/etc/login.defs`, in seconds. Neither set is a warning, the module
+/// then waits no time at all.
+pub fn check_faildelay(service: &str, min_us: i64) -> check::CheckReturn {
+    PAM_RULES.with(|config| {
+        let conf = crate::login_defs::get_login_defs_value("FAIL_DELAY")
+            .ok()
+            .flatten()
+            .map(|secs| {
+                let us = secs
+                    .parse::<i64>()
+                    .map_or(secs.clone(), |s| s.saturating_mul(1_000_000).to_string());
+                ("`/etc/login.defs` `FAIL_DELAY`".to_string(), us)
+            });
+        match setting_source(
+            config,
+            service,
+            "auth",
+            "optional",
+            "pam_faildelay",
+            "delay",
+            conf,
+        ) {
+            Some((origin, value)) => eval_setting(
+                &origin,
+                "delay",
+                &value,
+                |val| val >= min_us,
+                &format!(">= {min_us}"),
+            ),
+            None => (
+                check::CheckState::Warning,
+                Some("no `delay` flag nor `FAIL_DELAY` in `/etc/login.defs`".to_string()),
+            ),
+        }
+    })
+}
 
 /// Get the password hashing algorithm the matching rules of a service ask
 /// `pam_unix` for.
@@ -732,6 +921,7 @@ pub fn check_yescrypt(
 mod tests {
     use super::*;
 
+    use std::fs;
     use std::sync::atomic::{AtomicU32, Ordering};
 
     /// Run the full line pipeline, strip the comment then classify, like
@@ -1343,7 +1533,7 @@ auth optional pam_faildelay.so delay=4s
         );
 
         assert_eq!(
-            check_yescrypt("passwd", "password", "required", "pam_unix"),
+            check_yescrypt("passwd", "password", CONTROL_ANY, "pam_unix"),
             (check::CheckState::Pass, None)
         );
         // the `su` service has no password stack
@@ -1493,6 +1683,29 @@ auth optional pam_faildelay.so delay=4s
     }
 
     #[test]
+    fn test_get_pam_crypt_flag_any_control() {
+        // RHEL/authselect hashes with a `sufficient` pam_unix rule
+        let config = test_config(&[(
+            "system-auth",
+            "password requisite pam_pwquality.so\npassword sufficient pam_unix.so yescrypt shadow use_authtok\npassword required pam_deny.so\n",
+        )]);
+
+        assert!(get_pam_rule(&config, "system-auth", "password", CONTROL_ANY, "pam_unix").is_ok());
+        assert_eq!(
+            get_pam_crypt_flag(&config, "system-auth", "password", CONTROL_ANY, "pam_unix"),
+            Some("yescrypt".to_string())
+        );
+    }
+
+    #[test]
+    fn test_module_is() {
+        assert!(module_is("pam_unix", "pam_unix"));
+        assert!(module_is("/nix/store/x/lib/security/pam_unix", "pam_unix"));
+        assert!(!module_is("pam_unix2", "pam_unix"));
+        assert!(!module_is("my_pam_unix", "pam_unix"));
+    }
+
+    #[test]
     fn test_control_matches() {
         // exact match
         assert!(control_matches("required", "required"));
@@ -1506,6 +1719,9 @@ auth optional pam_faildelay.so delay=4s
         assert!(!control_matches("[default=die]", "optional"));
         // sufficient is not enforcing
         assert!(!control_matches("sufficient", "required"));
+        // `any` matches every control
+        assert!(control_matches("sufficient", CONTROL_ANY));
+        assert!(control_matches("[success=1 default=ignore]", CONTROL_ANY));
     }
 
     /// A temporary `/etc/pam.d` like directory, removed on drop, used to test
@@ -1534,7 +1750,7 @@ auth optional pam_faildelay.so delay=4s
         /// Resolve one service file like [`get_pam`] does.
         fn resolve(&self, service: &str) -> Vec<PamRule> {
             let path = self.0.join(service);
-            let content = fs::read_to_string(&path).unwrap();
+            let content = rootfs::read_to_string(&path).unwrap();
             let mut stack = vec![path.clone()];
             parse_pam_file(&path, &content, None, &mut stack, 0)
         }
@@ -1671,5 +1887,20 @@ session required pam_loginuid.so
         );
         assert_eq!(modules_of_type(&rules, "session"), vec!["pam_loginuid"]);
         assert!(rules.iter().all(|rule| rule.rule_type != "account"));
+    }
+
+    #[test]
+    fn test_parse_pwquality_value() {
+        let content =
+            "# minlen = 6\nminlen = 9\n dcredit = -1 # one digit\nminlen=14\nenforce_for_root\n";
+        assert_eq!(
+            parse_pwquality_value(content, "minlen"),
+            Some("14".to_string())
+        );
+        assert_eq!(
+            parse_pwquality_value(content, "dcredit"),
+            Some("-1".to_string())
+        );
+        assert_eq!(parse_pwquality_value(content, "difok"), None);
     }
 }

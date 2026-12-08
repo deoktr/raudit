@@ -100,7 +100,7 @@ pub fn add_checks() {
         vec![sudo::init_sudo],
     )
     .skip_when(sudo::skip_no_sudo)
-    .with_description("Start the command with a minimal, sanitized environment (only variables on env_keep survive), blocks LD_PRELOAD-style attacks. Breaks scripts and applications that depend on user environment variables (e.g. PATH customizations, application-specific env vars) unless explicitly added to env_keep.")
+    .with_description("Start the command with a minimal, sanitized environment (only variables on `env_keep` survive), blocks `LD_PRELOAD`-style attacks. Breaks scripts and applications that depend on user environment variables (e.g. PATH customizations, application-specific env vars) unless explicitly added to `env_keep`.")
     .with_fix("In `/etc/sudoers` or `/etc/sudoers.d/*` add: `Defaults env_reset`")
     .register();
 
@@ -251,7 +251,7 @@ pub fn add_checks() {
     )
     .skip_when(sudo::skip_no_sudo)
     .with_description("Sudo will intentionally not use configurations that are world-writable or -readable, otherwise this could lead to privilege escalation. A stricter mode (0400 for example) is accepted, sudo reads the file as root.")
-    .with_fix("chmod 440 /etc/sudoers")
+    .with_fix("`chmod 440 /etc/sudoers`")
     .register();
 
     check::Check::new(
@@ -264,7 +264,7 @@ pub fn add_checks() {
     )
     .skip_when(sudo::skip_no_sudo)
     .with_description("Sudo will intentionally not use configurations that are world-writable or -readable, otherwise this could lead to privilege escalation.")
-    .with_fix("chown root:root /etc/sudoers")
+    .with_fix("`chown root:root /etc/sudoers`")
     .register();
 
     check::Check::new(
@@ -277,7 +277,7 @@ pub fn add_checks() {
     )
     .skip_when(sudo::skip_no_sudo)
     .with_description("Sudo will intentionally not use configurations that are world-writable or -readable, otherwise this could lead to privilege escalation. Only the files sudo reads are audited, the same filter as sudo applies: dot files, `~` backups and the distro `README` are ignored.")
-    .with_fix("chmod -R 440 /etc/sudoers.d/*")
+    .with_fix("`chmod -R 440 /etc/sudoers.d/*`")
     .register();
 
     check::Check::new(
@@ -290,7 +290,7 @@ pub fn add_checks() {
     )
     .skip_when(sudo::skip_no_sudo)
     .with_description("Sudo will intentionally not use configurations that are world-writable or -readable, otherwise this could lead to privilege escalation. Only the files sudo reads are audited, the same filter as sudo applies: dot files, `~` backups and the distro `README` are ignored.")
-    .with_fix("chown -R root:root /etc/sudoers.d/*")
+    .with_fix("`chown -R root:root /etc/sudoers.d/*`")
     .register();
 
     check::Check::new(
@@ -303,7 +303,7 @@ pub fn add_checks() {
     )
     .skip_when(sudo::skip_no_sudo)
     .with_description("Sudo will intentionally not use configurations that are world-writable or -readable, otherwise this could lead to privilege escalation.")
-    .with_fix("chown root:root /etc/sudoers.d")
+    .with_fix("`chown root:root /etc/sudoers.d`")
     .register();
 
     check::Check::new(
@@ -316,7 +316,7 @@ pub fn add_checks() {
     )
     .skip_when(sudo::skip_no_sudo)
     .with_description("Sudo will intentionally not use configurations that are world-writable or -readable, otherwise this could lead to privilege escalation.")
-    .with_fix("chmod 0750 /etc/sudoers.d")
+    .with_fix("`chmod 0750 /etc/sudoers.d`")
     .register();
 
     check::Check::new(

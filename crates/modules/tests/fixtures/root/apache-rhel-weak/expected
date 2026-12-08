@@ -1,0 +1,15 @@
+# RHEL layout, ServerRoot-relative includes, server-level values overridden
+# in a vhost, backslash line continuation inside quotes
+APA_001 Pass
+APA_002 Fail
+APA_003 Fail
+APA_004 Fail
+APA_005 Fail
+APA_006 Fail
+APA_007 Fail
+APA_008 Fail
+APA_009 Fail
+# set only in the vhost: passes
+APA_010 Pass
+APA_011 Fail
+APA_012 Fail

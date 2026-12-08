@@ -1,0 +1,3 @@
+auth  sufficient  pam_rootok.so
+auth  sufficient  pam_wheel.so trust use_uid
+auth  required    pam_wheel.so use_uid

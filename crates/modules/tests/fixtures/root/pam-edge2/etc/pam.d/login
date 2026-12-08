@@ -1,0 +1,3 @@
+auth  required  pam_faillock.so preauth unlock_time=300
+@include common-auth
+auth  optional  pam_faildelay.so

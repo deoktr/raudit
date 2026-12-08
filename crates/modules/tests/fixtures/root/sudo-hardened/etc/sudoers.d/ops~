@@ -1,0 +1,2 @@
+%ops ALL=(ALL) NOPASSWD: ALL
+Defaults !authenticate

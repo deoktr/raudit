@@ -1,0 +1,5 @@
+# Default values for useradd(8)
+SHELL=/bin/bash
+# INACTIVE=-1
+INACTIVE=0
+EXPIRE=

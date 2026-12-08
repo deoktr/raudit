@@ -1,7 +1,8 @@
 # Ubuntu image with an apt configuration for one of two profiles, selected at
 # runtime by the entrypoint argument: `hardened` or `weak`.
 #
-# APT_001..APT_011 read `apt-config dump`, APT_100..APT_106 audit the modes
+# APT_001..APT_016 read `apt-config dump`, APT_017 the sources options,
+# APT_100..APT_106 audit the modes
 # and owners of /etc/apt/{sources.list,sources.list.d,apt.conf,apt.conf.d}.
 # There is no daemon, the entrypoint installs the profile and keeps the
 # container alive.

@@ -1,0 +1,4 @@
+#
+# Files in /etc/sudoers.d are parsed in sorted lexical order.
+# This file is not read by sudo: %admin ALL=(ALL) NOPASSWD: ALL
+%admin ALL=(ALL) NOPASSWD: ALL

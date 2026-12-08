@@ -1,0 +1,4 @@
+# only SHA512 hashes and chpasswd has no YESCRYPT_COST_FACTOR: best available
+USR_006 Warning
+# adm has no inactivity set (empty field)
+USR_017 Fail

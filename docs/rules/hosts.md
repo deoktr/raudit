@@ -16,7 +16,7 @@ Checks that the local names resolve to the loopback addresses.
 Ensures localhost resolves to the IPv4 loopback address without relying on DNS,
 preventing spoofing and breakage of services that bind to, or trust localhost.
 
-**Fix:** Add `127.0.0.1 localhost` to /etc/hosts.
+**Fix:** Add `127.0.0.1 localhost` to `/etc/hosts`.
 
 ## HST_002: Hosts file resolves `localhost.localdomain` to `127.0.0.1`
 
@@ -26,7 +26,7 @@ preventing spoofing and breakage of services that bind to, or trust localhost.
 Ensures localhost resolves to the IPv4 loopback address without relying on DNS,
 preventing spoofing and breakage of services that bind to, or trust localhost.
 
-**Fix:** Add `127.0.0.1 localhost.localdomain` to /etc/hosts.
+**Fix:** Add `127.0.0.1 localhost.localdomain` to `/etc/hosts`.
 
 ## HST_003: Hosts file resolves `local` to `127.0.0.1`
 
@@ -36,7 +36,7 @@ preventing spoofing and breakage of services that bind to, or trust localhost.
 Ensures localhost resolves to the IPv4 loopback address without relying on DNS,
 preventing spoofing and breakage of services that bind to, or trust localhost.
 
-**Fix:** Add `127.0.0.1 local` to /etc/hosts.
+**Fix:** Add `127.0.0.1 local` to `/etc/hosts`.
 
 ## HST_004: Hosts file resolves `localhost` to `::1`
 
@@ -46,7 +46,7 @@ preventing spoofing and breakage of services that bind to, or trust localhost.
 Ensures localhost resolves to the IPv6 loopback address without relying on DNS,
 preventing spoofing and breakage of services that bind to, or trust localhost.
 
-**Fix:** Add `::1 localhost` to /etc/hosts.
+**Fix:** Add `::1 localhost` to `/etc/hosts`.
 
 ## HST_005: Hosts file resolves `ip6-localhost` to `::1`
 
@@ -56,7 +56,7 @@ preventing spoofing and breakage of services that bind to, or trust localhost.
 Ensures localhost resolves to the IPv6 loopback address without relying on DNS,
 preventing spoofing and breakage of services that bind to, or trust localhost.
 
-**Fix:** Add `::1 ip6-localhost` to /etc/hosts.
+**Fix:** Add `::1 ip6-localhost` to `/etc/hosts`.
 
 ## HST_006: Hosts file resolves `ip6-loopback` to `::1`
 
@@ -66,7 +66,7 @@ preventing spoofing and breakage of services that bind to, or trust localhost.
 Ensures localhost resolves to the IPv6 loopback address without relying on DNS,
 preventing spoofing and breakage of services that bind to, or trust localhost.
 
-**Fix:** Add `::1 ip6-loopback` to /etc/hosts.
+**Fix:** Add `::1 ip6-loopback` to `/etc/hosts`.
 
 ## HST_007: Hosts file resolves `0.0.0.0` to `0.0.0.0`
 
@@ -75,4 +75,4 @@ preventing spoofing and breakage of services that bind to, or trust localhost.
 
 0.0.0.0 does not resolve to a host
 
-**Fix:** Add `0.0.0.0 0.0.0.0` to /etc/hosts.
+**Fix:** Add `0.0.0.0 0.0.0.0` to `/etc/hosts`.

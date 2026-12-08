@@ -1,0 +1,4 @@
+# Debian layout of PostgreSQL 11 without PG_VERSION: the version comes from
+# the /etc/postgresql/<version>/ path, TLSv1 and md5 are the defaults
+PGS_002 Fail
+PGS_006 Fail

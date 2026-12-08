@@ -1,0 +1,17 @@
+#%PAM-1.0
+# rAudit e2e hardened login service, stock RHEL layout: the service files
+# `substack`/`include` the system-auth stack, the hardening lives in that
+# stack (PAM_024 via system-auth, PAM_030 directly)
+auth       substack     system-auth
+auth       include      postlogin
+auth       optional     pam_faildelay.so delay=4000000
+account    required     pam_nologin.so
+account    include      system-auth
+password   include      system-auth
+session    required     pam_selinux.so close
+session    required     pam_loginuid.so
+session    required     pam_selinux.so open
+session    required     pam_namespace.so
+session    optional     pam_keyinit.so force revoke
+session    include      system-auth
+session    include      postlogin

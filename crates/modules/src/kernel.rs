@@ -16,12 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::path::Path;
 use std::process::{self, Stdio};
 
 use raudit_core::check::{self, State};
-use raudit_core::{log_debug, log_error, log_trace};
+use raudit_core::{log_debug, log_trace};
 
 use crate::utils;
 
@@ -75,7 +76,7 @@ fn parse_kernel_params(cmdline: &str) -> KernelParams {
 
 /// Get kernel params by reading from `/proc/cmdline`.
 fn get_kernel_params() -> Result<KernelParams, String> {
-    let content = fs::read_to_string(CMDLINE_PATH)
+    let content = rootfs::read_to_string(CMDLINE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", CMDLINE_PATH, err))?;
     Ok(parse_kernel_params(&content))
 }
@@ -173,7 +174,7 @@ fn parse_kernel_version(version: &str) -> Option<KernelVersion> {
 
 /// Init kernel version by reading `/proc/sys/kernel/osrelease`.
 fn get_kernel_version() -> Result<KernelVersion, String> {
-    let content = fs::read_to_string(OSRELEASE_PATH)
+    let content = rootfs::read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", OSRELEASE_PATH, err))?;
     match parse_kernel_version(content.trim()) {
         Some(v) => {
@@ -219,6 +220,12 @@ pub fn skip_kernel_before(version: KernelVersion) -> bool {
     skip_on_kernel_version(|running| running < version)
 }
 
+/// Skip a check when the running kernel is not an Ubuntu one, detected by
+/// `/proc/version_signature`, which only Ubuntu's kernel patches provide.
+pub fn skip_not_ubuntu_kernel() -> bool {
+    !Path::new("/proc/version_signature").rooted().exists()
+}
+
 /// Skip a check when the running kernel is `version` or newer.
 pub fn skip_kernel_since(version: (u32, u32, u32)) -> bool {
     skip_on_kernel_version(|running| running >= version)
@@ -252,6 +259,9 @@ fn parse_needs_restarting(code: Option<i32>, stdout: &str, stderr: &str) -> chec
 /// Ask dnf/yum whether a reboot is required with `needs-restarting -r` (RHEL,
 /// Fedora, ...), `None` when the tool is not installed.
 fn needs_restarting() -> Option<check::CheckReturn> {
+    if !rootfs::is_live() {
+        return None;
+    }
     let mut cmd = if utils::which("needs-restarting").is_some() {
         process::Command::new("needs-restarting")
     } else if utils::which("dnf").is_some() {
@@ -281,26 +291,14 @@ fn needs_restarting() -> Option<check::CheckReturn> {
 /// Debian and Ubuntu write `/var/run/reboot-required`, RHEL and Fedora are
 /// asked with `needs-restarting -r`.
 pub fn check_reboot_required() -> check::CheckReturn {
-    if Path::new("/var/run/reboot-required.pkgs").exists()
-        || Path::new("/var/run/reboot-required").exists()
-        || Path::new("/var/run/needs_restarting").exists()
+    if Path::new("/var/run/reboot-required.pkgs").rooted().exists()
+        || Path::new("/var/run/reboot-required").rooted().exists()
+        || Path::new("/var/run/needs_restarting").rooted().exists()
     {
         return (check::CheckState::Fail, None);
     }
 
     needs_restarting().unwrap_or((check::CheckState::Pass, None))
-}
-
-/// Skip check when the running kernel is not in the vulnerable range for
-/// CopyFail. Vulnerable range: >= 4.14.0 and <= 6.19.12.
-pub fn skip_not_vulnerable_copyfail() -> bool {
-    match kernel_version() {
-        Ok(version) => !((4, 14, 0)..=(6, 19, 12)).contains(&version),
-        Err(err) => {
-            log_error!("skipping CopyFail check: {}", err);
-            true
-        }
-    }
 }
 
 #[cfg(test)]
@@ -406,19 +404,5 @@ mod tests {
         assert_eq!(kernel_param_value("mod.opt=a b c"), "a b c");
         assert_eq!(kernel_param_value("nokaslr"), "");
         assert_eq!(kernel_param_value("rodata="), "");
-    }
-
-    #[test]
-    fn test_copyfail_vulnerable_range() {
-        let vulnerable = |v: (u32, u32, u32)| ((4, 14, 0)..=(6, 19, 12)).contains(&v);
-
-        assert!(!vulnerable((3, 10, 0)));
-        assert!(!vulnerable((4, 13, 99)));
-        assert!(vulnerable((4, 14, 0)));
-        assert!(vulnerable((5, 15, 0)));
-        assert!(vulnerable((6, 8, 0)));
-        assert!(vulnerable((6, 19, 12)));
-        assert!(!vulnerable((6, 19, 13)));
-        assert!(!vulnerable((7, 0, 0)));
     }
 }

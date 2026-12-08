@@ -16,7 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
@@ -32,7 +33,7 @@ fn get_sid_bin(directory: &Path) -> Vec<PathBuf> {
     let mut dirs_to_check = vec![directory.to_path_buf()];
 
     while let Some(current_dir) = dirs_to_check.pop() {
-        let Ok(entries) = fs::read_dir(&current_dir) else {
+        let Ok(entries) = rootfs::read_dir(&current_dir) else {
             continue;
         };
 
@@ -43,14 +44,14 @@ fn get_sid_bin(directory: &Path) -> Vec<PathBuf> {
 
             let path = entry.path();
 
-            if path.is_dir() {
+            if path.rooted().is_dir() {
                 dirs_to_check.push(path.clone());
                 continue;
-            } else if !path.is_file() {
+            } else if !path.rooted().is_file() {
                 continue;
             }
 
-            if let Ok(metadata) = fs::metadata(&path) {
+            if let Ok(metadata) = rootfs::metadata(&path) {
                 let mode = metadata.mode();
 
                 // is executable && is suid or sgid

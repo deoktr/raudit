@@ -1,0 +1,3 @@
+# no /proc/uptime, no system.conf
+UPT_001 Warning
+SYD_001 Warning

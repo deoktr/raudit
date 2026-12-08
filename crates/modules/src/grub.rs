@@ -16,7 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -39,7 +40,7 @@ struct GrubCfg {
 
 /// Skip if grub is not the bootloader.
 pub fn skip_no_grub() -> bool {
-    !GRUB_DIRS.iter().any(|dir| Path::new(dir).is_dir())
+    !GRUB_DIRS.iter().any(|dir| Path::new(dir).rooted().is_dir())
 }
 
 /// Get the system's grub config from the first `grub.cfg` found in
@@ -47,9 +48,9 @@ pub fn skip_no_grub() -> bool {
 fn get_grub_cfg() -> Result<GrubCfg, String> {
     for dir in GRUB_DIRS {
         let path = Path::new(dir).join("grub.cfg");
-        match fs::read_to_string(&path) {
+        match rootfs::read_to_string(&path) {
             Ok(cfg) => {
-                let user_cfg = fs::read_to_string(Path::new(dir).join("user.cfg")).ok();
+                let user_cfg = rootfs::read_to_string(Path::new(dir).join("user.cfg")).ok();
                 return Ok(GrubCfg { cfg, user_cfg });
             }
             Err(err) if err.kind() == ErrorKind::NotFound => continue,

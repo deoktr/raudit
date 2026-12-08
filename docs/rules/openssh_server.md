@@ -48,7 +48,7 @@ evidence for incident response.
 - Severity: Medium
 - Tags: `openssh-server`, `CIS`, `server`
 
-A long LoginGraceTime lets an attacker hold open many half-finished auth
+A long `LoginGraceTime` lets an attacker hold open many half-finished auth
 attempts that consume sshd connection slots, enabling slow-DoS or password-spray
 campaigns. 60s is enough for legitimate logins. Increase on very slow connection
 if you timeout.
@@ -73,9 +73,9 @@ serial) for emergency root access.
 - Severity: Medium
 - Tags: `openssh-server`, `server`
 
-StrictModes makes sshd refuse to read authorized_keys/.ssh files that are world-
-or group-writable. Without it, an attacker who gains any write access to a
-user's home dir can append a key to authorized_keys and gain persistent SSH
+`StrictModes` makes sshd refuse to read `authorized_keys`/`.ssh` files that are
+world- or group-writable. Without it, an attacker who gains any write access to
+a user's home dir can append a key to `authorized_keys` and gain persistent SSH
 login.
 
 **Fix:** In `/etc/ssh/sshd_config` add: `StrictModes yes`
@@ -98,7 +98,7 @@ against brute-force attacks.
 Limiting multiplexed sessions per connection caps the damage from a single
 stolen socket: an attacker who hijacks one authenticated channel cannot fan out
 to dozens of shells, exec channels, or port forwards. Users relying on SSH
-multiplexing (e.g. ControlMaster) to run many parallel sessions (CI/CD
+multiplexing (e.g. `ControlMaster`) to run many parallel sessions (CI/CD
 pipelines, mass deployments) may hit the limit.
 
 **Fix:** In `/etc/ssh/sshd_config` add: `MaxSessions 5`
@@ -108,7 +108,7 @@ pipelines, mass deployments) may hit the limit.
 - Severity: High
 - Tags: `openssh-server`, `CIS`, `server`
 
-HostbasedAuthentication trusts the client host's identity rather than a user
+`HostbasedAuthentication` trusts the client host's identity rather than a user
 credential, an attacker who compromises any trusted client can hop into the
 server as any user without further authentication.
 
@@ -119,7 +119,7 @@ server as any user without further authentication.
 - Severity: Medium
 - Tags: `openssh-server`, `server`
 
-IgnoreUserKnownHosts forces sshd to trust only the system-wide known_hosts
+`IgnoreUserKnownHosts` forces sshd to trust only the system-wide `known_hosts`
 during host-based authentication, preventing a user from whitelisting a rogue
 host and bypassing the admin's trust anchors. Even if host-based authentication
 is disable this is a better default in case it ever is.
@@ -162,7 +162,7 @@ close. Disable it unless a specific PAM two-factor module requires it.
 - Severity: Critical
 - Tags: `openssh-server`, `CIS`, `STIG`, `server`
 
-PermitEmptyPasswords yes lets accounts with empty password fields log in over
+`PermitEmptyPasswords` yes lets accounts with empty password fields log in over
 SSH with no password. Use as security in depth if password authentication must
 be enabled.
 
@@ -173,9 +173,9 @@ be enabled.
 - Severity: Medium
 - Tags: `openssh-server`, `server`
 
-Unless the host is on a Kerberos realm, KerberosAuthentication just adds attack
-surface and a parser exposed to network input. Disabling it removes that surface
-entirely.
+Unless the host is on a Kerberos realm, `KerberosAuthentication` just adds
+attack surface and a parser exposed to network input. Disabling it removes that
+surface entirely.
 
 **Fix:** In `/etc/ssh/sshd_config` remove: `KerberosAuthentication yes`
 
@@ -184,7 +184,7 @@ entirely.
 - Severity: High
 - Tags: `openssh-server`, `server`
 
-KerberosOrLocalPasswd yes lets sshd silently fall back to `/etc/passwd-style`
+`KerberosOrLocalPasswd` yes lets sshd silently fall back to `/etc/passwd-style`
 authentication when Kerberos fails, defeating the intent to require Kerberos and
 re-exposing local password attacks. Defence-in-depth in case Kerberos is used.
 
@@ -238,7 +238,7 @@ bypassed entirely on the SSH path.
 - Severity: Medium
 - Tags: `openssh-server`, `CIS`, `server`
 
-DisableForwarding blocks all forwarding types (tunnel, agent, X11) in one
+`DisableForwarding` blocks all forwarding types (tunnel, agent, X11) in one
 switch. An attacker with a shell cannot pivot through the SSH session to reach
 internal services or expose the agent socket.
 
@@ -260,7 +260,7 @@ unless graphical applications are required.
 - Severity: Medium
 - Tags: `openssh-server`, `server`
 
-GatewayPorts allows remote hosts to connect to ports forwarded for the user,
+`GatewayPorts` allows remote hosts to connect to ports forwarded for the user,
 turning the SSH server into an open relay. Attackers can expose internal
 services to the network.
 
@@ -293,9 +293,9 @@ to avoid leaking information.
 - Severity: High
 - Tags: `openssh-server`, `CIS`, `server`
 
-PermitUserEnvironment lets users set arbitrary environment variables via
-~/.ssh/environment, including LD_PRELOAD to hijack libraries loaded by sshd
-child processes. This bypasses env_reset and other sshd security controls.
+`PermitUserEnvironment` lets users set arbitrary environment variables via
+`~/.ssh/environment`, including `LD_PRELOAD` to hijack libraries loaded by sshd
+child processes. This bypasses `env_reset` and other sshd security controls.
 
 **Fix:** In `/etc/ssh/sshd_config` remove: `PermitUserEnvironment yes`
 
@@ -304,9 +304,9 @@ child processes. This bypasses env_reset and other sshd security controls.
 - Severity: Medium
 - Tags: `openssh-server`, `CIS`, `server`
 
-ClientAliveInterval sends encrypted keep-alives at this interval. Setting it to
-15s or less ensures dead or hijacked sessions are reaped quickly, reducing the
-window for session hijacking.
+`ClientAliveInterval` sends encrypted keep-alives at this interval. Setting it
+to 15s or less ensures dead or hijacked sessions are reaped quickly, reducing
+the window for session hijacking.
 
 **Fix:** In `/etc/ssh/sshd_config` add: `ClientAliveInterval 15`
 
@@ -315,7 +315,7 @@ window for session hijacking.
 - Severity: Medium
 - Tags: `openssh-server`, `server`
 
-Together with ClientAliveInterval, this caps how many missed keepalives a
+Together with `ClientAliveInterval`, this caps how many missed keepalives a
 session can survive before sshd terminates it, closing dead sessions denies
 attackers a parked authenticated channel to reuse.
 
@@ -328,7 +328,7 @@ attackers a parked authenticated channel to reuse.
 
 TCPKeepAlive sends unencrypted keep-alives that can be spoofed, making sshd
 believe a dead connection is still alive. Disable it and rely on
-ClientAliveInterval for encrypted keep-alives instead.
+`ClientAliveInterval` for encrypted keep-alives instead.
 
 **Fix:** In `/etc/ssh/sshd_config` add: `TCPKeepAlive no`
 
@@ -337,7 +337,7 @@ ClientAliveInterval for encrypted keep-alives instead.
 - Severity: Low
 - Tags: `openssh-server`, `server`
 
-UseDNS triggers reverse-DNS lookups on every connection, leaking client IPs to
+`UseDNS` triggers reverse-DNS lookups on every connection, leaking client IPs to
 the configured resolver and adding latency. Disable it unless hostnames are
 required in logs.
 
@@ -359,7 +359,7 @@ rely on it for secure remote network access.
 - Severity: Medium
 - Tags: `openssh-server`, `CIS`, `server`
 
-MaxStartups rate-limits unauthenticated connections: after 10 pending, new
+`MaxStartups` rate-limits unauthenticated connections: after 10 pending, new
 connections are dropped with 30% probability, rising to 100% at 60 pending. This
 thwarts connection-slurping DoS and slows password-spray campaigns. Legitimate
 bulk SSH connections (CI/CD, mass deployments) may be dropped during peak auth
@@ -388,7 +388,7 @@ the group.
 
 **Fix:** In `/etc/ssh/sshd_config` add: `AllowGroups sshusers`
 
-## SSH_038 (standard): sshd is configured with `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521` (OpenSSH >= 10.0) or `KexAlgorithms sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256` (older)
+## SSH_038 (standard): sshd is configured with `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521` (OpenSSH >= 9.9) or `KexAlgorithms sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256` (older)
 
 - Severity: High
 - Tags: `openssh-server`, `mozilla`, `server`, `crypto`
@@ -396,14 +396,14 @@ the group.
 Pinning key-exchange algorithms to a vetted modern set blocks downgrade to
 weak/legacy KEX (e.g. SHA-1-based DH groups) and includes post-quantum hybrids
 (mlkem, sntrup) so today's recorded sessions cannot be decrypted by future
-quantum-capable adversaries. Before OpenSSH 10.0, which has no mlkem, the set is
+quantum-capable adversaries. Before OpenSSH 9.9, which has no mlkem, the set is
 curve25519/ECDH, sntrup and the SHA-256 group exchange. Older SSH clients that
 only support legacy algorithms will be unable to connect.
 
-**Fix:** In `/etc/ssh/sshd_config` add: `KexAlgorithms
-mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521`
-(OpenSSH >= 10.0) or `KexAlgorithms
-sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256`
+**Fix:** In `/etc/ssh/sshd_config` add:
+`KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521`
+(OpenSSH >= 9.9) or
+`KexAlgorithms sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256`
 (older)
 
 ## SSH_038 (pqc): sshd is configured with `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`
@@ -416,8 +416,8 @@ blocks downgrade to non-quantum safe algorithms so today's recorded sessions
 cannot be decrypted by future quantum-capable adversaries. Older SSH clients
 that only support legacy algorithms will be unable to connect.
 
-**Fix:** In `/etc/ssh/sshd_config` add: `KexAlgorithms
-mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`
+**Fix:** In `/etc/ssh/sshd_config` add:
+`KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com`
 
 ## SSH_039: sshd is configured with `Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr`
 
@@ -429,8 +429,8 @@ downgrade to CBC, RC4, and 3DES, historically broken to recover plaintext from
 captured SSH traffic. Older SSH clients that only support legacy ciphers will be
 unable to connect. Also only accept AES-256 to protect from quantum attacks.
 
-**Fix:** In `/etc/ssh/sshd_config` add: `Ciphers
-chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr`
+**Fix:** In `/etc/ssh/sshd_config` add:
+`Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr`
 
 ## SSH_040 (standard): sshd is configured with `MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com`
 
@@ -443,8 +443,8 @@ accepted for compatibility with older clients. MACs are only used with CTR
 ciphers, AEAD ciphers (`chacha20-poly1305`, `aes*-gcm`) have built-in integrity.
 Older SSH clients that only support legacy MACs will be unable to connect.
 
-**Fix:** In `/etc/ssh/sshd_config` add: `MACs
-hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com`
+**Fix:** In `/etc/ssh/sshd_config` add:
+`MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,umac-128@openssh.com`
 
 ## SSH_040 (pqc): sshd is configured with `MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com`
 
@@ -458,8 +458,8 @@ the live session, so recorded traffic is not at risk. MACs are only used with
 CTR ciphers, AEAD ciphers have built-in integrity. Older SSH clients that only
 support legacy MACs will be unable to connect.
 
-**Fix:** In `/etc/ssh/sshd_config` add: `MACs
-hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com`
+**Fix:** In `/etc/ssh/sshd_config` add:
+`MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com`
 
 ## SSH_041: sshd is configured with `AuthenticationMethods publickey`
 
@@ -480,8 +480,8 @@ Configure SFTP to log to AUTHPRIV at INFO, every file transfer over SFTP appears
 in the auth log, turning otherwise-silent file exfil over SSH into something
 that can be detected and audited.
 
-**Fix:** In `/etc/ssh/sshd_config` add: `Subsystem sftp <path to sftp-server> -f
-AUTHPRIV -l INFO`
+**Fix:** In `/etc/ssh/sshd_config` add:
+`Subsystem sftp <path to sftp-server> -f AUTHPRIV -l INFO`
 
 ## SSH_045: sshd service file is owned by root
 
@@ -492,7 +492,7 @@ If a non-root user owns the sshd systemd unit file, they can edit it and have
 that wrapper run as root the next time sshd is started, would allow for full
 local privilege escalation.
 
-**Fix:** chown root:root /etc/systemd/system/sshd.service
+**Fix:** `chown root:root /etc/systemd/system/sshd.service`
 
 ## SSH_046: sshd service file has permissions 644 or stricter
 
@@ -503,27 +503,28 @@ If a non-root user as permissions on the sshd systemd unit file, they can edit
 it and have that wrapper run as root the next time sshd is started, would allow
 for full local privilege escalation.
 
-**Fix:** chmod 644 /etc/systemd/system/sshd.service
+**Fix:** `chmod 644 /etc/systemd/system/sshd.service`
 
 ## SSH_047: `/etc/ssh` directory is owned by root
 
 - Severity: High
 - Tags: `openssh-server`, `server`
 
-/etc/ssh holds host private keys and sshd_config, non-root ownership lets that
-user steal host keys or rewrite sshd_config to weaken the security policy.
+`/etc/ssh` holds host private keys and `sshd_config`, non-root ownership lets
+that user steal host keys or rewrite `sshd_config` to weaken the security
+policy.
 
-**Fix:** chown root:root /etc/ssh
+**Fix:** `chown root:root /etc/ssh`
 
 ## SSH_048: `/etc/ssh` directory has permissions 755
 
 - Severity: High
 - Tags: `openssh-server`, `server`
 
-/etc/ssh holds host private keys and sshd_config, open permissions lets users
-steal host keys or rewrite sshd_config to weaken the security policy.
+`/etc/ssh` holds host private keys and `sshd_config`, open permissions lets
+users steal host keys or rewrite `sshd_config` to weaken the security policy.
 
-**Fix:** chmod 755 /etc/ssh
+**Fix:** `chmod 755 /etc/ssh`
 
 ## SSH_049: `/etc/ssh/sshd_config` file is owned by root
 
@@ -532,7 +533,7 @@ steal host keys or rewrite sshd_config to weaken the security policy.
 
 Could allow an attacker to reconfigure sshd.
 
-**Fix:** chown root:root /etc/ssh/sshd_config
+**Fix:** `chown root:root /etc/ssh/sshd_config`
 
 ## SSH_050: `/etc/ssh/sshd_config` file has permissions 644 or stricter
 
@@ -541,7 +542,7 @@ Could allow an attacker to reconfigure sshd.
 
 Could allow an attacker to reconfigure sshd.
 
-**Fix:** chmod 644 /etc/ssh/sshd_config
+**Fix:** `chmod 644 /etc/ssh/sshd_config`
 
 ## SSH_051: `/etc/ssh/sshd_config.d/` directory is owned by root
 
@@ -550,7 +551,7 @@ Could allow an attacker to reconfigure sshd.
 
 Could allow an attacker to reconfigure sshd.
 
-**Fix:** chown root:root /etc/ssh/sshd_config.d
+**Fix:** `chown root:root /etc/ssh/sshd_config.d`
 
 ## SSH_052: `/etc/ssh/sshd_config.d/` files are owned by root
 
@@ -559,7 +560,7 @@ Could allow an attacker to reconfigure sshd.
 
 Could allow an attacker to reconfigure sshd.
 
-**Fix:** chown -R root:root /etc/ssh/sshd_config.d/*
+**Fix:** `chown -R root:root /etc/ssh/sshd_config.d/*`
 
 ## SSH_053: `/etc/ssh/sshd_config.d/` files have permissions 644 or stricter
 
@@ -568,7 +569,7 @@ Could allow an attacker to reconfigure sshd.
 
 Could allow an attacker to reconfigure sshd.
 
-**Fix:** chmod -R 644 /etc/ssh/sshd_config.d/*
+**Fix:** `chmod -R 644 /etc/ssh/sshd_config.d/*`
 
 ## SSH_054: SSH private host key files have permissions 600 or stricter (640 for the `ssh_keys` group)
 
@@ -579,7 +580,7 @@ SSH private host keys must have restrictive permissions. If they are
 world-readable, an attacker can steal them and impersonate the server, enabling
 man-in-the-middle attacks.
 
-**Fix:** chmod 600 /etc/ssh/ssh_host_*_key
+**Fix:** `chmod 600 /etc/ssh/ssh_host_*_key`
 
 ## SSH_055: SSH public host key files have permissions 644 or stricter
 
@@ -589,7 +590,7 @@ man-in-the-middle attacks.
 SSH public host keys should have correct permissions. Overly permissive public
 keys could be tampered with, leading to trust-on-first-use poisoning.
 
-**Fix:** chmod 644 /etc/ssh/ssh_host_*_key.pub
+**Fix:** `chmod 644 /etc/ssh/ssh_host_*_key.pub`
 
 ## SSH_056: SSH host key files are owned by root (private keys may use the `ssh_keys` group)
 
@@ -600,20 +601,20 @@ SSH host key files must be owned by root to prevent unauthorized users from
 modifying them. Non-root ownership could allow an attacker to replace host keys
 and impersonate the server.
 
-**Fix:** chown root:root /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
+**Fix:** `chown root:root /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub`
 
-## SSH_201: sshd version supports post-quantum key exchange (OpenSSH >= 10.0)
+## SSH_201: sshd version supports post-quantum key exchange (OpenSSH >= 9.9)
 
 - Severity: High
 - Tags: `openssh-server`, `server`, `crypto`, `pqc`
 
-OpenSSH 10.0 makes the post-quantum hybrid `mlkem768x25519-sha256` key exchange
-the default. Older servers cannot negotiate it, and the post-quantum
+OpenSSH 9.9 adds the post-quantum hybrid `mlkem768x25519-sha256` key exchange,
+the default since 10.0. Older servers cannot negotiate it, and the post-quantum
 `KexAlgorithms` check is skipped on them, so sessions recorded today could be
 decrypted by a future quantum-capable adversary (harvest now, decrypt later)
 without any other check failing.
 
-**Fix:** Upgrade the OpenSSH server to version 10.0 or newer.
+**Fix:** Upgrade the OpenSSH server to version 9.9 or newer.
 
 ## SSH_202: sshd version supports post-quantum signatures (OpenSSH >= 10.6)
 

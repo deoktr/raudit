@@ -1,0 +1,30 @@
+# Debian image with an apt configuration for one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# APT_001..APT_016 read `apt-config dump`, APT_017 the sources options,
+# APT_100..APT_106 audit the modes
+# and owners of /etc/apt/{sources.list,sources.list.d,apt.conf,apt.conf.d}.
+# There is no daemon, the entrypoint installs the profile and keeps the
+# container alive.
+#
+#   - hardened: every APT_* key set, split between an apt.conf.d drop-in and
+#     /etc/apt/apt.conf, booleans written as `true`/`false`, `1`, `yes` and
+#     `off` (regression guard: apt accepts every spelling), every file
+#     root:root 0644
+#     (trixie ships no /etc/apt/sources.list, only the deb822
+#     sources.list.d/debian.sources, so the legacy file is absent)
+#   - weak: insecure values (one written `on`), two keys left unset (missing-key branch), and an
+#     apt.conf overriding a secure drop-in value (apt reads the main file
+#     last, raudit must report the effective value); the sources lists and
+#     the configuration are owned by nobody and group/world writable, a
+#     legacy sources.list is added so its permission checks run
+#
+# The Debian release is pinned to trixie (13), so baselines stay stable.
+FROM docker.io/debian:13
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

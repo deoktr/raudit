@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
-use std::fs;
 use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
@@ -37,7 +38,7 @@ type SystemdConfig = HashMap<String, String>;
 /// Skip when systemd is not used. Systemd creates a notification socket that
 /// services can communicate with.
 pub fn skip_no_systemd() -> bool {
-    !Path::new("/run/systemd/notify").exists()
+    !Path::new("/run/systemd/notify").rooted().exists()
 }
 
 /// Parse content of `/etc/systemd/system.conf`.
@@ -58,7 +59,7 @@ fn parse_systemd_config(systemd_config: String) -> SystemdConfig {
 
 /// Get systemd configuration by reading `/etc/systemd/system.conf`.
 fn get_systemd_config() -> Result<SystemdConfig, String> {
-    let content = fs::read_to_string(SYSTEMD_CONF_PATH)
+    let content = rootfs::read_to_string(SYSTEMD_CONF_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", SYSTEMD_CONF_PATH, err))?;
     Ok(parse_systemd_config(content))
 }
@@ -71,6 +72,7 @@ pub fn init_systemd_config() {
 /// Returns a Vec of unit names reported as "active" by `systemctl list-units`.
 #[allow(dead_code)]
 fn get_systemd_active_units() -> Result<Vec<String>, String> {
+    rootfs::live()?;
     let mut cmd = Command::new("systemctl");
     cmd.stdin(Stdio::null());
     cmd.args([
@@ -140,19 +142,22 @@ pub fn get_systemd_config_value(key: &str, value: &str) -> check::CheckReturn {
 /// Get the path of the systemd service file.
 pub fn get_systemd_file(service: &str) -> Option<String> {
     let sys_path = format!("/etc/systemd/system/{}", service);
-    if Path::new(&sys_path).exists() {
+    if Path::new(&sys_path).rooted().exists() {
         return Some(sys_path);
     }
 
     let lib_path = format!("/lib/systemd/system/{}", service);
-    if Path::new(&lib_path).exists() {
+    if Path::new(&lib_path).rooted().exists() {
         return Some(lib_path);
     }
 
-    let mut cmd = Command::new("systemctl");
-    cmd.stdin(Stdio::null());
-    cmd.args(["show", "-p", "FragmentPath", service]);
-    if let Ok(output) = cmd.output()
+    if rootfs::is_live()
+        && let Ok(output) = {
+            let mut cmd = Command::new("systemctl");
+            cmd.stdin(Stdio::null());
+            cmd.args(["show", "-p", "FragmentPath", service]);
+            cmd.output()
+        }
         && let Some(p) = String::from_utf8_lossy(&output.stdout)
             .to_string()
             .replace("\n", "")
@@ -163,7 +168,7 @@ pub fn get_systemd_file(service: &str) -> Option<String> {
     };
 
     let usr_lib_path = format!("/usr/lib/systemd/system/{}", service);
-    if Path::new(&usr_lib_path).exists() {
+    if Path::new(&usr_lib_path).rooted().exists() {
         return Some(usr_lib_path);
     }
 

@@ -16,8 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+use std::io;
 use std::path::PathBuf;
-use std::{fs, io};
 
 use crate::base;
 use crate::utils;
@@ -85,11 +87,11 @@ fn parse_sudoer(content: String) -> SudoConfig {
 /// documentation, the `README` file shipped in the directory is not a
 /// configuration file either.
 fn sudoers_d_files() -> Result<Vec<PathBuf>, String> {
-    match fs::read_dir(SUDOERS_DIR_PATH) {
+    match rootfs::read_dir(SUDOERS_DIR_PATH) {
         Ok(path) => Ok(path
             .filter_map(|dentry| dentry.ok())
             .map(|dentry| dentry.path())
-            .filter(|path| !path.is_dir())
+            .filter(|path| !path.rooted().is_dir())
             .filter(|path| {
                 !path.file_name().is_some_and(|name| {
                     name.to_string_lossy().ends_with("~")
@@ -117,7 +119,7 @@ pub fn get_sudoer() -> Result<SudoConfig, String> {
     let mut contents: Vec<String> = Vec::new();
 
     for path in paths {
-        match fs::read_to_string(&path) {
+        match rootfs::read_to_string(&path) {
             Ok(content) => contents.push(content),
             Err(err) => {
                 return Err(format!(

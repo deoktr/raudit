@@ -14,47 +14,48 @@ attack surface, and that the modprobe configuration is protected.
 - Severity: High
 - Tags: `module`, `server`, `workstation`
 
-/etc/modprobe.d holds the module loading policy (blacklist, install, options)
+`/etc/modprobe.d` holds the module loading policy (blacklist, install, options)
 that every other module check relies on, non-root ownership lets that user
 rewrite the policy, re-enable disabled modules or inject module options,
 allowing for local privilege escalation.
 
-**Fix:** chown root:root /etc/modprobe.d
+**Fix:** `chown root:root /etc/modprobe.d`
 
 ## KMD_002: `/etc/modprobe.d` directory has permissions 755 or stricter
 
 - Severity: High
 - Tags: `module`, `server`, `workstation`
 
-/etc/modprobe.d holds the module loading policy, group or world writable
+`/etc/modprobe.d` holds the module loading policy, group or world writable
 permissions let unprivileged users drop a config file to override blacklists,
 re-enable disabled modules or inject module options, allowing for local
 privilege escalation.
 
-**Fix:** chmod 755 /etc/modprobe.d
+**Fix:** `chmod 755 /etc/modprobe.d`
 
 ## KMD_003: `/etc/modprobe.d` files are owned by root
 
 - Severity: High
 - Tags: `module`, `server`, `workstation`
 
-Modprobe reads every `.conf` file in /etc/modprobe.d to build the module loading
-policy, a config file owned by a non-root user lets that user blacklist,
+Modprobe reads every `.conf` file in `/etc/modprobe.d` to build the module
+loading policy, a config file owned by a non-root user lets that user blacklist,
 re-enable or change options of any module, allowing for local privilege
 escalation.
 
-**Fix:** chown -R root:root /etc/modprobe.d/*
+**Fix:** `chown -R root:root /etc/modprobe.d/*`
 
 ## KMD_004: `/etc/modprobe.d` files have permissions 644 or stricter
 
 - Severity: High
 - Tags: `module`, `server`, `workstation`
 
-Modprobe reads every `.conf` file in /etc/modprobe.d to build the module loading
-policy, a writable config file lets unprivileged users blacklist, re-enable or
-change options of any module, allowing for local privilege escalation.
+Modprobe reads every `.conf` file in `/etc/modprobe.d` to build the module
+loading policy, a writable config file lets unprivileged users blacklist,
+re-enable or change options of any module, allowing for local privilege
+escalation.
 
-**Fix:** chmod -R 644 /etc/modprobe.d/*
+**Fix:** `chmod -R 644 /etc/modprobe.d/*`
 
 ## KMB_001: Kernel module `amd76x_edac` is blacklisted
 
@@ -66,8 +67,8 @@ subsystem request, reducing the attack surface from unused modules that could
 contain exploitable vulnerabilities. The module remains manually loadable by
 root if needed. Legacy AMD 76x EDAC memory-error reporting driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with: `blacklist
-amd76x_edac`
+**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with:
+`blacklist amd76x_edac`
 
 ## KMB_002: Kernel module `cdrom` is blacklisted
 
@@ -116,8 +117,8 @@ subsystem request, reducing the attack surface from unused modules that could
 contain exploitable vulnerabilities. The module remains manually loadable by
 root if needed. Ancient Intel AC97.
 
-**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with: `blacklist
-snd_intel8x0`
+**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with:
+`blacklist snd_intel8x0`
 
 ## KMB_006: Kernel module `snd_intel8x0m` is blacklisted
 
@@ -129,8 +130,8 @@ or subsystem request, reducing the attack surface from unused modules that could
 contain exploitable vulnerabilities. The module remains manually loadable by
 root if needed. Ancient Intel AC97.
 
-**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with: `blacklist
-snd_intel8x0m`
+**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with:
+`blacklist snd_intel8x0m`
 
 ## KMB_007: Kernel module `snd_pcsp` is blacklisted
 
@@ -142,8 +143,8 @@ subsystem request, reducing the attack surface from unused modules that could
 contain exploitable vulnerabilities. The module remains manually loadable by
 root if needed. Speaker as sound card.
 
-**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with: `blacklist
-snd_pcsp`
+**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with:
+`blacklist snd_pcsp`
 
 ## KMB_008: Kernel module `sr_mod` is blacklisted
 
@@ -181,8 +182,8 @@ contain exploitable vulnerabilities. The module remains manually loadable by
 root if needed. Legacy boot-protocol drivers superseded by usbhid. Can hijack
 input at boot.
 
-**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with: `blacklist
-usbmouse`
+**Fix:** Add entry in `/etc/modprobe.d/blacklist.conf` with:
+`blacklist usbmouse`
 
 ## KMT_001: Kernel module `adummy` is disabled
 
@@ -194,8 +195,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dummy
 ATM / ATM-over-TCP test.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install adummy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install adummy /bin/true`
 
 ## KMT_002: Kernel module `atmtcp` is disabled
 
@@ -207,8 +208,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dummy
 ATM / ATM-over-TCP test.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install atmtcp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install atmtcp /bin/true`
 
 ## KMT_003: Kernel module `comedi_example_test` is disabled
 
@@ -220,8 +221,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Comedi tests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-comedi_example_test /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_example_test /bin/true`
 
 ## KMT_004: Kernel module `comedi_test` is disabled
 
@@ -233,8 +234,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Comedi tests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi_test
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_test /bin/true`
 
 ## KMT_005: Kernel module `dummy_can` is disabled
 
@@ -246,8 +247,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Virtual CAN interfaces.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dummy_can
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dummy_can /bin/true`
 
 ## KMT_006: Kernel module `dummy_irq` is disabled
 
@@ -259,8 +260,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Fake IRQ generator.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dummy_irq
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dummy_irq /bin/true`
 
 ## KMT_007: Kernel module `dvb_dummy_fe` is disabled
 
@@ -272,8 +273,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Dummy DVB frontend.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-dvb_dummy_fe /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dvb_dummy_fe /bin/true`
 
 ## KMT_008: Kernel module `dwc3_haps` is disabled
 
@@ -285,8 +286,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB core on FPGA prototype.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dwc3_haps
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dwc3_haps /bin/true`
 
 ## KMT_009: Kernel module `ehset` is disabled
 
@@ -298,8 +299,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 compliance/test drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ehset
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ehset /bin/true`
 
 ## KMT_010: Kernel module `g_zero` is disabled
 
@@ -311,8 +312,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_zero
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_zero /bin/true`
 
 ## KMT_011: Kernel module `gadgetfs` is disabled
 
@@ -324,8 +325,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget test/userspace.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gadgetfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gadgetfs /bin/true`
 
 ## KMT_012: Kernel module `hangcheck_timer` is disabled
 
@@ -337,8 +338,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy hang detector.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-hangcheck_timer /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hangcheck_timer /bin/true`
 
 ## KMT_013: Kernel module `hci_vhci` is disabled
 
@@ -350,8 +351,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual bluetooth HCI.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hci_vhci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hci_vhci /bin/true`
 
 ## KMT_014: Kernel module `lvstest` is disabled
 
@@ -363,8 +364,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 compliance/test drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lvstest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lvstest /bin/true`
 
 ## KMT_015: Kernel module `mac80211_hwsim` is disabled
 
@@ -376,8 +377,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Software wifi simulator.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-mac80211_hwsim /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mac80211_hwsim /bin/true`
 
 ## KMT_016: Kernel module `nfcsim` is disabled
 
@@ -389,8 +390,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 simulators.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfcsim
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfcsim /bin/true`
 
 ## KMT_017: Kernel module `ni_routes_test` is disabled
 
@@ -402,8 +403,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Comedi tests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ni_routes_test /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ni_routes_test /bin/true`
 
 ## KMT_018: Kernel module `nosy` is disabled
 
@@ -415,8 +416,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 FireWire traffic sniffer.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nosy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nosy /bin/true`
 
 ## KMT_019: Kernel module `null_blk` is disabled
 
@@ -428,8 +429,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Null/loop block test devices.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install null_blk
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install null_blk /bin/true`
 
 ## KMT_020: Kernel module `pkcs7_test_key` is disabled
 
@@ -441,8 +442,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Test key for PKCS#7 parser.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pkcs7_test_key /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pkcs7_test_key /bin/true`
 
 ## KMT_021: Kernel module `pktgen` is disabled
 
@@ -454,8 +455,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Packet
 generator, root-only.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pktgen
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pktgen /bin/true`
 
 ## KMT_022: Kernel module `pretimeout_panic` is disabled
 
@@ -467,8 +468,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Watchdog pretimeout panic gov.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pretimeout_panic /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pretimeout_panic /bin/true`
 
 ## KMT_023: Kernel module `raw_gadget` is disabled
 
@@ -480,8 +481,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB gadget test/userspace.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install raw_gadget
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install raw_gadget /bin/true`
 
 ## KMT_024: Kernel module `rc_loopback` is disabled
 
@@ -493,8 +494,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. IR loopback test.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rc_loopback
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rc_loopback /bin/true`
 
 ## KMT_025: Kernel module `snd_aloop` is disabled
 
@@ -506,8 +507,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Audio loopback, virtual MIDI.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_aloop
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_aloop /bin/true`
 
 ## KMT_026: Kernel module `snd_dummy` is disabled
 
@@ -519,8 +520,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Dummy/test sound cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_dummy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_dummy /bin/true`
 
 ## KMT_027: Kernel module `snd_pcmtest` is disabled
 
@@ -532,8 +533,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Dummy/test sound cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_pcmtest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_pcmtest /bin/true`
 
 ## KMT_028: Kernel module `snd_virmidi` is disabled
 
@@ -545,8 +546,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Audio loopback, virtual MIDI.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_virmidi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_virmidi /bin/true`
 
 ## KMT_029: Kernel module `softdog` is disabled
 
@@ -558,8 +559,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Software watchdog, test.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install softdog
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install softdog /bin/true`
 
 ## KMT_030: Kernel module `tcrypt` is disabled
 
@@ -571,8 +572,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Crypto
 speed/self test.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tcrypt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tcrypt /bin/true`
 
 ## KMT_031: Kernel module `usb_debug` is disabled
 
@@ -584,8 +585,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB debug gadget.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_debug
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_debug /bin/true`
 
 ## KMT_032: Kernel module `usbip_core` is disabled
 
@@ -597,8 +598,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB over IP, a network-exposed USB with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbip_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbip_core /bin/true`
 
 ## KMT_033: Kernel module `usbip_host` is disabled
 
@@ -610,8 +611,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB over IP, network-exposed USB with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbip_host
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbip_host /bin/true`
 
 ## KMT_034: Kernel module `usbip_vudc` is disabled
 
@@ -623,8 +624,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB over IP, network-exposed USB with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbip_vudc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbip_vudc /bin/true`
 
 ## KMT_035: Kernel module `usbmon` is disabled
 
@@ -636,8 +637,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 traffic capture.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbmon
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbmon /bin/true`
 
 ## KMT_036: Kernel module `usbtest` is disabled
 
@@ -649,8 +650,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 compliance/test drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbtest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbtest /bin/true`
 
 ## KMT_037: Kernel module `vcan` is disabled
 
@@ -662,8 +663,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual CAN interfaces.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vcan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vcan /bin/true`
 
 ## KMT_038: Kernel module `vhci_hcd` is disabled
 
@@ -675,8 +676,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 over IP, network-exposed USB with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vhci_hcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vhci_hcd /bin/true`
 
 ## KMT_039: Kernel module `vicodec` is disabled
 
@@ -688,8 +689,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual codec test driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vicodec
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vicodec /bin/true`
 
 ## KMT_040: Kernel module `vim2m` is disabled
 
@@ -701,8 +702,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual mem2mem test driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vim2m
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vim2m /bin/true`
 
 ## KMT_041: Kernel module `vimc` is disabled
 
@@ -714,8 +715,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual media controller test.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vimc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vimc /bin/true`
 
 ## KMT_042: Kernel module `virtual_ncidev` is disabled
 
@@ -727,8 +728,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC simulators.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-virtual_ncidev /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install virtual_ncidev /bin/true`
 
 ## KMT_043: Kernel module `visl` is disabled
 
@@ -740,8 +741,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Stateless decoder test driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install visl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install visl /bin/true`
 
 ## KMT_044: Kernel module `vivid` is disabled
 
@@ -753,8 +754,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual video test driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vivid
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vivid /bin/true`
 
 ## KMT_045: Kernel module `vxcan` is disabled
 
@@ -766,8 +767,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Virtual CAN interfaces.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vxcan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vxcan /bin/true`
 
 ## KMT_046: Kernel module `zloop` is disabled
 
@@ -779,8 +780,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Null/loop block test devices.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install zloop
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install zloop /bin/true`
 
 ## KMC_001: Kernel module `af_alg` is disabled
 
@@ -792,8 +793,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. AF_ALG
 core.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install af_alg
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install af_alg /bin/true`
 
 ## KMC_002: Kernel module `algif_hash` is disabled
 
@@ -805,8 +806,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. AF_ALG hash interface.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install algif_hash
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install algif_hash /bin/true`
 
 ## KMC_003: Kernel module `algif_rng` is disabled
 
@@ -818,8 +819,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. AF_ALG RNG interface.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install algif_rng
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install algif_rng /bin/true`
 
 ## KMC_004: Kernel module `algif_skcipher` is disabled
 
@@ -831,8 +832,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. AF_ALG symmetric cipher iface.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-algif_skcipher /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install algif_skcipher /bin/true`
 
 ## KMC_005: Kernel module `crypto_user` is disabled
 
@@ -844,8 +845,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Crypto config netlink, root-only.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install crypto_user
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install crypto_user /bin/true`
 
 ## KMN_001: Kernel module `6lowpan` is disabled
 
@@ -857,8 +858,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 6lowpan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 6lowpan /bin/true`
 
 ## KMN_002: Kernel module `6pack` is disabled
 
@@ -870,8 +871,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Ham
 radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 6pack
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 6pack /bin/true`
 
 ## KMN_003: Kernel module `af_802154` is disabled
 
@@ -883,8 +884,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 802.15.4 sockets.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install af_802154
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install af_802154 /bin/true`
 
 ## KMN_004: Kernel module `af_key` is disabled
 
@@ -896,8 +897,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. PF_KEY
 for IPsec keying, needed by strongSwan/IPsec.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install af_key
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install af_key /bin/true`
 
 ## KMN_005: Kernel module `appletalk` is disabled
 
@@ -909,8 +910,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. AppleTalk.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install appletalk
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install appletalk /bin/true`
 
 ## KMN_006: Kernel module `arc_rawmode` is disabled
 
@@ -922,8 +923,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install arc_rawmode
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arc_rawmode /bin/true`
 
 ## KMN_007: Kernel module `arc_rimi` is disabled
 
@@ -935,8 +936,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install arc_rimi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arc_rimi /bin/true`
 
 ## KMN_008: Kernel module `arcnet` is disabled
 
@@ -948,8 +949,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install arcnet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arcnet /bin/true`
 
 ## KMN_009: Kernel module `arp_tables` is disabled
 
@@ -962,8 +963,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy iptables backend. Only safe to disable with nftables-only
 firewall, breaks Docker with iptables-legacy.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install arp_tables
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arp_tables /bin/true`
 
 ## KMN_010: Kernel module `arptable_filter` is disabled
 
@@ -976,8 +977,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy iptables backend. Only safe to disable with nftables-only
 firewall, breaks Docker with iptables-legacy.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-arptable_filter /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arptable_filter /bin/true`
 
 ## KMN_011: Kernel module `atm` is disabled
 
@@ -988,8 +989,8 @@ Prohibits the kernel module `atm` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. ATM core.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install atm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install atm /bin/true`
 
 ## KMN_012: Kernel module `avmfritz` is disabled
 
@@ -1001,8 +1002,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install avmfritz
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install avmfritz /bin/true`
 
 ## KMN_013: Kernel module `ax25` is disabled
 
@@ -1014,8 +1015,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. AX.25
 link layer.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ax25
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ax25 /bin/true`
 
 ## KMN_014: Kernel module `batman_adv` is disabled
 
@@ -1027,8 +1028,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. B.A.T.M.A.N. mesh.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install batman_adv
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install batman_adv /bin/true`
 
 ## KMN_015: Kernel module `baycom_par` is disabled
 
@@ -1040,8 +1041,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Ham radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install baycom_par
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install baycom_par /bin/true`
 
 ## KMN_016: Kernel module `baycom_ser_fdx` is disabled
 
@@ -1053,8 +1054,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Ham radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-baycom_ser_fdx /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install baycom_ser_fdx /bin/true`
 
 ## KMN_017: Kernel module `baycom_ser_hdx` is disabled
 
@@ -1066,8 +1067,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Ham radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-baycom_ser_hdx /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install baycom_ser_hdx /bin/true`
 
 ## KMN_018: Kernel module `bpqether` is disabled
 
@@ -1079,8 +1080,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Ham
 radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bpqether
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bpqether /bin/true`
 
 ## KMN_019: Kernel module `br2684` is disabled
 
@@ -1092,8 +1093,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 protocols.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install br2684
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install br2684 /bin/true`
 
 ## KMN_020: Kernel module `c_can` is disabled
 
@@ -1105,8 +1106,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install c_can
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install c_can /bin/true`
 
 ## KMN_021: Kernel module `c_can_pci` is disabled
 
@@ -1118,8 +1119,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install c_can_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install c_can_pci /bin/true`
 
 ## KMN_022: Kernel module `c_can_platform` is disabled
 
@@ -1131,8 +1132,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-c_can_platform /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install c_can_platform /bin/true`
 
 ## KMN_023: Kernel module `caif` is disabled
 
@@ -1144,8 +1145,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ST-Ericsson modem protocol, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install caif
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install caif /bin/true`
 
 ## KMN_024: Kernel module `caif_socket` is disabled
 
@@ -1157,8 +1158,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ST-Ericsson modem protocol, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install caif_socket
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install caif_socket /bin/true`
 
 ## KMN_025: Kernel module `caif_usb` is disabled
 
@@ -1170,8 +1171,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ST-Ericsson modem protocol, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install caif_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install caif_usb /bin/true`
 
 ## KMN_026: Kernel module `can` is disabled
 
@@ -1183,8 +1184,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Controller
 Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can /bin/true`
 
 ## KMN_027: Kernel module `can327` is disabled
 
@@ -1196,8 +1197,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can327
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can327 /bin/true`
 
 ## KMN_028: Kernel module `can_bcm` is disabled
 
@@ -1209,8 +1210,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can_bcm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can_bcm /bin/true`
 
 ## KMN_029: Kernel module `can_dev` is disabled
 
@@ -1222,8 +1223,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can_dev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can_dev /bin/true`
 
 ## KMN_030: Kernel module `can_gw` is disabled
 
@@ -1235,8 +1236,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can_gw
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can_gw /bin/true`
 
 ## KMN_031: Kernel module `can_isotp` is disabled
 
@@ -1248,8 +1249,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can_isotp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can_isotp /bin/true`
 
 ## KMN_032: Kernel module `can_j1939` is disabled
 
@@ -1261,8 +1262,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can_j1939
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can_j1939 /bin/true`
 
 ## KMN_033: Kernel module `can_raw` is disabled
 
@@ -1274,8 +1275,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install can_raw
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install can_raw /bin/true`
 
 ## KMN_034: Kernel module `capmode` is disabled
 
@@ -1287,8 +1288,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install capmode
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install capmode /bin/true`
 
 ## KMN_035: Kernel module `cc770` is disabled
 
@@ -1300,8 +1301,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cc770
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cc770 /bin/true`
 
 ## KMN_036: Kernel module `cc770_isa` is disabled
 
@@ -1313,8 +1314,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cc770_isa
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cc770_isa /bin/true`
 
 ## KMN_037: Kernel module `cc770_platform` is disabled
 
@@ -1326,8 +1327,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-cc770_platform /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cc770_platform /bin/true`
 
 ## KMN_038: Kernel module `chnl_net` is disabled
 
@@ -1339,8 +1340,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ST-Ericsson modem protocol, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install chnl_net
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install chnl_net /bin/true`
 
 ## KMN_039: Kernel module `clip` is disabled
 
@@ -1352,8 +1353,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 protocols.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install clip
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install clip /bin/true`
 
 ## KMN_040: Kernel module `com20020` is disabled
 
@@ -1365,8 +1366,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install com20020
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install com20020 /bin/true`
 
 ## KMN_041: Kernel module `com20020_cs` is disabled
 
@@ -1378,8 +1379,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install com20020_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install com20020_cs /bin/true`
 
 ## KMN_042: Kernel module `com20020_pci` is disabled
 
@@ -1391,8 +1392,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-com20020_pci /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install com20020_pci /bin/true`
 
 ## KMN_043: Kernel module `com90io` is disabled
 
@@ -1404,8 +1405,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install com90io
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install com90io /bin/true`
 
 ## KMN_044: Kernel module `com90xx` is disabled
 
@@ -1417,8 +1418,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install com90xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install com90xx /bin/true`
 
 ## KMN_045: Kernel module `ctucanfd` is disabled
 
@@ -1430,8 +1431,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ctucanfd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ctucanfd /bin/true`
 
 ## KMN_046: Kernel module `ctucanfd_pci` is disabled
 
@@ -1443,8 +1444,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ctucanfd_pci /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ctucanfd_pci /bin/true`
 
 ## KMN_047: Kernel module `cxacru` is disabled
 
@@ -1456,8 +1457,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ADSL
 modem drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cxacru
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cxacru /bin/true`
 
 ## KMN_048: Kernel module `dccp` is disabled
 
@@ -1469,8 +1470,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. DCCP
 transport, autoloadable. Removed from recent kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dccp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dccp /bin/true`
 
 ## KMN_049: Kernel module `decnet` is disabled
 
@@ -1482,8 +1483,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, keep for old kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install decnet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install decnet /bin/true`
 
 ## KMN_050: Kernel module `defxx` is disabled
 
@@ -1494,8 +1495,8 @@ Prohibits the kernel module `defxx` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FDDI.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install defxx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install defxx /bin/true`
 
 ## KMN_051: Kernel module `dsa_core` is disabled
 
@@ -1507,8 +1508,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Switch
 chip offload, embedded.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dsa_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dsa_core /bin/true`
 
 ## KMN_052: Kernel module `econet` is disabled
 
@@ -1520,8 +1521,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, keep for old kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install econet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install econet /bin/true`
 
 ## KMN_053: Kernel module `ems_pci` is disabled
 
@@ -1533,8 +1534,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ems_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ems_pci /bin/true`
 
 ## KMN_054: Kernel module `ems_pcmcia` is disabled
 
@@ -1546,8 +1547,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ems_pcmcia
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ems_pcmcia /bin/true`
 
 ## KMN_055: Kernel module `ems_usb` is disabled
 
@@ -1559,8 +1560,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ems_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ems_usb /bin/true`
 
 ## KMN_056: Kernel module `eni` is disabled
 
@@ -1572,8 +1573,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. ATM NIC
 drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install eni
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install eni /bin/true`
 
 ## KMN_057: Kernel module `esd_402_pci` is disabled
 
@@ -1585,8 +1586,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install esd_402_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install esd_402_pci /bin/true`
 
 ## KMN_058: Kernel module `esd_usb` is disabled
 
@@ -1598,8 +1599,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install esd_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install esd_usb /bin/true`
 
 ## KMN_059: Kernel module `etas_es58x` is disabled
 
@@ -1611,8 +1612,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install etas_es58x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install etas_es58x /bin/true`
 
 ## KMN_060: Kernel module `f81601` is disabled
 
@@ -1624,8 +1625,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install f81601
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install f81601 /bin/true`
 
 ## KMN_061: Kernel module `f81604` is disabled
 
@@ -1637,8 +1638,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install f81604
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install f81604 /bin/true`
 
 ## KMN_062: Kernel module `farsync` is disabled
 
@@ -1650,8 +1651,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install farsync
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install farsync /bin/true`
 
 ## KMN_063: Kernel module `fdp` is disabled
 
@@ -1663,8 +1664,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC reader
 drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fdp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fdp /bin/true`
 
 ## KMN_064: Kernel module `fdp_i2c` is disabled
 
@@ -1676,8 +1677,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fdp_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fdp_i2c /bin/true`
 
 ## KMN_065: Kernel module `fore_200e` is disabled
 
@@ -1689,8 +1690,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ATM NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fore_200e
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fore_200e /bin/true`
 
 ## KMN_066: Kernel module `fou` is disabled
 
@@ -1702,8 +1703,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module.
 Foo-over-UDP encapsulation.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fou
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fou /bin/true`
 
 ## KMN_067: Kernel module `fou6` is disabled
 
@@ -1715,8 +1716,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Foo-over-UDP encapsulation.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fou6
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fou6 /bin/true`
 
 ## KMN_068: Kernel module `gs_usb` is disabled
 
@@ -1728,8 +1729,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gs_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gs_usb /bin/true`
 
 ## KMN_069: Kernel module `hci` is disabled
 
@@ -1741,8 +1742,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC core,
 autoloadable via socket(AF_NFC).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hci /bin/true`
 
 ## KMN_070: Kernel module `hdlc` is disabled
 
@@ -1754,8 +1755,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc /bin/true`
 
 ## KMN_071: Kernel module `hdlc_cisco` is disabled
 
@@ -1767,8 +1768,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlc_cisco
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc_cisco /bin/true`
 
 ## KMN_072: Kernel module `hdlc_fr` is disabled
 
@@ -1780,8 +1781,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlc_fr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc_fr /bin/true`
 
 ## KMN_073: Kernel module `hdlc_ppp` is disabled
 
@@ -1793,8 +1794,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlc_ppp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc_ppp /bin/true`
 
 ## KMN_074: Kernel module `hdlc_raw` is disabled
 
@@ -1806,8 +1807,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlc_raw
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc_raw /bin/true`
 
 ## KMN_075: Kernel module `hdlc_raw_eth` is disabled
 
@@ -1819,8 +1820,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-hdlc_raw_eth /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc_raw_eth /bin/true`
 
 ## KMN_076: Kernel module `hdlc_x25` is disabled
 
@@ -1832,8 +1833,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlc_x25
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlc_x25 /bin/true`
 
 ## KMN_077: Kernel module `hdlcdrv` is disabled
 
@@ -1845,8 +1846,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Ham
 radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hdlcdrv
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hdlcdrv /bin/true`
 
 ## KMN_078: Kernel module `he` is disabled
 
@@ -1858,8 +1859,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. ATM NIC
 drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install he
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install he /bin/true`
 
 ## KMN_079: Kernel module `hfcmulti` is disabled
 
@@ -1871,8 +1872,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hfcmulti
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hfcmulti /bin/true`
 
 ## KMN_080: Kernel module `hfcpci` is disabled
 
@@ -1884,8 +1885,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hfcpci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hfcpci /bin/true`
 
 ## KMN_081: Kernel module `hfcsusb` is disabled
 
@@ -1897,8 +1898,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hfcsusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hfcsusb /bin/true`
 
 ## KMN_082: Kernel module `hi311x` is disabled
 
@@ -1910,8 +1911,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hi311x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hi311x /bin/true`
 
 ## KMN_083: Kernel module `hsr` is disabled
 
@@ -1923,8 +1924,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. IEC 62439-3
 industrial redundancy.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hsr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hsr /bin/true`
 
 ## KMN_084: Kernel module `idt77252` is disabled
 
@@ -1936,8 +1937,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install idt77252
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install idt77252 /bin/true`
 
 ## KMN_085: Kernel module `ieee802154` is disabled
 
@@ -1949,8 +1950,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 802.15.4 stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ieee802154
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ieee802154 /bin/true`
 
 ## KMN_086: Kernel module `ieee802154_6lowpan` is disabled
 
@@ -1962,8 +1963,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. 802.15.4 stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ieee802154_6lowpan /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ieee802154_6lowpan /bin/true`
 
 ## KMN_087: Kernel module `ieee802154_socket` is disabled
 
@@ -1975,8 +1976,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. 802.15.4 stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ieee802154_socket /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ieee802154_socket /bin/true`
 
 ## KMN_088: Kernel module `ife` is disabled
 
@@ -1988,8 +1989,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Inter-FE
 protocol.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ife
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ife /bin/true`
 
 ## KMN_089: Kernel module `ifi_canfd` is disabled
 
@@ -2001,8 +2002,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ifi_canfd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ifi_canfd /bin/true`
 
 ## KMN_090: Kernel module `ila` is disabled
 
@@ -2014,8 +2015,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. IPv6
 identifier-locator addressing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ila
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ila /bin/true`
 
 ## KMN_091: Kernel module `ip_tables` is disabled
 
@@ -2028,8 +2029,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy iptables backend. Only safe to disable with nftables-only
 firewall, breaks Docker with iptables-legacy.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ip_tables
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ip_tables /bin/true`
 
 ## KMN_092: Kernel module `iphase` is disabled
 
@@ -2041,8 +2042,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install iphase
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iphase /bin/true`
 
 ## KMN_093: Kernel module `ipx` is disabled
 
@@ -2054,8 +2055,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Removed
 upstream, keep for old kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ipx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ipx /bin/true`
 
 ## KMN_094: Kernel module `irda` is disabled
 
@@ -2067,8 +2068,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, keep for old kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install irda
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install irda /bin/true`
 
 ## KMN_095: Kernel module `isdnhdlc` is disabled
 
@@ -2080,8 +2081,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install isdnhdlc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install isdnhdlc /bin/true`
 
 ## KMN_096: Kernel module `janz_ican3` is disabled
 
@@ -2093,8 +2094,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install janz_ican3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install janz_ican3 /bin/true`
 
 ## KMN_097: Kernel module `kcm` is disabled
 
@@ -2106,8 +2107,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Kernel
 Connection Multiplexor.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kcm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kcm /bin/true`
 
 ## KMN_098: Kernel module `kvaser_pci` is disabled
 
@@ -2119,8 +2120,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kvaser_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kvaser_pci /bin/true`
 
 ## KMN_099: Kernel module `kvaser_pciefd` is disabled
 
@@ -2132,8 +2133,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-kvaser_pciefd /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kvaser_pciefd /bin/true`
 
 ## KMN_100: Kernel module `kvaser_usb` is disabled
 
@@ -2145,8 +2146,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kvaser_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kvaser_usb /bin/true`
 
 ## KMN_101: Kernel module `l1oip` is disabled
 
@@ -2158,8 +2159,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install l1oip
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l1oip /bin/true`
 
 ## KMN_102: Kernel module `l2tp_core` is disabled
 
@@ -2171,8 +2172,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. L2TP VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install l2tp_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_core /bin/true`
 
 ## KMN_103: Kernel module `l2tp_debugfs` is disabled
 
@@ -2184,8 +2185,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. L2TP VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-l2tp_debugfs /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_debugfs /bin/true`
 
 ## KMN_104: Kernel module `l2tp_eth` is disabled
 
@@ -2197,8 +2198,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. L2TP
 VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install l2tp_eth
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_eth /bin/true`
 
 ## KMN_105: Kernel module `l2tp_ip` is disabled
 
@@ -2210,8 +2211,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. L2TP
 VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install l2tp_ip
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_ip /bin/true`
 
 ## KMN_106: Kernel module `l2tp_ip6` is disabled
 
@@ -2223,8 +2224,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. L2TP
 VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install l2tp_ip6
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_ip6 /bin/true`
 
 ## KMN_107: Kernel module `l2tp_netlink` is disabled
 
@@ -2236,8 +2237,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. L2TP VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-l2tp_netlink /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_netlink /bin/true`
 
 ## KMN_108: Kernel module `l2tp_ppp` is disabled
 
@@ -2249,8 +2250,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. L2TP
 VPN, also ISP PPPoE tunnels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install l2tp_ppp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install l2tp_ppp /bin/true`
 
 ## KMN_109: Kernel module `lanai` is disabled
 
@@ -2262,8 +2263,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lanai
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lanai /bin/true`
 
 ## KMN_110: Kernel module `lapb` is disabled
 
@@ -2275,8 +2276,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. LAPB,
 X.25 layer 2.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lapb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lapb /bin/true`
 
 ## KMN_111: Kernel module `lapbether` is disabled
 
@@ -2288,8 +2289,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lapbether
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lapbether /bin/true`
 
 ## KMN_112: Kernel module `lec` is disabled
 
@@ -2301,8 +2302,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. ATM
 protocols.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lec
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lec /bin/true`
 
 ## KMN_113: Kernel module `mISDN_core` is disabled
 
@@ -2314,8 +2315,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ISDN driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mISDN_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mISDN_core /bin/true`
 
 ## KMN_114: Kernel module `mISDN_dsp` is disabled
 
@@ -2327,8 +2328,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ISDN driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mISDN_dsp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mISDN_dsp /bin/true`
 
 ## KMN_115: Kernel module `mISDNinfineon` is disabled
 
@@ -2340,8 +2341,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ISDN driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-mISDNinfineon /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mISDNinfineon /bin/true`
 
 ## KMN_116: Kernel module `mISDNipac` is disabled
 
@@ -2353,8 +2354,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ISDN driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mISDNipac
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mISDNipac /bin/true`
 
 ## KMN_117: Kernel module `mISDNisar` is disabled
 
@@ -2366,8 +2367,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ISDN driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mISDNisar
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mISDNisar /bin/true`
 
 ## KMN_118: Kernel module `m_can` is disabled
 
@@ -2379,8 +2380,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install m_can
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install m_can /bin/true`
 
 ## KMN_119: Kernel module `m_can_pci` is disabled
 
@@ -2392,8 +2393,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install m_can_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install m_can_pci /bin/true`
 
 ## KMN_120: Kernel module `m_can_platform` is disabled
 
@@ -2405,8 +2406,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-m_can_platform /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install m_can_platform /bin/true`
 
 ## KMN_121: Kernel module `mac802154` is disabled
 
@@ -2418,8 +2419,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 802.15.4 stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mac802154
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mac802154 /bin/true`
 
 ## KMN_122: Kernel module `mcba_usb` is disabled
 
@@ -2431,8 +2432,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcba_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcba_usb /bin/true`
 
 ## KMN_123: Kernel module `mcp251xfd` is disabled
 
@@ -2444,8 +2445,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcp251xfd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcp251xfd /bin/true`
 
 ## KMN_124: Kernel module `mei_phy` is disabled
 
@@ -2457,8 +2458,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mei_phy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mei_phy /bin/true`
 
 ## KMN_125: Kernel module `microread` is disabled
 
@@ -2470,8 +2471,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install microread
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install microread /bin/true`
 
 ## KMN_126: Kernel module `microread_i2c` is disabled
 
@@ -2483,8 +2484,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-microread_i2c /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install microread_i2c /bin/true`
 
 ## KMN_127: Kernel module `microread_mei` is disabled
 
@@ -2496,8 +2497,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-microread_mei /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install microread_mei /bin/true`
 
 ## KMN_128: Kernel module `mkiss` is disabled
 
@@ -2509,8 +2510,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Ham
 radio port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mkiss
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mkiss /bin/true`
 
 ## KMN_129: Kernel module `mpls_gso` is disabled
 
@@ -2521,8 +2522,8 @@ Prohibits the kernel module `mpls_gso` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. MPLS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mpls_gso
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mpls_gso /bin/true`
 
 ## KMN_130: Kernel module `mpls_iptunnel` is disabled
 
@@ -2534,8 +2535,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. MPLS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-mpls_iptunnel /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mpls_iptunnel /bin/true`
 
 ## KMN_131: Kernel module `mpls_router` is disabled
 
@@ -2547,8 +2548,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. MPLS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mpls_router
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mpls_router /bin/true`
 
 ## KMN_132: Kernel module `mpoa` is disabled
 
@@ -2560,8 +2561,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 protocols.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mpoa
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mpoa /bin/true`
 
 ## KMN_133: Kernel module `n_gsm` is disabled
 
@@ -2573,8 +2574,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. GSM
 07.10 mux line discipline, cellular modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install n_gsm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install n_gsm /bin/true`
 
 ## KMN_134: Kernel module `n_hdlc` is disabled
 
@@ -2586,8 +2587,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. HDLC
 line discipline.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install n_hdlc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install n_hdlc /bin/true`
 
 ## KMN_135: Kernel module `nci` is disabled
 
@@ -2599,8 +2600,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC core,
 autoloadable via socket(AF_NFC).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nci /bin/true`
 
 ## KMN_136: Kernel module `nci_spi` is disabled
 
@@ -2612,8 +2613,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 core, autoloadable via socket(AF_NFC).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nci_spi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nci_spi /bin/true`
 
 ## KMN_137: Kernel module `nci_uart` is disabled
 
@@ -2625,8 +2626,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 core, autoloadable via socket(AF_NFC).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nci_uart
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nci_uart /bin/true`
 
 ## KMN_138: Kernel module `nct6694_canfd` is disabled
 
@@ -2638,8 +2639,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nct6694_canfd /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nct6694_canfd /bin/true`
 
 ## KMN_139: Kernel module `netjet` is disabled
 
@@ -2651,8 +2652,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install netjet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install netjet /bin/true`
 
 ## KMN_140: Kernel module `netrom` is disabled
 
@@ -2664,8 +2665,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 NET/ROM.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install netrom
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install netrom /bin/true`
 
 ## KMN_141: Kernel module `nfc` is disabled
 
@@ -2677,8 +2678,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC core,
 autoloadable via socket(AF_NFC).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfc /bin/true`
 
 ## KMN_142: Kernel module `nfc_digital` is disabled
 
@@ -2690,8 +2691,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC core, autoloadable via socket(AF_NFC).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfc_digital
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfc_digital /bin/true`
 
 ## KMN_143: Kernel module `nfcmrvl` is disabled
 
@@ -2703,8 +2704,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfcmrvl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfcmrvl /bin/true`
 
 ## KMN_144: Kernel module `nfcmrvl_i2c` is disabled
 
@@ -2716,8 +2717,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfcmrvl_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfcmrvl_i2c /bin/true`
 
 ## KMN_145: Kernel module `nfcmrvl_spi` is disabled
 
@@ -2729,8 +2730,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfcmrvl_spi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfcmrvl_spi /bin/true`
 
 ## KMN_146: Kernel module `nfcmrvl_uart` is disabled
 
@@ -2742,8 +2743,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nfcmrvl_uart /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfcmrvl_uart /bin/true`
 
 ## KMN_147: Kernel module `nfcmrvl_usb` is disabled
 
@@ -2755,8 +2756,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfcmrvl_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfcmrvl_usb /bin/true`
 
 ## KMN_148: Kernel module `nhc_dest` is disabled
 
@@ -2768,8 +2769,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nhc_dest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_dest /bin/true`
 
 ## KMN_149: Kernel module `nhc_fragment` is disabled
 
@@ -2781,8 +2782,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nhc_fragment /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_fragment /bin/true`
 
 ## KMN_150: Kernel module `nhc_hop` is disabled
 
@@ -2794,8 +2795,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nhc_hop
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_hop /bin/true`
 
 ## KMN_151: Kernel module `nhc_ipv6` is disabled
 
@@ -2807,8 +2808,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nhc_ipv6
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_ipv6 /bin/true`
 
 ## KMN_152: Kernel module `nhc_mobility` is disabled
 
@@ -2820,8 +2821,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nhc_mobility /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_mobility /bin/true`
 
 ## KMN_153: Kernel module `nhc_routing` is disabled
 
@@ -2833,8 +2834,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nhc_routing
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_routing /bin/true`
 
 ## KMN_154: Kernel module `nhc_udp` is disabled
 
@@ -2846,8 +2847,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 6LoWPAN header compression.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nhc_udp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nhc_udp /bin/true`
 
 ## KMN_155: Kernel module `nicstar` is disabled
 
@@ -2859,8 +2860,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nicstar
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nicstar /bin/true`
 
 ## KMN_156: Kernel module `nsh` is disabled
 
@@ -2872,8 +2873,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Network
 Service Header, SFC.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nsh
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nsh /bin/true`
 
 ## KMN_157: Kernel module `nxp_nci` is disabled
 
@@ -2885,8 +2886,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nxp_nci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nxp_nci /bin/true`
 
 ## KMN_158: Kernel module `nxp_nci_i2c` is disabled
 
@@ -2898,8 +2899,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nxp_nci_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nxp_nci_i2c /bin/true`
 
 ## KMN_159: Kernel module `openvswitch` is disabled
 
@@ -2911,8 +2912,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Open vSwitch, needed by some container/SDN setups.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install openvswitch
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install openvswitch /bin/true`
 
 ## KMN_160: Kernel module `p8022` is disabled
 
@@ -2924,8 +2925,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, keep for old kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install p8022
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install p8022 /bin/true`
 
 ## KMN_161: Kernel module `p8023` is disabled
 
@@ -2937,8 +2938,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, keep for old kernels.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install p8023
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install p8023 /bin/true`
 
 ## KMN_162: Kernel module `pc300too` is disabled
 
@@ -2950,8 +2951,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pc300too
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pc300too /bin/true`
 
 ## KMN_163: Kernel module `pci200syn` is disabled
 
@@ -2963,8 +2964,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pci200syn
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pci200syn /bin/true`
 
 ## KMN_164: Kernel module `peak_pci` is disabled
 
@@ -2976,8 +2977,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install peak_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install peak_pci /bin/true`
 
 ## KMN_165: Kernel module `peak_pciefd` is disabled
 
@@ -2989,8 +2990,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install peak_pciefd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install peak_pciefd /bin/true`
 
 ## KMN_166: Kernel module `peak_usb` is disabled
 
@@ -3002,8 +3003,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install peak_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install peak_usb /bin/true`
 
 ## KMN_167: Kernel module `phonet` is disabled
 
@@ -3015,8 +3016,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Nokia
 modem protocol, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install phonet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install phonet /bin/true`
 
 ## KMN_168: Kernel module `phy_can_transceiver` is disabled
 
@@ -3029,8 +3030,8 @@ vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Controller Area Network CAN bus
 controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-phy_can_transceiver /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install phy_can_transceiver /bin/true`
 
 ## KMN_169: Kernel module `plip` is disabled
 
@@ -3042,8 +3043,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Parallel-port IP.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install plip
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install plip /bin/true`
 
 ## KMN_170: Kernel module `plx_pci` is disabled
 
@@ -3055,8 +3056,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install plx_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install plx_pci /bin/true`
 
 ## KMN_171: Kernel module `pn532_uart` is disabled
 
@@ -3068,8 +3069,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn532_uart
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn532_uart /bin/true`
 
 ## KMN_172: Kernel module `pn533` is disabled
 
@@ -3081,8 +3082,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn533
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn533 /bin/true`
 
 ## KMN_173: Kernel module `pn533_i2c` is disabled
 
@@ -3094,8 +3095,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn533_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn533_i2c /bin/true`
 
 ## KMN_174: Kernel module `pn533_usb` is disabled
 
@@ -3107,8 +3108,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn533_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn533_usb /bin/true`
 
 ## KMN_175: Kernel module `pn544` is disabled
 
@@ -3120,8 +3121,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn544
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn544 /bin/true`
 
 ## KMN_176: Kernel module `pn544_i2c` is disabled
 
@@ -3133,8 +3134,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn544_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn544_i2c /bin/true`
 
 ## KMN_177: Kernel module `pn544_mei` is disabled
 
@@ -3146,8 +3147,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn544_mei
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn544_mei /bin/true`
 
 ## KMN_178: Kernel module `pn_pep` is disabled
 
@@ -3159,8 +3160,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Nokia
 modem protocol, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pn_pep
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pn_pep /bin/true`
 
 ## KMN_179: Kernel module `port100` is disabled
 
@@ -3172,8 +3173,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install port100
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install port100 /bin/true`
 
 ## KMN_180: Kernel module `pppoatm` is disabled
 
@@ -3185,8 +3186,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 protocols.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pppoatm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pppoatm /bin/true`
 
 ## KMN_181: Kernel module `psample` is disabled
 
@@ -3198,8 +3199,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Packet
 sampling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install psample
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install psample /bin/true`
 
 ## KMN_182: Kernel module `psnap` is disabled
 
@@ -3211,8 +3212,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SNAP,
 only used by the dead protocols above.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install psnap
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install psnap /bin/true`
 
 ## KMN_183: Kernel module `qrtr` is disabled
 
@@ -3224,8 +3225,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Qualcomm IPC router, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qrtr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qrtr /bin/true`
 
 ## KMN_184: Kernel module `qrtr_mhi` is disabled
 
@@ -3237,8 +3238,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Qualcomm IPC router, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qrtr_mhi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qrtr_mhi /bin/true`
 
 ## KMN_185: Kernel module `qrtr_smd` is disabled
 
@@ -3250,8 +3251,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Qualcomm IPC router, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qrtr_smd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qrtr_smd /bin/true`
 
 ## KMN_186: Kernel module `qrtr_tun` is disabled
 
@@ -3263,8 +3264,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Qualcomm IPC router, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qrtr_tun
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qrtr_tun /bin/true`
 
 ## KMN_187: Kernel module `rds` is disabled
 
@@ -3276,8 +3277,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. RDS, Oracle
 RAC uses it, autoloadable, with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rds
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rds /bin/true`
 
 ## KMN_188: Kernel module `rds_rdma` is disabled
 
@@ -3289,8 +3290,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. RDS,
 Oracle RAC uses it, autoloadable, with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rds_rdma
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rds_rdma /bin/true`
 
 ## KMN_189: Kernel module `rds_tcp` is disabled
 
@@ -3302,8 +3303,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. RDS,
 Oracle RAC uses it, autoloadable, with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rds_tcp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rds_tcp /bin/true`
 
 ## KMN_190: Kernel module `rfc1051` is disabled
 
@@ -3315,8 +3316,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rfc1051
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rfc1051 /bin/true`
 
 ## KMN_191: Kernel module `rfc1201` is disabled
 
@@ -3328,8 +3329,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 ARCnet.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rfc1201
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rfc1201 /bin/true`
 
 ## KMN_192: Kernel module `rose` is disabled
 
@@ -3340,8 +3341,8 @@ Prohibits the kernel module `rose` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ROSE.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rose
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rose /bin/true`
 
 ## KMN_193: Kernel module `s3fwrn5` is disabled
 
@@ -3353,8 +3354,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install s3fwrn5
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install s3fwrn5 /bin/true`
 
 ## KMN_194: Kernel module `s3fwrn5_i2c` is disabled
 
@@ -3366,8 +3367,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install s3fwrn5_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install s3fwrn5_i2c /bin/true`
 
 ## KMN_195: Kernel module `s3fwrn82_uart` is disabled
 
@@ -3379,8 +3380,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-s3fwrn82_uart /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install s3fwrn82_uart /bin/true`
 
 ## KMN_196: Kernel module `sctp` is disabled
 
@@ -3392,8 +3393,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SCTP a
 network protocol used mostly in telecom. Autoloadable. With LPE CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sctp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sctp /bin/true`
 
 ## KMN_197: Kernel module `sctp_diag` is disabled
 
@@ -3405,8 +3406,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. SCTP, telecom. Autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sctp_diag
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sctp_diag /bin/true`
 
 ## KMN_198: Kernel module `sja1000` is disabled
 
@@ -3418,8 +3419,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sja1000
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sja1000 /bin/true`
 
 ## KMN_199: Kernel module `sja1000_isa` is disabled
 
@@ -3431,8 +3432,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sja1000_isa
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sja1000_isa /bin/true`
 
 ## KMN_200: Kernel module `sja1000_platform` is disabled
 
@@ -3444,8 +3445,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-sja1000_platform /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sja1000_platform /bin/true`
 
 ## KMN_201: Kernel module `skfp` is disabled
 
@@ -3456,8 +3457,8 @@ Prohibits the kernel module `skfp` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FDDI.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install skfp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install skfp /bin/true`
 
 ## KMN_202: Kernel module `slcan` is disabled
 
@@ -3469,8 +3470,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install slcan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install slcan /bin/true`
 
 ## KMN_203: Kernel module `smc` is disabled
 
@@ -3482,8 +3483,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. IBM Shared
 Memory Comm., autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install smc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smc /bin/true`
 
 ## KMN_204: Kernel module `smc_diag` is disabled
 
@@ -3495,8 +3496,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. IBM
 Shared Memory Comm., autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install smc_diag
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smc_diag /bin/true`
 
 ## KMN_205: Kernel module `softing` is disabled
 
@@ -3508,8 +3509,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install softing
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install softing /bin/true`
 
 ## KMN_206: Kernel module `softing_cs` is disabled
 
@@ -3521,8 +3522,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install softing_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install softing_cs /bin/true`
 
 ## KMN_207: Kernel module `solos_pci` is disabled
 
@@ -3534,8 +3535,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ATM NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install solos_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install solos_pci /bin/true`
 
 ## KMN_208: Kernel module `speedfax` is disabled
 
@@ -3547,8 +3548,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install speedfax
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install speedfax /bin/true`
 
 ## KMN_209: Kernel module `speedtch` is disabled
 
@@ -3560,8 +3561,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ADSL
 modem drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install speedtch
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install speedtch /bin/true`
 
 ## KMN_210: Kernel module `st21nfca_hci` is disabled
 
@@ -3573,8 +3574,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-st21nfca_hci /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install st21nfca_hci /bin/true`
 
 ## KMN_211: Kernel module `st21nfca_i2c` is disabled
 
@@ -3586,8 +3587,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-st21nfca_i2c /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install st21nfca_i2c /bin/true`
 
 ## KMN_212: Kernel module `st95hf` is disabled
 
@@ -3599,8 +3600,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install st95hf
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install st95hf /bin/true`
 
 ## KMN_213: Kernel module `st_nci` is disabled
 
@@ -3612,8 +3613,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install st_nci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install st_nci /bin/true`
 
 ## KMN_214: Kernel module `st_nci_i2c` is disabled
 
@@ -3625,8 +3626,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install st_nci_i2c
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install st_nci_i2c /bin/true`
 
 ## KMN_215: Kernel module `st_nci_spi` is disabled
 
@@ -3638,8 +3639,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFC reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install st_nci_spi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install st_nci_spi /bin/true`
 
 ## KMN_216: Kernel module `suni` is disabled
 
@@ -3651,8 +3652,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ATM
 NIC drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install suni
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install suni /bin/true`
 
 ## KMN_217: Kernel module `tcan4x5x` is disabled
 
@@ -3664,8 +3665,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tcan4x5x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tcan4x5x /bin/true`
 
 ## KMN_218: Kernel module `tipc` is disabled
 
@@ -3677,8 +3678,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. TIPC,
 autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tipc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tipc /bin/true`
 
 ## KMN_219: Kernel module `tipc_diag` is disabled
 
@@ -3690,8 +3691,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. TIPC, autoloadable.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tipc_diag
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tipc_diag /bin/true`
 
 ## KMN_220: Kernel module `tls` is disabled
 
@@ -3703,8 +3704,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. KTLS
 offload. Apps transparently fall back to userspace TLS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tls
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tls /bin/true`
 
 ## KMN_221: Kernel module `trf7970a` is disabled
 
@@ -3716,8 +3717,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
 reader drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install trf7970a
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install trf7970a /bin/true`
 
 ## KMN_222: Kernel module `ucan` is disabled
 
@@ -3729,8 +3730,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ucan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ucan /bin/true`
 
 ## KMN_223: Kernel module `ueagle_atm` is disabled
 
@@ -3742,8 +3743,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB ADSL modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ueagle_atm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ueagle_atm /bin/true`
 
 ## KMN_224: Kernel module `usb_8dev` is disabled
 
@@ -3755,8 +3756,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Controller Area Network CAN bus controller/vendor driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_8dev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_8dev /bin/true`
 
 ## KMN_225: Kernel module `usbatm` is disabled
 
@@ -3768,8 +3769,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 ADSL modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbatm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbatm /bin/true`
 
 ## KMN_226: Kernel module `vport_geneve` is disabled
 
@@ -3781,8 +3782,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Open vSwitch, needed by some container/SDN setups.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-vport_geneve /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vport_geneve /bin/true`
 
 ## KMN_227: Kernel module `vport_gre` is disabled
 
@@ -3794,8 +3795,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Open vSwitch, needed by some container/SDN setups.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vport_gre
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vport_gre /bin/true`
 
 ## KMN_228: Kernel module `vport_vxlan` is disabled
 
@@ -3807,8 +3808,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Open vSwitch, needed by some container/SDN setups.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vport_vxlan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vport_vxlan /bin/true`
 
 ## KMN_229: Kernel module `w6692` is disabled
 
@@ -3820,8 +3821,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISDN
 driver, legacy telephony.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w6692
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w6692 /bin/true`
 
 ## KMN_230: Kernel module `wanxl` is disabled
 
@@ -3833,8 +3834,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Synchronous WAN cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wanxl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wanxl /bin/true`
 
 ## KMN_231: Kernel module `x25` is disabled
 
@@ -3845,8 +3846,8 @@ Prohibits the kernel module `x25` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. X.25.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install x25
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install x25 /bin/true`
 
 ## KMN_232: Kernel module `xusbatm` is disabled
 
@@ -3858,8 +3859,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 ADSL modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xusbatm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xusbatm /bin/true`
 
 ## KMN_233: Kernel module `yam` is disabled
 
@@ -3871,8 +3872,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Ham radio
 port drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install yam
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install yam /bin/true`
 
 ## KMF_001: Kernel module `adfs` is disabled
 
@@ -3884,8 +3885,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install adfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install adfs /bin/true`
 
 ## KMF_002: Kernel module `affs` is disabled
 
@@ -3897,8 +3898,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install affs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install affs /bin/true`
 
 ## KMF_003: Kernel module `befs` is disabled
 
@@ -3910,8 +3911,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install befs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install befs /bin/true`
 
 ## KMF_004: Kernel module `bfs` is disabled
 
@@ -3923,8 +3924,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Historic
 filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bfs /bin/true`
 
 ## KMF_005: Kernel module `coda` is disabled
 
@@ -3936,8 +3937,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Exotic
 network fs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install coda
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install coda /bin/true`
 
 ## KMF_006: Kernel module `cramfs` is disabled
 
@@ -3949,8 +3950,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Rare
 filesystems, udf/hfs, also optical/Mac media on workstations.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cramfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cramfs /bin/true`
 
 ## KMF_007: Kernel module `efs` is disabled
 
@@ -3962,8 +3963,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Historic
 filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install efs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install efs /bin/true`
 
 ## KMF_008: Kernel module `erofs` is disabled
 
@@ -3976,8 +3977,8 @@ root it's still possible to update the configuration and load the module.
 Maintained but rarely needed on x86 servers, f2fs: some SSDs. Erofs: some
 container/snap images.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install erofs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install erofs /bin/true`
 
 ## KMF_009: Kernel module `exfat` is disabled
 
@@ -3989,8 +3990,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Same
 pattern as ntfs3, USB sticks.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install exfat
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install exfat /bin/true`
 
 ## KMF_010: Kernel module `exofs` is disabled
 
@@ -4002,8 +4003,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install exofs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install exofs /bin/true`
 
 ## KMF_011: Kernel module `f2fs` is disabled
 
@@ -4016,8 +4017,8 @@ root it's still possible to update the configuration and load the module.
 Maintained but rarely needed on x86 servers, f2fs: some SSDs. Erofs: some
 container/snap images.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install f2fs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install f2fs /bin/true`
 
 ## KMF_012: Kernel module `freevxfs` is disabled
 
@@ -4029,8 +4030,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Rare
 filesystems, udf/hfs*: also optical/Mac media on workstations.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install freevxfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install freevxfs /bin/true`
 
 ## KMF_013: Kernel module `hfs` is disabled
 
@@ -4042,8 +4043,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Rare
 filesystems, udf/hfs*: also optical/Mac media on workstations.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hfs /bin/true`
 
 ## KMF_014: Kernel module `hfsplus` is disabled
 
@@ -4055,8 +4056,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Rare
 filesystems, udf/hfs*: also optical/Mac media on workstations.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hfsplus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hfsplus /bin/true`
 
 ## KMF_015: Kernel module `hpfs` is disabled
 
@@ -4068,8 +4069,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hpfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hpfs /bin/true`
 
 ## KMF_016: Kernel module `jffs2` is disabled
 
@@ -4081,8 +4082,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Rare
 filesystems, udf/hfs*: also optical/Mac media on workstations.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install jffs2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install jffs2 /bin/true`
 
 ## KMF_017: Kernel module `jfs` is disabled
 
@@ -4095,8 +4096,8 @@ it's still possible to update the configuration and load the module. Maintained
 but rarely needed on x86 servers, f2fs: some SSDs. Erofs: some container/snap
 images.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install jfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install jfs /bin/true`
 
 ## KMF_018: Kernel module `minix` is disabled
 
@@ -4108,8 +4109,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install minix
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install minix /bin/true`
 
 ## KMF_019: Kernel module `mtd` is disabled
 
@@ -4121,8 +4122,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Raw flash,
 embedded.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mtd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mtd /bin/true`
 
 ## KMF_020: Kernel module `nilfs2` is disabled
 
@@ -4134,8 +4135,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nilfs2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nilfs2 /bin/true`
 
 ## KMF_021: Kernel module `ntfs` is disabled
 
@@ -4147,8 +4148,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntfs /bin/true`
 
 ## KMF_022: Kernel module `ntfs3` is disabled
 
@@ -4160,8 +4161,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Modern
 NTFS. Workstations mounting NTFS USB drives need it.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntfs3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntfs3 /bin/true`
 
 ## KMF_023: Kernel module `ocfs2_dlm` is disabled
 
@@ -4173,8 +4174,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy, uncommon or network filesystem module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ocfs2_dlm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2_dlm /bin/true`
 
 ## KMF_024: Kernel module `ocfs2_dlmfs` is disabled
 
@@ -4186,8 +4187,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy, uncommon or network filesystem module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ocfs2_dlmfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2_dlmfs /bin/true`
 
 ## KMF_025: Kernel module `ocfs2_nodemanager` is disabled
 
@@ -4200,8 +4201,8 @@ vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Legacy, uncommon or network filesystem
 module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ocfs2_nodemanager /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2_nodemanager /bin/true`
 
 ## KMF_026: Kernel module `ocfs2_stack_o2cb` is disabled
 
@@ -4213,8 +4214,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy, uncommon or network filesystem module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ocfs2_stack_o2cb /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2_stack_o2cb /bin/true`
 
 ## KMF_027: Kernel module `ocfs2_stack_user` is disabled
 
@@ -4226,8 +4227,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy, uncommon or network filesystem module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ocfs2_stack_user /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2_stack_user /bin/true`
 
 ## KMF_028: Kernel module `ocfs2_stackglue` is disabled
 
@@ -4239,8 +4240,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy, uncommon or network filesystem module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ocfs2_stackglue /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2_stackglue /bin/true`
 
 ## KMF_029: Kernel module `omfs` is disabled
 
@@ -4252,8 +4253,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install omfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install omfs /bin/true`
 
 ## KMF_030: Kernel module `orangefs` is disabled
 
@@ -4265,8 +4266,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Exotic
 network fs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install orangefs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install orangefs /bin/true`
 
 ## KMF_031: Kernel module `pstore_blk` is disabled
 
@@ -4278,8 +4279,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Pstore on block/EFI vars. Keep ramoops/pstore for crash logs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pstore_blk
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pstore_blk /bin/true`
 
 ## KMF_032: Kernel module `pstore_zone` is disabled
 
@@ -4291,8 +4292,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Pstore on block/EFI vars. Keep ramoops/pstore for crash logs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pstore_zone
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pstore_zone /bin/true`
 
 ## KMF_033: Kernel module `qnx4` is disabled
 
@@ -4304,8 +4305,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qnx4
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qnx4 /bin/true`
 
 ## KMF_034: Kernel module `qnx6` is disabled
 
@@ -4317,8 +4318,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qnx6
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qnx6 /bin/true`
 
 ## KMF_035: Kernel module `reiserfs` is disabled
 
@@ -4330,8 +4331,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install reiserfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install reiserfs /bin/true`
 
 ## KMF_036: Kernel module `romfs` is disabled
 
@@ -4343,8 +4344,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Embedded / zoned-block fs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install romfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install romfs /bin/true`
 
 ## KMF_037: Kernel module `squashfs` is disabled
 
@@ -4356,8 +4357,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Needed
 for snap where built as a module.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install squashfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install squashfs /bin/true`
 
 ## KMF_038: Kernel module `sysv` is disabled
 
@@ -4369,8 +4370,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Historic filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sysv
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sysv /bin/true`
 
 ## KMF_039: Kernel module `ubifs` is disabled
 
@@ -4382,8 +4383,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Raw
 flash, embedded.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ubifs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ubifs /bin/true`
 
 ## KMF_040: Kernel module `udf` is disabled
 
@@ -4395,8 +4396,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Rare
 filesystems, udf/hfs*: also optical/Mac media on workstations.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install udf
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install udf /bin/true`
 
 ## KMF_041: Kernel module `ufs` is disabled
 
@@ -4408,8 +4409,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Historic
 filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ufs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ufs /bin/true`
 
 ## KMF_042: Kernel module `vboxsf` is disabled
 
@@ -4421,8 +4422,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 VirtualBox shared folders.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vboxsf
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vboxsf /bin/true`
 
 ## KMF_043: Kernel module `zonefs` is disabled
 
@@ -4434,8 +4435,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Embedded / zoned-block fs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install zonefs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install zonefs /bin/true`
 
 ## KMF_060: Kernel module `9p` is disabled
 
@@ -4448,8 +4449,8 @@ it's still possible to update the configuration and load the module. Plan9
 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio
 *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 9p
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9p /bin/true`
 
 ## KMF_061: Kernel module `9pnet` is disabled
 
@@ -4462,8 +4463,8 @@ root it's still possible to update the configuration and load the module. Plan9
 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio
 *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 9pnet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9pnet /bin/true`
 
 ## KMF_062: Kernel module `9pnet_fd` is disabled
 
@@ -4476,8 +4477,8 @@ root it's still possible to update the configuration and load the module. Plan9
 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio
 *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 9pnet_fd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9pnet_fd /bin/true`
 
 ## KMF_063: Kernel module `9pnet_rdma` is disabled
 
@@ -4490,8 +4491,8 @@ that as root it's still possible to update the configuration and load the
 module. Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may
 need 9pnet_virtio *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 9pnet_rdma
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9pnet_rdma /bin/true`
 
 ## KMF_064: Kernel module `9pnet_usbg` is disabled
 
@@ -4504,8 +4505,8 @@ that as root it's still possible to update the configuration and load the
 module. Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may
 need 9pnet_virtio *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 9pnet_usbg
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9pnet_usbg /bin/true`
 
 ## KMF_065: Kernel module `9pnet_virtio` is disabled
 
@@ -4518,8 +4519,8 @@ that as root it's still possible to update the configuration and load the
 module. Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may
 need 9pnet_virtio *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-9pnet_virtio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9pnet_virtio /bin/true`
 
 ## KMF_066: Kernel module `9pnet_xen` is disabled
 
@@ -4532,8 +4533,8 @@ that as root it's still possible to update the configuration and load the
 module. Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may
 need 9pnet_virtio *in the guest*.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 9pnet_xen
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 9pnet_xen /bin/true`
 
 ## KMF_067: Kernel module `aoe` is disabled
 
@@ -4545,8 +4546,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. ATA over
 Ethernet, dead protocol, with repeated CVE history.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install aoe
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install aoe /bin/true`
 
 ## KMF_068: Kernel module `auth_rpcgss` is disabled
 
@@ -4558,8 +4559,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install auth_rpcgss
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install auth_rpcgss /bin/true`
 
 ## KMF_069: Kernel module `ceph` is disabled
 
@@ -4571,8 +4572,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Ceph
 fs/block client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ceph
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ceph /bin/true`
 
 ## KMF_070: Kernel module `cifs` is disabled
 
@@ -4584,8 +4585,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SMB
 client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cifs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cifs /bin/true`
 
 ## KMF_071: Kernel module `cifs_arc4` is disabled
 
@@ -4597,8 +4598,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. SMB client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cifs_arc4
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cifs_arc4 /bin/true`
 
 ## KMF_072: Kernel module `cifs_md4` is disabled
 
@@ -4610,8 +4611,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SMB
 client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cifs_md4
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cifs_md4 /bin/true`
 
 ## KMF_073: Kernel module `cxgbit` is disabled
 
@@ -4623,8 +4624,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. LIO
 storage target.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cxgbit
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cxgbit /bin/true`
 
 ## KMF_074: Kernel module `dlm` is disabled
 
@@ -4636,8 +4637,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Cluster
 filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dlm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dlm /bin/true`
 
 ## KMF_075: Kernel module `drbd` is disabled
 
@@ -4649,8 +4650,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Network block devices / replication.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install drbd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install drbd /bin/true`
 
 ## KMF_076: Kernel module `gfs2` is disabled
 
@@ -4662,8 +4663,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Cluster filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gfs2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gfs2 /bin/true`
 
 ## KMF_077: Kernel module `grace` is disabled
 
@@ -4675,8 +4676,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install grace
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install grace /bin/true`
 
 ## KMF_078: Kernel module `iscsi_target_mod` is disabled
 
@@ -4688,8 +4689,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. LIO storage target.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-iscsi_target_mod /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iscsi_target_mod /bin/true`
 
 ## KMF_079: Kernel module `iscsi_tcp` is disabled
 
@@ -4701,8 +4702,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ISCSI initiator.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install iscsi_tcp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iscsi_tcp /bin/true`
 
 ## KMF_080: Kernel module `kafs` is disabled
 
@@ -4714,8 +4715,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. AFS
 filesystem/protocol, autoloadable via rxrpc socket.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kafs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kafs /bin/true`
 
 ## KMF_081: Kernel module `ksmbd` is disabled
 
@@ -4727,8 +4728,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 In-kernel SMB server, has had serious pre-auth RCEs.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ksmbd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ksmbd /bin/true`
 
 ## KMF_082: Kernel module `libceph` is disabled
 
@@ -4740,8 +4741,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Ceph
 fs/block client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install libceph
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install libceph /bin/true`
 
 ## KMF_083: Kernel module `libiscsi` is disabled
 
@@ -4753,8 +4754,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ISCSI
 initiator.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install libiscsi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install libiscsi /bin/true`
 
 ## KMF_084: Kernel module `lockd` is disabled
 
@@ -4766,8 +4767,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lockd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lockd /bin/true`
 
 ## KMF_085: Kernel module `nbd` is disabled
 
@@ -4779,8 +4780,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Network
 block devices / replication.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nbd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nbd /bin/true`
 
 ## KMF_086: Kernel module `nfs` is disabled
 
@@ -4791,8 +4792,8 @@ Prohibits the kernel module `nfs` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFS client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfs /bin/true`
 
 ## KMF_087: Kernel module `nfs_acl` is disabled
 
@@ -4804,8 +4805,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFS
 client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfs_acl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfs_acl /bin/true`
 
 ## KMF_088: Kernel module `nfs_common` is disabled
 
@@ -4817,8 +4818,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfs_common
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfs_common /bin/true`
 
 ## KMF_089: Kernel module `nfs_layout_flexfiles` is disabled
 
@@ -4830,8 +4831,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. NFS client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nfs_layout_flexfiles /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfs_layout_flexfiles /bin/true`
 
 ## KMF_090: Kernel module `nfs_layout_nfsv41_files` is disabled
 
@@ -4843,8 +4844,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. NFS client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nfs_layout_nfsv41_files /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfs_layout_nfsv41_files /bin/true`
 
 ## KMF_091: Kernel module `nfsd` is disabled
 
@@ -4856,8 +4857,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFS
 server.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfsd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfsd /bin/true`
 
 ## KMF_092: Kernel module `nfsv2` is disabled
 
@@ -4869,8 +4870,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFS
 client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfsv2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfsv2 /bin/true`
 
 ## KMF_093: Kernel module `nfsv3` is disabled
 
@@ -4882,8 +4883,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFS
 client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfsv3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfsv3 /bin/true`
 
 ## KMF_094: Kernel module `nfsv4` is disabled
 
@@ -4895,8 +4896,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFS
 client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nfsv4
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nfsv4 /bin/true`
 
 ## KMF_095: Kernel module `ocfs2` is disabled
 
@@ -4908,8 +4909,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Cluster filesystems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ocfs2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfs2 /bin/true`
 
 ## KMF_096: Kernel module `rbd` is disabled
 
@@ -4921,8 +4922,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Ceph
 fs/block client.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rbd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rbd /bin/true`
 
 ## KMF_097: Kernel module `rnbd_client` is disabled
 
@@ -4934,8 +4935,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Network block devices / replication.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rnbd_client
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rnbd_client /bin/true`
 
 ## KMF_098: Kernel module `rnbd_server` is disabled
 
@@ -4947,8 +4948,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Network block devices / replication.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rnbd_server
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rnbd_server /bin/true`
 
 ## KMF_099: Kernel module `rpcrdma` is disabled
 
@@ -4960,8 +4961,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rpcrdma
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rpcrdma /bin/true`
 
 ## KMF_100: Kernel module `rpcsec_gss_krb5` is disabled
 
@@ -4973,8 +4974,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-rpcsec_gss_krb5 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rpcsec_gss_krb5 /bin/true`
 
 ## KMF_101: Kernel module `rxrpc` is disabled
 
@@ -4986,8 +4987,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. AFS
 filesystem/protocol, autoloadable via rxrpc socket.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rxrpc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rxrpc /bin/true`
 
 ## KMF_102: Kernel module `sbp_target` is disabled
 
@@ -4999,8 +5000,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. LIO storage target.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sbp_target
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sbp_target /bin/true`
 
 ## KMF_103: Kernel module `scsi_transport_iscsi` is disabled
 
@@ -5012,8 +5013,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. ISCSI initiator.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-scsi_transport_iscsi /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install scsi_transport_iscsi /bin/true`
 
 ## KMF_104: Kernel module `sunrpc` is disabled
 
@@ -5025,8 +5026,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 NFS/RPC dependencies. Disable together with NFS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sunrpc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sunrpc /bin/true`
 
 ## KMF_105: Kernel module `target_core_file` is disabled
 
@@ -5038,8 +5039,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. LIO storage target file backend.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-target_core_file /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install target_core_file /bin/true`
 
 ## KMF_106: Kernel module `target_core_iblock` is disabled
 
@@ -5051,8 +5052,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. LIO storage target block backend.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-target_core_iblock /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install target_core_iblock /bin/true`
 
 ## KMF_107: Kernel module `target_core_mod` is disabled
 
@@ -5064,8 +5065,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. LIO storage target.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-target_core_mod /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install target_core_mod /bin/true`
 
 ## KMF_108: Kernel module `target_core_pscsi` is disabled
 
@@ -5077,8 +5078,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. LIO storage target SCSI backend.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-target_core_pscsi /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install target_core_pscsi /bin/true`
 
 ## KMF_109: Kernel module `target_core_user` is disabled
 
@@ -5090,8 +5091,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. LIO storage target userspace backend.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-target_core_user /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install target_core_user /bin/true`
 
 ## KMF_110: Kernel module `tcm_fc` is disabled
 
@@ -5103,8 +5104,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. LIO
 Fibre-Channel target fabric.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tcm_fc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tcm_fc /bin/true`
 
 ## KMF_111: Kernel module `tcm_loop` is disabled
 
@@ -5116,8 +5117,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. LIO
 loopback SCSI target fabric.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tcm_loop
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tcm_loop /bin/true`
 
 ## KMF_112: Kernel module `virtiofs` is disabled
 
@@ -5129,8 +5130,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Virtio
 shared fs, VM guests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install virtiofs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install virtiofs /bin/true`
 
 ## KMO_001: Kernel module `ath3k` is disabled
 
@@ -5142,8 +5143,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ath3k
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ath3k /bin/true`
 
 ## KMO_002: Kernel module `bcm203x` is disabled
 
@@ -5155,8 +5156,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bcm203x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bcm203x /bin/true`
 
 ## KMO_003: Kernel module `bfusb` is disabled
 
@@ -5168,8 +5169,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bfusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bfusb /bin/true`
 
 ## KMO_004: Kernel module `bluecard_cs` is disabled
 
@@ -5181,8 +5182,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bluecard_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bluecard_cs /bin/true`
 
 ## KMO_005: Kernel module `bluetooth` is disabled
 
@@ -5194,8 +5195,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Core stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bluetooth
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bluetooth /bin/true`
 
 ## KMO_006: Kernel module `bluetooth_6lowpan` is disabled
 
@@ -5207,8 +5208,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. BLE 6LoWPAN.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-bluetooth_6lowpan /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bluetooth_6lowpan /bin/true`
 
 ## KMO_007: Kernel module `bnep` is disabled
 
@@ -5220,8 +5221,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. BT
 network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bnep
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bnep /bin/true`
 
 ## KMO_008: Kernel module `bpa10x` is disabled
 
@@ -5233,8 +5234,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bpa10x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bpa10x /bin/true`
 
 ## KMO_009: Kernel module `bt3c_cs` is disabled
 
@@ -5246,8 +5247,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bt3c_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bt3c_cs /bin/true`
 
 ## KMO_010: Kernel module `btbcm` is disabled
 
@@ -5259,8 +5260,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btbcm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btbcm /bin/true`
 
 ## KMO_011: Kernel module `btintel` is disabled
 
@@ -5272,8 +5273,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btintel
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btintel /bin/true`
 
 ## KMO_012: Kernel module `btintel_pcie` is disabled
 
@@ -5285,8 +5286,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-btintel_pcie /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btintel_pcie /bin/true`
 
 ## KMO_013: Kernel module `btmrvl` is disabled
 
@@ -5298,8 +5299,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btmrvl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btmrvl /bin/true`
 
 ## KMO_014: Kernel module `btmrvl_sdio` is disabled
 
@@ -5311,8 +5312,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Vendor HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btmrvl_sdio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btmrvl_sdio /bin/true`
 
 ## KMO_015: Kernel module `btmtk` is disabled
 
@@ -5324,8 +5325,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btmtk
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btmtk /bin/true`
 
 ## KMO_016: Kernel module `btmtksdio` is disabled
 
@@ -5337,8 +5338,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Vendor HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btmtksdio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btmtksdio /bin/true`
 
 ## KMO_017: Kernel module `btmtkuart` is disabled
 
@@ -5350,8 +5351,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Vendor HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btmtkuart
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btmtkuart /bin/true`
 
 ## KMO_018: Kernel module `btnxpuart` is disabled
 
@@ -5363,8 +5364,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Vendor HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btnxpuart
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btnxpuart /bin/true`
 
 ## KMO_019: Kernel module `btqca` is disabled
 
@@ -5376,8 +5377,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btqca
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btqca /bin/true`
 
 ## KMO_020: Kernel module `btrsi` is disabled
 
@@ -5389,8 +5390,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btrsi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btrsi /bin/true`
 
 ## KMO_021: Kernel module `btrtl` is disabled
 
@@ -5402,8 +5403,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btrtl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btrtl /bin/true`
 
 ## KMO_022: Kernel module `btsdio` is disabled
 
@@ -5415,8 +5416,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btsdio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btsdio /bin/true`
 
 ## KMO_023: Kernel module `btusb` is disabled
 
@@ -5428,8 +5429,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vendor
 HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btusb /bin/true`
 
 ## KMO_024: Kernel module `dtl1_cs` is disabled
 
@@ -5441,8 +5442,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dtl1_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dtl1_cs /bin/true`
 
 ## KMO_025: Kernel module `hci_bcm4377` is disabled
 
@@ -5454,8 +5455,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hci_bcm4377
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hci_bcm4377 /bin/true`
 
 ## KMO_026: Kernel module `hci_nokia` is disabled
 
@@ -5467,8 +5468,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hci_nokia
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hci_nokia /bin/true`
 
 ## KMO_027: Kernel module `hci_uart` is disabled
 
@@ -5480,8 +5481,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Additional vendor drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hci_uart
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hci_uart /bin/true`
 
 ## KMO_028: Kernel module `hidp` is disabled
 
@@ -5493,8 +5494,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. BT
 network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hidp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hidp /bin/true`
 
 ## KMO_029: Kernel module `rfcomm` is disabled
 
@@ -5506,8 +5507,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. BT
 network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rfcomm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rfcomm /bin/true`
 
 ## KMO_030: Kernel module `virtio_bt` is disabled
 
@@ -5519,8 +5520,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Vendor HCI drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install virtio_bt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install virtio_bt /bin/true`
 
 ## KMO_040: Kernel module `cfg80211` is disabled
 
@@ -5532,8 +5533,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Wireless core.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cfg80211
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cfg80211 /bin/true`
 
 ## KMO_041: Kernel module `mac80211` is disabled
 
@@ -5545,8 +5546,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Soft-MAC layer.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mac80211
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mac80211 /bin/true`
 
 ## KMU_001: Kernel module `adutux` is disabled
 
@@ -5558,8 +5559,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install adutux
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install adutux /bin/true`
 
 ## KMU_002: Kernel module `apple_mfi_fastcharge` is disabled
 
@@ -5571,8 +5572,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-apple_mfi_fastcharge /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install apple_mfi_fastcharge /bin/true`
 
 ## KMU_003: Kernel module `appledisplay` is disabled
 
@@ -5584,8 +5585,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-appledisplay /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install appledisplay /bin/true`
 
 ## KMU_004: Kernel module `aqc111` is disabled
 
@@ -5597,8 +5598,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install aqc111
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install aqc111 /bin/true`
 
 ## KMU_005: Kernel module `ark3116` is disabled
 
@@ -5610,8 +5611,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ark3116
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ark3116 /bin/true`
 
 ## KMU_006: Kernel module `asix` is disabled
 
@@ -5623,8 +5624,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install asix
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install asix /bin/true`
 
 ## KMU_007: Kernel module `ax88179_178a` is disabled
 
@@ -5636,8 +5637,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ax88179_178a /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ax88179_178a /bin/true`
 
 ## KMU_008: Kernel module `bcma_hcd` is disabled
 
@@ -5649,8 +5650,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bcma_hcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bcma_hcd /bin/true`
 
 ## KMU_009: Kernel module `belkin_sa` is disabled
 
@@ -5663,8 +5664,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install belkin_sa
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install belkin_sa /bin/true`
 
 ## KMU_010: Kernel module `catc` is disabled
 
@@ -5676,8 +5677,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install catc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install catc /bin/true`
 
 ## KMU_011: Kernel module `cdc_eem` is disabled
 
@@ -5689,8 +5690,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cdc_eem
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cdc_eem /bin/true`
 
 ## KMU_012: Kernel module `cdc_ether` is disabled
 
@@ -5702,8 +5703,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cdc_ether
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cdc_ether /bin/true`
 
 ## KMU_013: Kernel module `cdc_mbim` is disabled
 
@@ -5715,8 +5716,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cdc_mbim
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cdc_mbim /bin/true`
 
 ## KMU_014: Kernel module `cdc_ncm` is disabled
 
@@ -5728,8 +5729,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cdc_ncm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cdc_ncm /bin/true`
 
 ## KMU_015: Kernel module `cdc_wdm` is disabled
 
@@ -5741,8 +5742,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cdc_wdm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cdc_wdm /bin/true`
 
 ## KMU_016: Kernel module `ch341` is disabled
 
@@ -5754,8 +5755,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ch341
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ch341 /bin/true`
 
 ## KMU_017: Kernel module `ch9200` is disabled
 
@@ -5767,8 +5768,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ch9200
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ch9200 /bin/true`
 
 ## KMU_018: Kernel module `chaoskey` is disabled
 
@@ -5780,8 +5781,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install chaoskey
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install chaoskey /bin/true`
 
 ## KMU_019: Kernel module `cp210x` is disabled
 
@@ -5793,8 +5794,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cp210x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cp210x /bin/true`
 
 ## KMU_020: Kernel module `cx82310_eth` is disabled
 
@@ -5806,8 +5807,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cx82310_eth
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cx82310_eth /bin/true`
 
 ## KMU_021: Kernel module `cypress_cy7c63` is disabled
 
@@ -5819,8 +5820,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-cypress_cy7c63 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cypress_cy7c63 /bin/true`
 
 ## KMU_022: Kernel module `cypress_m8` is disabled
 
@@ -5833,8 +5834,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cypress_m8
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cypress_m8 /bin/true`
 
 ## KMU_023: Kernel module `cytherm` is disabled
 
@@ -5846,8 +5847,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cytherm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cytherm /bin/true`
 
 ## KMU_024: Kernel module `digi_acceleport` is disabled
 
@@ -5860,8 +5861,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-digi_acceleport /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install digi_acceleport /bin/true`
 
 ## KMU_025: Kernel module `dm9601` is disabled
 
@@ -5873,8 +5874,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dm9601
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dm9601 /bin/true`
 
 ## KMU_026: Kernel module `ehci_fsl` is disabled
 
@@ -5886,8 +5887,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ehci_fsl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ehci_fsl /bin/true`
 
 ## KMU_027: Kernel module `emi26` is disabled
 
@@ -5899,8 +5900,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install emi26
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install emi26 /bin/true`
 
 ## KMU_028: Kernel module `emi62` is disabled
 
@@ -5912,8 +5913,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install emi62
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install emi62 /bin/true`
 
 ## KMU_029: Kernel module `ezusb` is disabled
 
@@ -5925,8 +5926,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ezusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ezusb /bin/true`
 
 ## KMU_030: Kernel module `f81232` is disabled
 
@@ -5938,8 +5939,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install f81232
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install f81232 /bin/true`
 
 ## KMU_031: Kernel module `f81534` is disabled
 
@@ -5951,8 +5952,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install f81534
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install f81534 /bin/true`
 
 ## KMU_032: Kernel module `fsl_mph_dr_of` is disabled
 
@@ -5964,8 +5965,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-fsl_mph_dr_of /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fsl_mph_dr_of /bin/true`
 
 ## KMU_033: Kernel module `ftdi_sio` is disabled
 
@@ -5977,8 +5978,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ftdi_sio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ftdi_sio /bin/true`
 
 ## KMU_034: Kernel module `g_acm_ms` is disabled
 
@@ -5990,8 +5991,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_acm_ms
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_acm_ms /bin/true`
 
 ## KMU_035: Kernel module `g_audio` is disabled
 
@@ -6003,8 +6004,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_audio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_audio /bin/true`
 
 ## KMU_036: Kernel module `g_cdc` is disabled
 
@@ -6016,8 +6017,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_cdc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_cdc /bin/true`
 
 ## KMU_037: Kernel module `g_dbgp` is disabled
 
@@ -6029,8 +6030,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_dbgp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_dbgp /bin/true`
 
 ## KMU_038: Kernel module `g_ether` is disabled
 
@@ -6042,8 +6043,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_ether
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_ether /bin/true`
 
 ## KMU_039: Kernel module `g_ffs` is disabled
 
@@ -6055,8 +6056,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_ffs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_ffs /bin/true`
 
 ## KMU_040: Kernel module `g_hid` is disabled
 
@@ -6068,8 +6069,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_hid
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_hid /bin/true`
 
 ## KMU_041: Kernel module `g_mass_storage` is disabled
 
@@ -6082,8 +6083,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-g_mass_storage /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_mass_storage /bin/true`
 
 ## KMU_042: Kernel module `g_midi` is disabled
 
@@ -6095,8 +6096,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_midi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_midi /bin/true`
 
 ## KMU_043: Kernel module `g_ncm` is disabled
 
@@ -6108,8 +6109,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_ncm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_ncm /bin/true`
 
 ## KMU_044: Kernel module `g_nokia` is disabled
 
@@ -6121,8 +6122,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_nokia
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_nokia /bin/true`
 
 ## KMU_045: Kernel module `g_printer` is disabled
 
@@ -6135,8 +6136,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_printer
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_printer /bin/true`
 
 ## KMU_046: Kernel module `g_serial` is disabled
 
@@ -6148,8 +6149,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_serial
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_serial /bin/true`
 
 ## KMU_047: Kernel module `g_webcam` is disabled
 
@@ -6161,8 +6162,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g_webcam
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g_webcam /bin/true`
 
 ## KMU_048: Kernel module `gl620a` is disabled
 
@@ -6174,8 +6175,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gl620a
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gl620a /bin/true`
 
 ## KMU_049: Kernel module `hso` is disabled
 
@@ -6187,8 +6188,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Laptops
 with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hso
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hso /bin/true`
 
 ## KMU_050: Kernel module `huawei_cdc_ncm` is disabled
 
@@ -6200,8 +6201,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-huawei_cdc_ncm /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install huawei_cdc_ncm /bin/true`
 
 ## KMU_051: Kernel module `idmouse` is disabled
 
@@ -6213,8 +6214,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install idmouse
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install idmouse /bin/true`
 
 ## KMU_052: Kernel module `int51x1` is disabled
 
@@ -6226,8 +6227,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install int51x1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install int51x1 /bin/true`
 
 ## KMU_053: Kernel module `io_edgeport` is disabled
 
@@ -6240,8 +6241,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install io_edgeport
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install io_edgeport /bin/true`
 
 ## KMU_054: Kernel module `io_ti` is disabled
 
@@ -6253,8 +6254,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install io_ti
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install io_ti /bin/true`
 
 ## KMU_055: Kernel module `iowarrior` is disabled
 
@@ -6266,8 +6267,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install iowarrior
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iowarrior /bin/true`
 
 ## KMU_056: Kernel module `ipaq` is disabled
 
@@ -6279,8 +6280,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ipaq
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ipaq /bin/true`
 
 ## KMU_057: Kernel module `ipheth` is disabled
 
@@ -6292,8 +6293,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ipheth
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ipheth /bin/true`
 
 ## KMU_058: Kernel module `isight_firmware` is disabled
 
@@ -6305,8 +6306,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-isight_firmware /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install isight_firmware /bin/true`
 
 ## KMU_059: Kernel module `isp116x_hcd` is disabled
 
@@ -6318,8 +6319,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install isp116x_hcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install isp116x_hcd /bin/true`
 
 ## KMU_060: Kernel module `isp1760` is disabled
 
@@ -6331,8 +6332,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install isp1760
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install isp1760 /bin/true`
 
 ## KMU_061: Kernel module `kalmia` is disabled
 
@@ -6344,8 +6345,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kalmia
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kalmia /bin/true`
 
 ## KMU_062: Kernel module `kaweth` is disabled
 
@@ -6357,8 +6358,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kaweth
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kaweth /bin/true`
 
 ## KMU_063: Kernel module `keyspan` is disabled
 
@@ -6370,8 +6371,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install keyspan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install keyspan /bin/true`
 
 ## KMU_064: Kernel module `kl5kusb105` is disabled
 
@@ -6384,8 +6385,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kl5kusb105
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kl5kusb105 /bin/true`
 
 ## KMU_065: Kernel module `lan78xx` is disabled
 
@@ -6397,8 +6398,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lan78xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lan78xx /bin/true`
 
 ## KMU_066: Kernel module `ldusb` is disabled
 
@@ -6410,8 +6411,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ldusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ldusb /bin/true`
 
 ## KMU_067: Kernel module `legousbtower` is disabled
 
@@ -6423,8 +6424,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-legousbtower /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install legousbtower /bin/true`
 
 ## KMU_068: Kernel module `lg_vl6000` is disabled
 
@@ -6436,8 +6437,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lg_vl6000
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lg_vl6000 /bin/true`
 
 ## KMU_069: Kernel module `libcomposite` is disabled
 
@@ -6450,8 +6451,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-libcomposite /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install libcomposite /bin/true`
 
 ## KMU_070: Kernel module `mcs7830` is disabled
 
@@ -6463,8 +6464,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcs7830
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcs7830 /bin/true`
 
 ## KMU_071: Kernel module `mct_u232` is disabled
 
@@ -6476,8 +6477,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mct_u232
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mct_u232 /bin/true`
 
 ## KMU_072: Kernel module `mdc800` is disabled
 
@@ -6489,8 +6490,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mdc800
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mdc800 /bin/true`
 
 ## KMU_073: Kernel module `metro_usb` is disabled
 
@@ -6503,8 +6504,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install metro_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install metro_usb /bin/true`
 
 ## KMU_074: Kernel module `mos7720` is disabled
 
@@ -6516,8 +6517,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mos7720
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mos7720 /bin/true`
 
 ## KMU_075: Kernel module `mos7840` is disabled
 
@@ -6529,8 +6530,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mos7840
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mos7840 /bin/true`
 
 ## KMU_076: Kernel module `mxuport` is disabled
 
@@ -6542,8 +6543,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mxuport
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mxuport /bin/true`
 
 ## KMU_077: Kernel module `navman` is disabled
 
@@ -6555,8 +6556,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install navman
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install navman /bin/true`
 
 ## KMU_078: Kernel module `net1080` is disabled
 
@@ -6568,8 +6569,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install net1080
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install net1080 /bin/true`
 
 ## KMU_079: Kernel module `omninet` is disabled
 
@@ -6581,8 +6582,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install omninet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install omninet /bin/true`
 
 ## KMU_080: Kernel module `opticon` is disabled
 
@@ -6594,8 +6595,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install opticon
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install opticon /bin/true`
 
 ## KMU_081: Kernel module `option` is disabled
 
@@ -6607,8 +6608,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install option
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install option /bin/true`
 
 ## KMU_082: Kernel module `oti6858` is disabled
 
@@ -6620,8 +6621,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install oti6858
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install oti6858 /bin/true`
 
 ## KMU_083: Kernel module `oxu210hp_hcd` is disabled
 
@@ -6633,8 +6634,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-oxu210hp_hcd /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install oxu210hp_hcd /bin/true`
 
 ## KMU_084: Kernel module `pegasus` is disabled
 
@@ -6646,8 +6647,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pegasus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pegasus /bin/true`
 
 ## KMU_085: Kernel module `pl2303` is disabled
 
@@ -6659,8 +6660,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pl2303
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pl2303 /bin/true`
 
 ## KMU_086: Kernel module `plusb` is disabled
 
@@ -6672,8 +6673,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install plusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install plusb /bin/true`
 
 ## KMU_087: Kernel module `qmi_wwan` is disabled
 
@@ -6685,8 +6686,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install qmi_wwan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install qmi_wwan /bin/true`
 
 ## KMU_088: Kernel module `quatech2` is disabled
 
@@ -6698,8 +6699,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install quatech2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install quatech2 /bin/true`
 
 ## KMU_089: Kernel module `r8152` is disabled
 
@@ -6711,8 +6712,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install r8152
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install r8152 /bin/true`
 
 ## KMU_090: Kernel module `r8153_ecm` is disabled
 
@@ -6724,8 +6725,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install r8153_ecm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install r8153_ecm /bin/true`
 
 ## KMU_091: Kernel module `r8a66597_hcd` is disabled
 
@@ -6737,8 +6738,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-r8a66597_hcd /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install r8a66597_hcd /bin/true`
 
 ## KMU_092: Kernel module `rndis_host` is disabled
 
@@ -6750,8 +6751,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rndis_host
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rndis_host /bin/true`
 
 ## KMU_093: Kernel module `rtl8150` is disabled
 
@@ -6763,8 +6764,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rtl8150
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rtl8150 /bin/true`
 
 ## KMU_094: Kernel module `safe_serial` is disabled
 
@@ -6777,8 +6778,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install safe_serial
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install safe_serial /bin/true`
 
 ## KMU_095: Kernel module `sierra` is disabled
 
@@ -6790,8 +6791,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sierra
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sierra /bin/true`
 
 ## KMU_096: Kernel module `sierra_net` is disabled
 
@@ -6803,8 +6804,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Laptops with LTE modems.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sierra_net
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sierra_net /bin/true`
 
 ## KMU_097: Kernel module `sisusbvga` is disabled
 
@@ -6816,8 +6817,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sisusbvga
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sisusbvga /bin/true`
 
 ## KMU_098: Kernel module `sl811_cs` is disabled
 
@@ -6829,8 +6830,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sl811_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sl811_cs /bin/true`
 
 ## KMU_099: Kernel module `sl811_hcd` is disabled
 
@@ -6842,8 +6843,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sl811_hcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sl811_hcd /bin/true`
 
 ## KMU_100: Kernel module `smsc75xx` is disabled
 
@@ -6855,8 +6856,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install smsc75xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smsc75xx /bin/true`
 
 ## KMU_101: Kernel module `smsc95xx` is disabled
 
@@ -6868,8 +6869,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install smsc95xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smsc95xx /bin/true`
 
 ## KMU_102: Kernel module `spcp8x5` is disabled
 
@@ -6881,8 +6882,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install spcp8x5
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install spcp8x5 /bin/true`
 
 ## KMU_103: Kernel module `sr9700` is disabled
 
@@ -6894,8 +6895,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sr9700
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sr9700 /bin/true`
 
 ## KMU_104: Kernel module `sr9800` is disabled
 
@@ -6907,8 +6908,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sr9800
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sr9800 /bin/true`
 
 ## KMU_105: Kernel module `ssb_hcd` is disabled
 
@@ -6920,8 +6921,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Obsolete host controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ssb_hcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ssb_hcd /bin/true`
 
 ## KMU_106: Kernel module `ssu100` is disabled
 
@@ -6933,8 +6934,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ssu100
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ssu100 /bin/true`
 
 ## KMU_107: Kernel module `symbolserial` is disabled
 
@@ -6947,8 +6948,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-symbolserial /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install symbolserial /bin/true`
 
 ## KMU_108: Kernel module `tcm_usb_gadget` is disabled
 
@@ -6961,8 +6962,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-tcm_usb_gadget /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tcm_usb_gadget /bin/true`
 
 ## KMU_109: Kernel module `ti_usb_3410_5052` is disabled
 
@@ -6975,8 +6976,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ti_usb_3410_5052 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ti_usb_3410_5052 /bin/true`
 
 ## KMU_110: Kernel module `trancevibrator` is disabled
 
@@ -6988,8 +6989,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-trancevibrator /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install trancevibrator /bin/true`
 
 ## KMU_111: Kernel module `uas` is disabled
 
@@ -7002,8 +7003,8 @@ it's still possible to update the configuration and load the module. USB
 attached SCSI, modern USB disks use this instead of usb_storage. Disabling only
 usb_storage leaves the door open.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uas
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uas /bin/true`
 
 ## KMU_112: Kernel module `udc_core` is disabled
 
@@ -7015,8 +7016,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install udc_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install udc_core /bin/true`
 
 ## KMU_113: Kernel module `ums_alauda` is disabled
 
@@ -7028,8 +7029,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_alauda
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_alauda /bin/true`
 
 ## KMU_114: Kernel module `ums_cypress` is disabled
 
@@ -7041,8 +7042,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_cypress
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_cypress /bin/true`
 
 ## KMU_115: Kernel module `ums_datafab` is disabled
 
@@ -7054,8 +7055,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_datafab
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_datafab /bin/true`
 
 ## KMU_116: Kernel module `ums_eneub6250` is disabled
 
@@ -7067,8 +7068,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ums_eneub6250 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_eneub6250 /bin/true`
 
 ## KMU_117: Kernel module `ums_freecom` is disabled
 
@@ -7080,8 +7081,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_freecom
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_freecom /bin/true`
 
 ## KMU_118: Kernel module `ums_isd200` is disabled
 
@@ -7093,8 +7094,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_isd200
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_isd200 /bin/true`
 
 ## KMU_119: Kernel module `ums_jumpshot` is disabled
 
@@ -7106,8 +7107,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ums_jumpshot /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_jumpshot /bin/true`
 
 ## KMU_120: Kernel module `ums_karma` is disabled
 
@@ -7119,8 +7120,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_karma
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_karma /bin/true`
 
 ## KMU_121: Kernel module `ums_onetouch` is disabled
 
@@ -7132,8 +7133,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ums_onetouch /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_onetouch /bin/true`
 
 ## KMU_122: Kernel module `ums_realtek` is disabled
 
@@ -7145,8 +7146,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_realtek
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_realtek /bin/true`
 
 ## KMU_123: Kernel module `ums_sddr09` is disabled
 
@@ -7158,8 +7159,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_sddr09
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_sddr09 /bin/true`
 
 ## KMU_124: Kernel module `ums_sddr55` is disabled
 
@@ -7171,8 +7172,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Exotic card-reader sub-drivers of usb-storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ums_sddr55
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ums_sddr55 /bin/true`
 
 ## KMU_125: Kernel module `usb_f_acm` is disabled
 
@@ -7185,8 +7186,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_acm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_acm /bin/true`
 
 ## KMU_126: Kernel module `usb_f_ecm` is disabled
 
@@ -7199,8 +7200,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_ecm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_ecm /bin/true`
 
 ## KMU_127: Kernel module `usb_f_ecm_subset` is disabled
 
@@ -7213,8 +7214,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-usb_f_ecm_subset /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_ecm_subset /bin/true`
 
 ## KMU_128: Kernel module `usb_f_eem` is disabled
 
@@ -7227,8 +7228,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_eem
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_eem /bin/true`
 
 ## KMU_129: Kernel module `usb_f_ffs` is disabled
 
@@ -7241,8 +7242,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_ffs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_ffs /bin/true`
 
 ## KMU_130: Kernel module `usb_f_fs` is disabled
 
@@ -7254,8 +7255,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 gadget function driver, makes the host present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_fs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_fs /bin/true`
 
 ## KMU_131: Kernel module `usb_f_hid` is disabled
 
@@ -7268,8 +7269,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_hid
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_hid /bin/true`
 
 ## KMU_132: Kernel module `usb_f_mass_storage` is disabled
 
@@ -7282,8 +7283,8 @@ vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. USB gadget function driver, makes the host
 present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-usb_f_mass_storage /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_mass_storage /bin/true`
 
 ## KMU_133: Kernel module `usb_f_midi` is disabled
 
@@ -7296,8 +7297,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_midi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_midi /bin/true`
 
 ## KMU_134: Kernel module `usb_f_midi2` is disabled
 
@@ -7310,8 +7311,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_midi2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_midi2 /bin/true`
 
 ## KMU_135: Kernel module `usb_f_ncm` is disabled
 
@@ -7324,8 +7325,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_ncm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_ncm /bin/true`
 
 ## KMU_136: Kernel module `usb_f_obex` is disabled
 
@@ -7338,8 +7339,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_obex
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_obex /bin/true`
 
 ## KMU_137: Kernel module `usb_f_phonet` is disabled
 
@@ -7352,8 +7353,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-usb_f_phonet /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_phonet /bin/true`
 
 ## KMU_138: Kernel module `usb_f_printer` is disabled
 
@@ -7366,8 +7367,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-usb_f_printer /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_printer /bin/true`
 
 ## KMU_139: Kernel module `usb_f_rndis` is disabled
 
@@ -7380,8 +7381,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_rndis
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_rndis /bin/true`
 
 ## KMU_140: Kernel module `usb_f_serial` is disabled
 
@@ -7394,8 +7395,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-usb_f_serial /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_serial /bin/true`
 
 ## KMU_141: Kernel module `usb_f_ss_lb` is disabled
 
@@ -7408,8 +7409,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_ss_lb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_ss_lb /bin/true`
 
 ## KMU_142: Kernel module `usb_f_tcm` is disabled
 
@@ -7422,8 +7423,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_tcm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_tcm /bin/true`
 
 ## KMU_143: Kernel module `usb_f_uac1` is disabled
 
@@ -7436,8 +7437,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_uac1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_uac1 /bin/true`
 
 ## KMU_144: Kernel module `usb_f_uac1_legacy` is disabled
 
@@ -7450,8 +7451,8 @@ vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. USB gadget function driver, makes the host
 present itself as a USB device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-usb_f_uac1_legacy /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_uac1_legacy /bin/true`
 
 ## KMU_145: Kernel module `usb_f_uac2` is disabled
 
@@ -7464,8 +7465,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_uac2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_uac2 /bin/true`
 
 ## KMU_146: Kernel module `usb_f_uvc` is disabled
 
@@ -7478,8 +7479,8 @@ that as root it's still possible to update the configuration and load the
 module. USB gadget function driver, makes the host present itself as a USB
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_f_uvc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_f_uvc /bin/true`
 
 ## KMU_147: Kernel module `usb_storage` is disabled
 
@@ -7491,8 +7492,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. USB mass storage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_storage
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_storage /bin/true`
 
 ## KMU_148: Kernel module `usb_wwan` is disabled
 
@@ -7504,8 +7505,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_wwan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_wwan /bin/true`
 
 ## KMU_149: Kernel module `usbio` is disabled
 
@@ -7517,8 +7518,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbio /bin/true`
 
 ## KMU_150: Kernel module `usblcd` is disabled
 
@@ -7530,8 +7531,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usblcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usblcd /bin/true`
 
 ## KMU_151: Kernel module `usblp` is disabled
 
@@ -7543,8 +7544,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 printers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usblp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usblp /bin/true`
 
 ## KMU_152: Kernel module `usbnet` is disabled
 
@@ -7556,8 +7557,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbnet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbnet /bin/true`
 
 ## KMU_153: Kernel module `usbserial` is disabled
 
@@ -7570,8 +7571,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbserial
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbserial /bin/true`
 
 ## KMU_154: Kernel module `usbsevseg` is disabled
 
@@ -7583,8 +7584,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbsevseg
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbsevseg /bin/true`
 
 ## KMU_155: Kernel module `usbtmc` is disabled
 
@@ -7596,8 +7597,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 test & measurement.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usbtmc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usbtmc /bin/true`
 
 ## KMU_156: Kernel module `uss720` is disabled
 
@@ -7609,8 +7610,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uss720
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uss720 /bin/true`
 
 ## KMU_157: Kernel module `visor` is disabled
 
@@ -7622,8 +7623,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Dev
 boards, UPS, ham radio, serial consoles, common on workstations/dev servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install visor
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install visor /bin/true`
 
 ## KMU_158: Kernel module `whiteheat` is disabled
 
@@ -7636,8 +7637,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install whiteheat
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install whiteheat /bin/true`
 
 ## KMU_159: Kernel module `xr_serial` is disabled
 
@@ -7650,8 +7651,8 @@ that as root it's still possible to update the configuration and load the
 module. Dev boards, UPS, ham radio, serial consoles, common on workstations/dev
 servers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xr_serial
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xr_serial /bin/true`
 
 ## KMU_160: Kernel module `yurex` is disabled
 
@@ -7663,8 +7664,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Gadgets, LED signs, firmware loaders...
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install yurex
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install yurex /bin/true`
 
 ## KMU_161: Kernel module `zaurus` is disabled
 
@@ -7676,8 +7677,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 NIC dongles are common even on servers, verify before disabling.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install zaurus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install zaurus /bin/true`
 
 ## KMK_001: Kernel module `dv1394` is disabled
 
@@ -7689,8 +7690,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, old stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dv1394
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dv1394 /bin/true`
 
 ## KMK_002: Kernel module `firewire_core` is disabled
 
@@ -7702,8 +7703,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Core stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-firewire_core /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install firewire_core /bin/true`
 
 ## KMK_003: Kernel module `firewire_net` is disabled
 
@@ -7715,8 +7716,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Core stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-firewire_net /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install firewire_net /bin/true`
 
 ## KMK_004: Kernel module `firewire_ohci` is disabled
 
@@ -7728,8 +7729,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Core stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-firewire_ohci /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install firewire_ohci /bin/true`
 
 ## KMK_005: Kernel module `firewire_sbp2` is disabled
 
@@ -7741,8 +7742,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Core stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-firewire_sbp2 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install firewire_sbp2 /bin/true`
 
 ## KMK_006: Kernel module `ohci1394` is disabled
 
@@ -7754,8 +7755,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, old stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ohci1394
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ohci1394 /bin/true`
 
 ## KMK_007: Kernel module `raw1394` is disabled
 
@@ -7767,8 +7768,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, old stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install raw1394
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install raw1394 /bin/true`
 
 ## KMK_008: Kernel module `sbp2` is disabled
 
@@ -7780,8 +7781,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed upstream, old stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sbp2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sbp2 /bin/true`
 
 ## KMK_009: Kernel module `video1394` is disabled
 
@@ -7793,8 +7794,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Removed upstream, old stack.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install video1394
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install video1394 /bin/true`
 
 ## KMJ_001: Kernel module `intel_wmi_thunderbolt` is disabled
 
@@ -7806,8 +7807,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. WMI force-power interface.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_wmi_thunderbolt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_wmi_thunderbolt /bin/true`
 
 ## KMJ_002: Kernel module `thunderbolt` is disabled
 
@@ -7819,8 +7820,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Core driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install thunderbolt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install thunderbolt /bin/true`
 
 ## KMJ_003: Kernel module `thunderbolt_net` is disabled
 
@@ -7832,8 +7833,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. TB networking.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-thunderbolt_net /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install thunderbolt_net /bin/true`
 
 ## KMJ_004: Kernel module `typec_thunderbolt` is disabled
 
@@ -7845,8 +7846,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. USB-C alt-mode entry for TB.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-typec_thunderbolt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install typec_thunderbolt /bin/true`
 
 ## KMH_001: Kernel module `garmin_gps` is disabled
 
@@ -7858,8 +7859,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install garmin_gps
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install garmin_gps /bin/true`
 
 ## KMH_002: Kernel module `gnss` is disabled
 
@@ -7871,8 +7872,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gnss
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gnss /bin/true`
 
 ## KMH_003: Kernel module `gnss_mtk` is disabled
 
@@ -7884,8 +7885,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gnss_mtk
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gnss_mtk /bin/true`
 
 ## KMH_004: Kernel module `gnss_serial` is disabled
 
@@ -7897,8 +7898,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gnss_serial
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gnss_serial /bin/true`
 
 ## KMH_005: Kernel module `gnss_sirf` is disabled
 
@@ -7910,8 +7911,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gnss_sirf
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gnss_sirf /bin/true`
 
 ## KMH_006: Kernel module `gnss_ubx` is disabled
 
@@ -7923,8 +7924,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gnss_ubx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gnss_ubx /bin/true`
 
 ## KMH_007: Kernel module `gnss_usb` is disabled
 
@@ -7936,8 +7937,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gnss_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gnss_usb /bin/true`
 
 ## KMP_001: Kernel module `alcor_pci` is disabled
 
@@ -7950,8 +7951,8 @@ that as root it's still possible to update the configuration and load the
 module. SD/MMC card readers, workstation laptops often need these. Servers
 don't.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install alcor_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install alcor_pci /bin/true`
 
 ## KMP_002: Kernel module `cb710` is disabled
 
@@ -7963,8 +7964,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SD/MMC
 card readers, workstation laptops often need these. Servers don't.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cb710
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cb710 /bin/true`
 
 ## KMP_003: Kernel module `floppy` is disabled
 
@@ -7975,8 +7976,8 @@ Prohibits the kernel module `floppy` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FDD.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install floppy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install floppy /bin/true`
 
 ## KMP_004: Kernel module `jmb38x_ms` is disabled
 
@@ -7988,8 +7989,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Sony MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install jmb38x_ms
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install jmb38x_ms /bin/true`
 
 ## KMP_005: Kernel module `memstick` is disabled
 
@@ -8001,8 +8002,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Sony
 MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install memstick
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install memstick /bin/true`
 
 ## KMP_006: Kernel module `ms_block` is disabled
 
@@ -8014,8 +8015,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Sony
 MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ms_block
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ms_block /bin/true`
 
 ## KMP_007: Kernel module `mspro_block` is disabled
 
@@ -8027,8 +8028,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Sony MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mspro_block
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mspro_block /bin/true`
 
 ## KMP_008: Kernel module `r592` is disabled
 
@@ -8040,8 +8041,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Sony
 MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install r592
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install r592 /bin/true`
 
 ## KMP_009: Kernel module `rtsx_pci` is disabled
 
@@ -8053,8 +8054,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SD/MMC
 card readers, workstation laptops often need these. Servers don't.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rtsx_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rtsx_pci /bin/true`
 
 ## KMP_010: Kernel module `rtsx_usb` is disabled
 
@@ -8066,8 +8067,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SD/MMC
 card readers, workstation laptops often need these. Servers don't.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rtsx_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rtsx_usb /bin/true`
 
 ## KMP_011: Kernel module `rtsx_usb_ms` is disabled
 
@@ -8079,8 +8080,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Sony MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rtsx_usb_ms
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rtsx_usb_ms /bin/true`
 
 ## KMP_012: Kernel module `tifm_7xx1` is disabled
 
@@ -8093,8 +8094,8 @@ that as root it's still possible to update the configuration and load the
 module. SD/MMC card readers, workstation laptops often need these. Servers
 don't.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tifm_7xx1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tifm_7xx1 /bin/true`
 
 ## KMP_013: Kernel module `tifm_core` is disabled
 
@@ -8107,8 +8108,8 @@ that as root it's still possible to update the configuration and load the
 module. SD/MMC card readers, workstation laptops often need these. Servers
 don't.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tifm_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tifm_core /bin/true`
 
 ## KMP_014: Kernel module `tifm_ms` is disabled
 
@@ -8120,8 +8121,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Sony
 MemoryStick readers, old laptops.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tifm_ms
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tifm_ms /bin/true`
 
 ## KMA_001: Kernel module `ac97` is disabled
 
@@ -8133,8 +8134,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ac97
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ac97 /bin/true`
 
 ## KMA_002: Kernel module `ac97_codec` is disabled
 
@@ -8147,8 +8148,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ac97_codec
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ac97_codec /bin/true`
 
 ## KMA_003: Kernel module `ac97_plugin_ad1980` is disabled
 
@@ -8161,8 +8162,8 @@ vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Legacy OSS/ISA audio driver, removed
 upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ac97_plugin_ad1980 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ac97_plugin_ad1980 /bin/true`
 
 ## KMA_004: Kernel module `ac97_plugin_wm97xx` is disabled
 
@@ -8175,8 +8176,8 @@ vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Legacy OSS/ISA audio driver, removed
 upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ac97_plugin_wm97xx /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ac97_plugin_wm97xx /bin/true`
 
 ## KMA_005: Kernel module `ad1816` is disabled
 
@@ -8188,8 +8189,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ad1816
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ad1816 /bin/true`
 
 ## KMA_006: Kernel module `ad1848` is disabled
 
@@ -8201,8 +8202,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ad1848
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ad1848 /bin/true`
 
 ## KMA_007: Kernel module `ad1889` is disabled
 
@@ -8214,8 +8215,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ad1889
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ad1889 /bin/true`
 
 ## KMA_008: Kernel module `adlib_card` is disabled
 
@@ -8228,8 +8229,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install adlib_card
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install adlib_card /bin/true`
 
 ## KMA_009: Kernel module `aedsp16` is disabled
 
@@ -8241,8 +8242,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install aedsp16
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install aedsp16 /bin/true`
 
 ## KMA_010: Kernel module `ali5455` is disabled
 
@@ -8254,8 +8255,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ali5455
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ali5455 /bin/true`
 
 ## KMA_011: Kernel module `audio` is disabled
 
@@ -8267,8 +8268,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install audio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install audio /bin/true`
 
 ## KMA_012: Kernel module `awe_wave` is disabled
 
@@ -8280,8 +8281,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install awe_wave
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install awe_wave /bin/true`
 
 ## KMA_013: Kernel module `btaudio` is disabled
 
@@ -8293,8 +8294,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install btaudio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install btaudio /bin/true`
 
 ## KMA_014: Kernel module `cmpci` is disabled
 
@@ -8306,8 +8307,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cmpci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cmpci /bin/true`
 
 ## KMA_015: Kernel module `cs4232` is disabled
 
@@ -8319,8 +8320,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cs4232
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cs4232 /bin/true`
 
 ## KMA_016: Kernel module `cs4281` is disabled
 
@@ -8332,8 +8333,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cs4281
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cs4281 /bin/true`
 
 ## KMA_017: Kernel module `cs461x` is disabled
 
@@ -8345,8 +8346,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cs461x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cs461x /bin/true`
 
 ## KMA_018: Kernel module `cs46xx` is disabled
 
@@ -8358,8 +8359,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cs46xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cs46xx /bin/true`
 
 ## KMA_019: Kernel module `dmasound_core` is disabled
 
@@ -8372,8 +8373,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-dmasound_core /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dmasound_core /bin/true`
 
 ## KMA_020: Kernel module `dmasound_pmac` is disabled
 
@@ -8386,8 +8387,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-dmasound_pmac /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dmasound_pmac /bin/true`
 
 ## KMA_021: Kernel module `emu10k1` is disabled
 
@@ -8399,8 +8400,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install emu10k1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install emu10k1 /bin/true`
 
 ## KMA_022: Kernel module `es1370` is disabled
 
@@ -8412,8 +8413,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install es1370
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install es1370 /bin/true`
 
 ## KMA_023: Kernel module `es1371` is disabled
 
@@ -8425,8 +8426,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install es1371
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install es1371 /bin/true`
 
 ## KMA_024: Kernel module `esssolo1` is disabled
 
@@ -8438,8 +8439,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install esssolo1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install esssolo1 /bin/true`
 
 ## KMA_025: Kernel module `forte` is disabled
 
@@ -8451,8 +8452,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install forte
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install forte /bin/true`
 
 ## KMA_026: Kernel module `gus` is disabled
 
@@ -8464,8 +8465,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Removed
 from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gus /bin/true`
 
 ## KMA_027: Kernel module `harmony` is disabled
 
@@ -8477,8 +8478,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install harmony
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install harmony /bin/true`
 
 ## KMA_028: Kernel module `i810_audio` is disabled
 
@@ -8491,8 +8492,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install i810_audio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i810_audio /bin/true`
 
 ## KMA_029: Kernel module `kahlua` is disabled
 
@@ -8504,8 +8505,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kahlua
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kahlua /bin/true`
 
 ## KMA_030: Kernel module `mad16` is disabled
 
@@ -8517,8 +8518,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mad16
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mad16 /bin/true`
 
 ## KMA_031: Kernel module `maestro` is disabled
 
@@ -8530,8 +8531,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install maestro
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install maestro /bin/true`
 
 ## KMA_032: Kernel module `maestro3` is disabled
 
@@ -8543,8 +8544,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install maestro3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install maestro3 /bin/true`
 
 ## KMA_033: Kernel module `maui` is disabled
 
@@ -8556,8 +8557,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install maui
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install maui /bin/true`
 
 ## KMA_034: Kernel module `mpu401` is disabled
 
@@ -8569,8 +8570,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mpu401
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mpu401 /bin/true`
 
 ## KMA_035: Kernel module `nm256_audio` is disabled
 
@@ -8583,8 +8584,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nm256_audio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nm256_audio /bin/true`
 
 ## KMA_036: Kernel module `opl3` is disabled
 
@@ -8596,8 +8597,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install opl3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install opl3 /bin/true`
 
 ## KMA_037: Kernel module `opl3sa` is disabled
 
@@ -8609,8 +8610,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install opl3sa
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install opl3sa /bin/true`
 
 ## KMA_038: Kernel module `opl3sa2` is disabled
 
@@ -8622,8 +8623,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install opl3sa2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install opl3sa2 /bin/true`
 
 ## KMA_039: Kernel module `pas2` is disabled
 
@@ -8635,8 +8636,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pas2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pas2 /bin/true`
 
 ## KMA_040: Kernel module `pcspkr` is disabled
 
@@ -8648,8 +8649,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. PC
 speaker beep.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pcspkr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pcspkr /bin/true`
 
 ## KMA_041: Kernel module `pss` is disabled
 
@@ -8661,8 +8662,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pss
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pss /bin/true`
 
 ## KMA_042: Kernel module `rme96xx` is disabled
 
@@ -8674,8 +8675,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rme96xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rme96xx /bin/true`
 
 ## KMA_043: Kernel module `sb` is disabled
 
@@ -8687,8 +8688,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Removed
 from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sb /bin/true`
 
 ## KMA_044: Kernel module `sb_lib` is disabled
 
@@ -8700,8 +8701,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sb_lib
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sb_lib /bin/true`
 
 ## KMA_045: Kernel module `sequencer` is disabled
 
@@ -8714,8 +8715,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sequencer
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sequencer /bin/true`
 
 ## KMA_046: Kernel module `sgalaxy` is disabled
 
@@ -8727,8 +8728,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sgalaxy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sgalaxy /bin/true`
 
 ## KMA_047: Kernel module `snd` is disabled
 
@@ -8740,8 +8741,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. ALSA cores,
 disabling blocks all audio.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd /bin/true`
 
 ## KMA_048: Kernel module `snd_hda_core` is disabled
 
@@ -8753,8 +8754,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ALSA cores, disabling blocks all audio.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_hda_core /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_hda_core /bin/true`
 
 ## KMA_049: Kernel module `snd_mixer_oss` is disabled
 
@@ -8766,8 +8767,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. OSS emulation.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_mixer_oss /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_mixer_oss /bin/true`
 
 ## KMA_050: Kernel module `snd_mpu401` is disabled
 
@@ -8779,8 +8780,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_mpu401
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_mpu401 /bin/true`
 
 ## KMA_051: Kernel module `snd_mpu401_uart` is disabled
 
@@ -8792,8 +8793,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_mpu401_uart /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_mpu401_uart /bin/true`
 
 ## KMA_052: Kernel module `snd_mts64` is disabled
 
@@ -8805,8 +8806,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_mts64
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_mts64 /bin/true`
 
 ## KMA_053: Kernel module `snd_opl3_lib` is disabled
 
@@ -8818,8 +8819,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_opl3_lib /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_opl3_lib /bin/true`
 
 ## KMA_054: Kernel module `snd_opl3_synth` is disabled
 
@@ -8831,8 +8832,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_opl3_synth /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_opl3_synth /bin/true`
 
 ## KMA_055: Kernel module `snd_pcm` is disabled
 
@@ -8844,8 +8845,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ALSA
 cores, disabling blocks all audio.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_pcm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_pcm /bin/true`
 
 ## KMA_056: Kernel module `snd_pcm_oss` is disabled
 
@@ -8858,8 +8859,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_pcm_oss
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_pcm_oss /bin/true`
 
 ## KMA_057: Kernel module `snd_portman2x4` is disabled
 
@@ -8871,8 +8872,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_portman2x4 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_portman2x4 /bin/true`
 
 ## KMA_058: Kernel module `snd_seq` is disabled
 
@@ -8884,8 +8885,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. ALSA
 cores, disabling blocks all audio.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_seq
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_seq /bin/true`
 
 ## KMA_059: Kernel module `snd_seq_device` is disabled
 
@@ -8897,8 +8898,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ALSA sequencer device layer.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_seq_device /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_seq_device /bin/true`
 
 ## KMA_060: Kernel module `snd_serial_u16550` is disabled
 
@@ -8910,8 +8911,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_serial_u16550 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_serial_u16550 /bin/true`
 
 ## KMA_061: Kernel module `snd_timer` is disabled
 
@@ -8923,8 +8924,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ALSA cores, disabling blocks all audio.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_timer
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_timer /bin/true`
 
 ## KMA_062: Kernel module `snd_vx_lib` is disabled
 
@@ -8936,8 +8937,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy MIDI/synth ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install snd_vx_lib
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_vx_lib /bin/true`
 
 ## KMA_063: Kernel module `sonicvibes` is disabled
 
@@ -8950,8 +8951,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sonicvibes
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sonicvibes /bin/true`
 
 ## KMA_064: Kernel module `sound` is disabled
 
@@ -8963,8 +8964,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sound
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sound /bin/true`
 
 ## KMA_065: Kernel module `soundcard` is disabled
 
@@ -8977,8 +8978,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install soundcard
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install soundcard /bin/true`
 
 ## KMA_066: Kernel module `soundcore` is disabled
 
@@ -8990,8 +8991,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. ALSA cores, disabling blocks all audio.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install soundcore
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install soundcore /bin/true`
 
 ## KMA_067: Kernel module `sscape` is disabled
 
@@ -9003,8 +9004,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sscape
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sscape /bin/true`
 
 ## KMA_068: Kernel module `trident` is disabled
 
@@ -9016,8 +9017,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install trident
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install trident /bin/true`
 
 ## KMA_069: Kernel module `trix` is disabled
 
@@ -9029,8 +9030,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install trix
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install trix /bin/true`
 
 ## KMA_070: Kernel module `uart401` is disabled
 
@@ -9042,8 +9043,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uart401
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uart401 /bin/true`
 
 ## KMA_071: Kernel module `uart6850` is disabled
 
@@ -9055,8 +9056,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uart6850
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uart6850 /bin/true`
 
 ## KMA_072: Kernel module `usb_midi` is disabled
 
@@ -9068,8 +9069,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install usb_midi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install usb_midi /bin/true`
 
 ## KMA_073: Kernel module `v_midi` is disabled
 
@@ -9081,8 +9082,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install v_midi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v_midi /bin/true`
 
 ## KMA_074: Kernel module `via82cxxx_audio` is disabled
 
@@ -9095,8 +9096,8 @@ that as root it's still possible to update the configuration and load the
 module. Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel
 coverage.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-via82cxxx_audio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install via82cxxx_audio /bin/true`
 
 ## KMA_075: Kernel module `wavefront` is disabled
 
@@ -9108,8 +9109,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Removed from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wavefront
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wavefront /bin/true`
 
 ## KMA_076: Kernel module `ymfpci` is disabled
 
@@ -9121,8 +9122,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Removed from upstream long ago.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ymfpci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ymfpci /bin/true`
 
 ## KMR_001: Kernel module `arcfb` is disabled
 
@@ -9134,8 +9135,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install arcfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arcfb /bin/true`
 
 ## KMR_002: Kernel module `arkfb` is disabled
 
@@ -9147,8 +9148,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install arkfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install arkfb /bin/true`
 
 ## KMR_003: Kernel module `aty128fb` is disabled
 
@@ -9160,8 +9161,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install aty128fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install aty128fb /bin/true`
 
 ## KMR_004: Kernel module `atyfb` is disabled
 
@@ -9173,8 +9174,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install atyfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install atyfb /bin/true`
 
 ## KMR_005: Kernel module `carminefb` is disabled
 
@@ -9186,8 +9187,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install carminefb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install carminefb /bin/true`
 
 ## KMR_006: Kernel module `cirrusfb` is disabled
 
@@ -9199,8 +9200,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cirrusfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cirrusfb /bin/true`
 
 ## KMR_007: Kernel module `cyber2000fb` is disabled
 
@@ -9212,8 +9213,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cyber2000fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cyber2000fb /bin/true`
 
 ## KMR_008: Kernel module `cyblafb` is disabled
 
@@ -9225,8 +9226,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cyblafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cyblafb /bin/true`
 
 ## KMR_009: Kernel module `fb_ddc` is disabled
 
@@ -9238,8 +9239,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fb_ddc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fb_ddc /bin/true`
 
 ## KMR_010: Kernel module `g450_pll` is disabled
 
@@ -9251,8 +9252,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install g450_pll
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install g450_pll /bin/true`
 
 ## KMR_011: Kernel module `gx1fb` is disabled
 
@@ -9264,8 +9265,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gx1fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gx1fb /bin/true`
 
 ## KMR_012: Kernel module `hecubafb` is disabled
 
@@ -9277,8 +9278,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hecubafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hecubafb /bin/true`
 
 ## KMR_013: Kernel module `hgafb` is disabled
 
@@ -9290,8 +9291,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hgafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hgafb /bin/true`
 
 ## KMR_014: Kernel module `i2c_matroxfb` is disabled
 
@@ -9303,8 +9304,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-i2c_matroxfb /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i2c_matroxfb /bin/true`
 
 ## KMR_015: Kernel module `i740fb` is disabled
 
@@ -9316,8 +9317,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install i740fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i740fb /bin/true`
 
 ## KMR_016: Kernel module `i810fb` is disabled
 
@@ -9329,8 +9330,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install i810fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i810fb /bin/true`
 
 ## KMR_017: Kernel module `intel_agp` is disabled
 
@@ -9342,8 +9343,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install intel_agp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_agp /bin/true`
 
 ## KMR_018: Kernel module `intelfb` is disabled
 
@@ -9355,8 +9356,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install intelfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intelfb /bin/true`
 
 ## KMR_019: Kernel module `kyrofb` is disabled
 
@@ -9368,8 +9369,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kyrofb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kyrofb /bin/true`
 
 ## KMR_020: Kernel module `lxfb` is disabled
 
@@ -9381,8 +9382,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lxfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lxfb /bin/true`
 
 ## KMR_021: Kernel module `macmodes` is disabled
 
@@ -9394,8 +9395,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install macmodes
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install macmodes /bin/true`
 
 ## KMR_022: Kernel module `matroxfb_DAC1064` is disabled
 
@@ -9407,8 +9408,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_DAC1064 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_DAC1064 /bin/true`
 
 ## KMR_023: Kernel module `matroxfb_Ti3026` is disabled
 
@@ -9420,8 +9421,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_Ti3026 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_Ti3026 /bin/true`
 
 ## KMR_024: Kernel module `matroxfb_accel` is disabled
 
@@ -9433,8 +9434,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_accel /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_accel /bin/true`
 
 ## KMR_025: Kernel module `matroxfb_base` is disabled
 
@@ -9446,8 +9447,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_base /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_base /bin/true`
 
 ## KMR_026: Kernel module `matroxfb_bases` is disabled
 
@@ -9459,8 +9460,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_bases /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_bases /bin/true`
 
 ## KMR_027: Kernel module `matroxfb_crtc2` is disabled
 
@@ -9472,8 +9473,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_crtc2 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_crtc2 /bin/true`
 
 ## KMR_028: Kernel module `matroxfb_g450` is disabled
 
@@ -9485,8 +9486,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_g450 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_g450 /bin/true`
 
 ## KMR_029: Kernel module `matroxfb_maven` is disabled
 
@@ -9498,8 +9499,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_maven /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_maven /bin/true`
 
 ## KMR_030: Kernel module `matroxfb_misc` is disabled
 
@@ -9511,8 +9512,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-matroxfb_misc /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matroxfb_misc /bin/true`
 
 ## KMR_031: Kernel module `mb862xxfb` is disabled
 
@@ -9524,8 +9525,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mb862xxfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mb862xxfb /bin/true`
 
 ## KMR_032: Kernel module `metronomefb` is disabled
 
@@ -9537,8 +9538,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install metronomefb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install metronomefb /bin/true`
 
 ## KMR_033: Kernel module `n411` is disabled
 
@@ -9550,8 +9551,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install n411
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install n411 /bin/true`
 
 ## KMR_034: Kernel module `neofb` is disabled
 
@@ -9563,8 +9564,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install neofb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install neofb /bin/true`
 
 ## KMR_035: Kernel module `nvidiafb` is disabled
 
@@ -9576,8 +9577,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nvidiafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nvidiafb /bin/true`
 
 ## KMR_036: Kernel module `ocfb` is disabled
 
@@ -9589,8 +9590,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ocfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ocfb /bin/true`
 
 ## KMR_037: Kernel module `pm2fb` is disabled
 
@@ -9602,8 +9603,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pm2fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pm2fb /bin/true`
 
 ## KMR_038: Kernel module `pm3fb` is disabled
 
@@ -9615,8 +9616,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pm3fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pm3fb /bin/true`
 
 ## KMR_039: Kernel module `radeonfb` is disabled
 
@@ -9628,8 +9629,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install radeonfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install radeonfb /bin/true`
 
 ## KMR_040: Kernel module `rivafb` is disabled
 
@@ -9641,8 +9642,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rivafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rivafb /bin/true`
 
 ## KMR_041: Kernel module `s1d13xxxfb` is disabled
 
@@ -9654,8 +9655,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install s1d13xxxfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install s1d13xxxfb /bin/true`
 
 ## KMR_042: Kernel module `s3fb` is disabled
 
@@ -9667,8 +9668,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install s3fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install s3fb /bin/true`
 
 ## KMR_043: Kernel module `savagefb` is disabled
 
@@ -9680,8 +9681,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install savagefb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install savagefb /bin/true`
 
 ## KMR_044: Kernel module `sis_agp` is disabled
 
@@ -9693,8 +9694,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sis_agp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sis_agp /bin/true`
 
 ## KMR_045: Kernel module `sisfb` is disabled
 
@@ -9706,8 +9707,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sisfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sisfb /bin/true`
 
 ## KMR_046: Kernel module `sm501fb` is disabled
 
@@ -9719,8 +9720,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sm501fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sm501fb /bin/true`
 
 ## KMR_047: Kernel module `sm712fb` is disabled
 
@@ -9732,8 +9733,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sm712fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sm712fb /bin/true`
 
 ## KMR_048: Kernel module `smscufx` is disabled
 
@@ -9745,8 +9746,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install smscufx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smscufx /bin/true`
 
 ## KMR_049: Kernel module `ssd1307fb` is disabled
 
@@ -9758,8 +9759,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ssd1307fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ssd1307fb /bin/true`
 
 ## KMR_050: Kernel module `sstfb` is disabled
 
@@ -9771,8 +9772,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sstfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sstfb /bin/true`
 
 ## KMR_051: Kernel module `svgalib` is disabled
 
@@ -9784,8 +9785,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install svgalib
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install svgalib /bin/true`
 
 ## KMR_052: Kernel module `tdfxfb` is disabled
 
@@ -9797,8 +9798,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tdfxfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tdfxfb /bin/true`
 
 ## KMR_053: Kernel module `tridentfb` is disabled
 
@@ -9810,8 +9811,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tridentfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tridentfb /bin/true`
 
 ## KMR_054: Kernel module `udlfb` is disabled
 
@@ -9823,8 +9824,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install udlfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install udlfb /bin/true`
 
 ## KMR_055: Kernel module `uvesafb` is disabled
 
@@ -9836,8 +9837,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uvesafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uvesafb /bin/true`
 
 ## KMR_056: Kernel module `vesafb` is disabled
 
@@ -9849,8 +9850,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vesafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vesafb /bin/true`
 
 ## KMR_057: Kernel module `vfb` is disabled
 
@@ -9862,8 +9863,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Legacy PCI
 framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vfb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vfb /bin/true`
 
 ## KMR_058: Kernel module `vga16fb` is disabled
 
@@ -9875,8 +9876,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vga16fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vga16fb /bin/true`
 
 ## KMR_059: Kernel module `viafb` is disabled
 
@@ -9888,8 +9889,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install viafb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install viafb /bin/true`
 
 ## KMR_060: Kernel module `vt8623fb` is disabled
 
@@ -9901,8 +9902,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 PCI framebuffer fbdev driver, superseded by DRM/KMS.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vt8623fb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vt8623fb /bin/true`
 
 ## KME_001: Kernel module `ati_remote` is disabled
 
@@ -9914,8 +9915,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ati_remote
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ati_remote /bin/true`
 
 ## KME_002: Kernel module `cx2341x` is disabled
 
@@ -9927,8 +9928,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 TV capture support.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cx2341x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cx2341x /bin/true`
 
 ## KME_003: Kernel module `cypress_firmware` is disabled
 
@@ -9940,8 +9941,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy TV capture support.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-cypress_firmware /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cypress_firmware /bin/true`
 
 ## KME_004: Kernel module `dsbr100` is disabled
 
@@ -9953,8 +9954,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FM
 radio USB sticks.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dsbr100
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dsbr100 /bin/true`
 
 ## KME_005: Kernel module `dvb_core` is disabled
 
@@ -9966,8 +9967,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Digital TV.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dvb_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dvb_core /bin/true`
 
 ## KME_006: Kernel module `dvb_pll` is disabled
 
@@ -9979,8 +9980,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Digital TV.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dvb_pll
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dvb_pll /bin/true`
 
 ## KME_007: Kernel module `ene_ir` is disabled
 
@@ -9992,8 +9993,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ene_ir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ene_ir /bin/true`
 
 ## KME_008: Kernel module `fintek_cir` is disabled
 
@@ -10005,8 +10006,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fintek_cir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fintek_cir /bin/true`
 
 ## KME_009: Kernel module `firedtv` is disabled
 
@@ -10018,8 +10019,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 TV capture support.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install firedtv
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install firedtv /bin/true`
 
 ## KME_010: Kernel module `igorplugusb` is disabled
 
@@ -10031,8 +10032,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install igorplugusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install igorplugusb /bin/true`
 
 ## KME_011: Kernel module `iguanair` is disabled
 
@@ -10044,8 +10045,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install iguanair
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iguanair /bin/true`
 
 ## KME_012: Kernel module `imon` is disabled
 
@@ -10057,8 +10058,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install imon
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install imon /bin/true`
 
 ## KME_013: Kernel module `ir_toy` is disabled
 
@@ -10070,8 +10071,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ir_toy
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ir_toy /bin/true`
 
 ## KME_014: Kernel module `ite_cir` is disabled
 
@@ -10083,8 +10084,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ite_cir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ite_cir /bin/true`
 
 ## KME_015: Kernel module `m2m_deinterlace` is disabled
 
@@ -10096,8 +10097,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-m2m_deinterlace /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install m2m_deinterlace /bin/true`
 
 ## KME_016: Kernel module `mc` is disabled
 
@@ -10109,8 +10110,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. V4L2 cores,
 blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mc /bin/true`
 
 ## KME_017: Kernel module `mceusb` is disabled
 
@@ -10122,8 +10123,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mceusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mceusb /bin/true`
 
 ## KME_018: Kernel module `nuvoton_cir` is disabled
 
@@ -10135,8 +10136,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nuvoton_cir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nuvoton_cir /bin/true`
 
 ## KME_019: Kernel module `radio_shark` is disabled
 
@@ -10148,8 +10149,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FM radio USB sticks.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install radio_shark
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install radio_shark /bin/true`
 
 ## KME_020: Kernel module `rc_core` is disabled
 
@@ -10161,8 +10162,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rc_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rc_core /bin/true`
 
 ## KME_021: Kernel module `redrat3` is disabled
 
@@ -10174,8 +10175,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install redrat3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install redrat3 /bin/true`
 
 ## KME_022: Kernel module `serial_ir` is disabled
 
@@ -10187,8 +10188,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install serial_ir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install serial_ir /bin/true`
 
 ## KME_023: Kernel module `shark2` is disabled
 
@@ -10200,8 +10201,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FM
 radio USB sticks.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install shark2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install shark2 /bin/true`
 
 ## KME_024: Kernel module `streamzap` is disabled
 
@@ -10213,8 +10214,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install streamzap
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install streamzap /bin/true`
 
 ## KME_025: Kernel module `tea575x` is disabled
 
@@ -10226,8 +10227,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FM
 radio USB sticks.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tea575x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tea575x /bin/true`
 
 ## KME_026: Kernel module `ttpci_eeprom` is disabled
 
@@ -10239,8 +10240,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Legacy TV capture support.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ttpci_eeprom /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ttpci_eeprom /bin/true`
 
 ## KME_027: Kernel module `ttusbir` is disabled
 
@@ -10252,8 +10253,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ttusbir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ttusbir /bin/true`
 
 ## KME_028: Kernel module `tuner` is disabled
 
@@ -10265,8 +10266,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 TV capture support.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tuner
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tuner /bin/true`
 
 ## KME_029: Kernel module `tveeprom` is disabled
 
@@ -10278,8 +10279,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Legacy
 TV capture support.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tveeprom
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tveeprom /bin/true`
 
 ## KME_030: Kernel module `uvcvideo` is disabled
 
@@ -10291,8 +10292,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. USB
 webcams.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uvcvideo
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uvcvideo /bin/true`
 
 ## KME_031: Kernel module `v4l2_async` is disabled
 
@@ -10304,8 +10305,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install v4l2_async
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_async /bin/true`
 
 ## KME_032: Kernel module `v4l2_cci` is disabled
 
@@ -10317,8 +10318,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. V4L2
 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install v4l2_cci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_cci /bin/true`
 
 ## KME_033: Kernel module `v4l2_common` is disabled
 
@@ -10330,8 +10331,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install v4l2_common
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_common /bin/true`
 
 ## KME_034: Kernel module `v4l2_dv_timings` is disabled
 
@@ -10343,8 +10344,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-v4l2_dv_timings /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_dv_timings /bin/true`
 
 ## KME_035: Kernel module `v4l2_flash_led_class` is disabled
 
@@ -10356,8 +10357,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-v4l2_flash_led_class /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_flash_led_class /bin/true`
 
 ## KME_036: Kernel module `v4l2_fwnode` is disabled
 
@@ -10369,8 +10370,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install v4l2_fwnode
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_fwnode /bin/true`
 
 ## KME_037: Kernel module `v4l2_mem2mem` is disabled
 
@@ -10382,8 +10383,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. V4L2 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-v4l2_mem2mem /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install v4l2_mem2mem /bin/true`
 
 ## KME_038: Kernel module `videodev` is disabled
 
@@ -10395,8 +10396,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. V4L2
 cores, blocks all 700+ media drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install videodev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install videodev /bin/true`
 
 ## KME_039: Kernel module `winbond_cir` is disabled
 
@@ -10408,8 +10409,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install winbond_cir
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install winbond_cir /bin/true`
 
 ## KME_040: Kernel module `xbox_remote` is disabled
 
@@ -10421,8 +10422,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Infrared/remotes.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xbox_remote
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xbox_remote /bin/true`
 
 ## KMG_001: Kernel module `emu10k1_gp` is disabled
 
@@ -10434,8 +10435,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Game ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install emu10k1_gp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install emu10k1_gp /bin/true`
 
 ## KMG_002: Kernel module `fm801_gp` is disabled
 
@@ -10447,8 +10448,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Game
 ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fm801_gp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fm801_gp /bin/true`
 
 ## KMG_003: Kernel module `gameport` is disabled
 
@@ -10460,8 +10461,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Game
 ports.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gameport
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gameport /bin/true`
 
 ## KMG_004: Kernel module `joydev` is disabled
 
@@ -10473,8 +10474,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Joystick/gamepad input layer.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install joydev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install joydev /bin/true`
 
 ## KMG_005: Kernel module `mousedev` is disabled
 
@@ -10486,8 +10487,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. PS/2
 mouse. Workstations with PS/2 touchpads, older ThinkPads, need psmouse.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mousedev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mousedev /bin/true`
 
 ## KMG_006: Kernel module `psmouse` is disabled
 
@@ -10499,8 +10500,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. PS/2
 mouse. Workstations with PS/2 touchpads, older ThinkPads, need psmouse.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install psmouse
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install psmouse /bin/true`
 
 ## KMG_007: Kernel module `xpad` is disabled
 
@@ -10512,8 +10513,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Xbox
 controllers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xpad
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xpad /bin/true`
 
 ## KMW_001: Kernel module `acquirewdt` is disabled
 
@@ -10525,8 +10526,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install acquirewdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install acquirewdt /bin/true`
 
 ## KMW_002: Kernel module `advantech_ec_wdt` is disabled
 
@@ -10538,8 +10539,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-advantech_ec_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install advantech_ec_wdt /bin/true`
 
 ## KMW_003: Kernel module `advantechwdt` is disabled
 
@@ -10551,8 +10552,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-advantechwdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install advantechwdt /bin/true`
 
 ## KMW_004: Kernel module `alim1535_wdt` is disabled
 
@@ -10564,8 +10565,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-alim1535_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install alim1535_wdt /bin/true`
 
 ## KMW_005: Kernel module `alim7101_wdt` is disabled
 
@@ -10577,8 +10578,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-alim7101_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install alim7101_wdt /bin/true`
 
 ## KMW_006: Kernel module `cadence_wdt` is disabled
 
@@ -10590,8 +10591,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cadence_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cadence_wdt /bin/true`
 
 ## KMW_007: Kernel module `cgbc_wdt` is disabled
 
@@ -10603,8 +10604,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cgbc_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cgbc_wdt /bin/true`
 
 ## KMW_008: Kernel module `cpu5wdt` is disabled
 
@@ -10616,8 +10617,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cpu5wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cpu5wdt /bin/true`
 
 ## KMW_009: Kernel module `cros_ec_wdt` is disabled
 
@@ -10629,8 +10630,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cros_ec_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cros_ec_wdt /bin/true`
 
 ## KMW_010: Kernel module `da9052_wdt` is disabled
 
@@ -10642,8 +10643,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install da9052_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install da9052_wdt /bin/true`
 
 ## KMW_011: Kernel module `da9055_wdt` is disabled
 
@@ -10655,8 +10656,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install da9055_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install da9055_wdt /bin/true`
 
 ## KMW_012: Kernel module `da9062_wdt` is disabled
 
@@ -10668,8 +10669,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install da9062_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install da9062_wdt /bin/true`
 
 ## KMW_013: Kernel module `da9063_wdt` is disabled
 
@@ -10681,8 +10682,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install da9063_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install da9063_wdt /bin/true`
 
 ## KMW_014: Kernel module `dw_wdt` is disabled
 
@@ -10694,8 +10695,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dw_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dw_wdt /bin/true`
 
 ## KMW_015: Kernel module `ebc_c384_wdt` is disabled
 
@@ -10707,8 +10708,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ebc_c384_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ebc_c384_wdt /bin/true`
 
 ## KMW_016: Kernel module `eurotechwdt` is disabled
 
@@ -10720,8 +10721,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install eurotechwdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install eurotechwdt /bin/true`
 
 ## KMW_017: Kernel module `exar_wdt` is disabled
 
@@ -10733,8 +10734,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install exar_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install exar_wdt /bin/true`
 
 ## KMW_018: Kernel module `f71808e_wdt` is disabled
 
@@ -10746,8 +10747,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install f71808e_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install f71808e_wdt /bin/true`
 
 ## KMW_019: Kernel module `hpwdt` is disabled
 
@@ -10759,8 +10760,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hpwdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hpwdt /bin/true`
 
 ## KMW_020: Kernel module `i6300esb` is disabled
 
@@ -10772,8 +10773,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install i6300esb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i6300esb /bin/true`
 
 ## KMW_021: Kernel module `iTCO_vendor_support` is disabled
 
@@ -10785,8 +10786,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-iTCO_vendor_support /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iTCO_vendor_support /bin/true`
 
 ## KMW_022: Kernel module `iTCO_wdt` is disabled
 
@@ -10798,8 +10799,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install iTCO_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install iTCO_wdt /bin/true`
 
 ## KMW_023: Kernel module `ib700wdt` is disabled
 
@@ -10811,8 +10812,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ib700wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ib700wdt /bin/true`
 
 ## KMW_024: Kernel module `ibmasr` is disabled
 
@@ -10824,8 +10825,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ibmasr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ibmasr /bin/true`
 
 ## KMW_025: Kernel module `ie6xx_wdt` is disabled
 
@@ -10837,8 +10838,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ie6xx_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ie6xx_wdt /bin/true`
 
 ## KMW_026: Kernel module `intel_oc_wdt` is disabled
 
@@ -10850,8 +10851,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_oc_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_oc_wdt /bin/true`
 
 ## KMW_027: Kernel module `it8712f_wdt` is disabled
 
@@ -10863,8 +10864,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install it8712f_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install it8712f_wdt /bin/true`
 
 ## KMW_028: Kernel module `it87_wdt` is disabled
 
@@ -10876,8 +10877,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install it87_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install it87_wdt /bin/true`
 
 ## KMW_029: Kernel module `kempld_wdt` is disabled
 
@@ -10889,8 +10890,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kempld_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kempld_wdt /bin/true`
 
 ## KMW_030: Kernel module `lenovo_se10_wdt` is disabled
 
@@ -10902,8 +10903,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-lenovo_se10_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lenovo_se10_wdt /bin/true`
 
 ## KMW_031: Kernel module `lenovo_se30_wdt` is disabled
 
@@ -10915,8 +10916,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-lenovo_se30_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lenovo_se30_wdt /bin/true`
 
 ## KMW_032: Kernel module `machzwd` is disabled
 
@@ -10928,8 +10929,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install machzwd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install machzwd /bin/true`
 
 ## KMW_033: Kernel module `max63xx_wdt` is disabled
 
@@ -10941,8 +10942,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install max63xx_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install max63xx_wdt /bin/true`
 
 ## KMW_034: Kernel module `mei_wdt` is disabled
 
@@ -10954,8 +10955,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mei_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mei_wdt /bin/true`
 
 ## KMW_035: Kernel module `mena21_wdt` is disabled
 
@@ -10967,8 +10968,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mena21_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mena21_wdt /bin/true`
 
 ## KMW_036: Kernel module `menf21bmc_wdt` is disabled
 
@@ -10980,8 +10981,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-menf21bmc_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install menf21bmc_wdt /bin/true`
 
 ## KMW_037: Kernel module `menz69_wdt` is disabled
 
@@ -10993,8 +10994,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install menz69_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install menz69_wdt /bin/true`
 
 ## KMW_038: Kernel module `mlx_wdt` is disabled
 
@@ -11006,8 +11007,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mlx_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mlx_wdt /bin/true`
 
 ## KMW_039: Kernel module `nct6694_wdt` is disabled
 
@@ -11019,8 +11020,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nct6694_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nct6694_wdt /bin/true`
 
 ## KMW_040: Kernel module `ni903x_wdt` is disabled
 
@@ -11032,8 +11033,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ni903x_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ni903x_wdt /bin/true`
 
 ## KMW_041: Kernel module `nic7018_wdt` is disabled
 
@@ -11045,8 +11046,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nic7018_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nic7018_wdt /bin/true`
 
 ## KMW_042: Kernel module `nv_tco` is disabled
 
@@ -11058,8 +11059,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nv_tco
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nv_tco /bin/true`
 
 ## KMW_043: Kernel module `of_xilinx_wdt` is disabled
 
@@ -11071,8 +11072,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-of_xilinx_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install of_xilinx_wdt /bin/true`
 
 ## KMW_044: Kernel module `pc87413_wdt` is disabled
 
@@ -11084,8 +11085,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pc87413_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pc87413_wdt /bin/true`
 
 ## KMW_045: Kernel module `pcwd_pci` is disabled
 
@@ -11097,8 +11098,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pcwd_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pcwd_pci /bin/true`
 
 ## KMW_046: Kernel module `pcwd_usb` is disabled
 
@@ -11110,8 +11111,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pcwd_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pcwd_usb /bin/true`
 
 ## KMW_047: Kernel module `rave_sp_wdt` is disabled
 
@@ -11123,8 +11124,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rave_sp_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rave_sp_wdt /bin/true`
 
 ## KMW_048: Kernel module `retu_wdt` is disabled
 
@@ -11136,8 +11137,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install retu_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install retu_wdt /bin/true`
 
 ## KMW_049: Kernel module `sbc60xxwdt` is disabled
 
@@ -11149,8 +11150,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sbc60xxwdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sbc60xxwdt /bin/true`
 
 ## KMW_050: Kernel module `sbc_epx_c3` is disabled
 
@@ -11162,8 +11163,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sbc_epx_c3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sbc_epx_c3 /bin/true`
 
 ## KMW_051: Kernel module `sbc_fitpc2_wdt` is disabled
 
@@ -11175,8 +11176,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-sbc_fitpc2_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sbc_fitpc2_wdt /bin/true`
 
 ## KMW_052: Kernel module `sc1200wdt` is disabled
 
@@ -11188,8 +11189,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sc1200wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sc1200wdt /bin/true`
 
 ## KMW_053: Kernel module `sch311x_wdt` is disabled
 
@@ -11201,8 +11202,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sch311x_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sch311x_wdt /bin/true`
 
 ## KMW_054: Kernel module `simatic_ipc_wdt` is disabled
 
@@ -11214,8 +11215,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-simatic_ipc_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install simatic_ipc_wdt /bin/true`
 
 ## KMW_055: Kernel module `smsc37b787_wdt` is disabled
 
@@ -11227,8 +11228,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-smsc37b787_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smsc37b787_wdt /bin/true`
 
 ## KMW_056: Kernel module `sp5100_tco` is disabled
 
@@ -11240,8 +11241,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sp5100_tco
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sp5100_tco /bin/true`
 
 ## KMW_057: Kernel module `tqmx86_wdt` is disabled
 
@@ -11253,8 +11254,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tqmx86_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tqmx86_wdt /bin/true`
 
 ## KMW_058: Kernel module `twl4030_wdt` is disabled
 
@@ -11266,8 +11267,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install twl4030_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install twl4030_wdt /bin/true`
 
 ## KMW_059: Kernel module `via_wdt` is disabled
 
@@ -11279,8 +11280,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install via_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install via_wdt /bin/true`
 
 ## KMW_060: Kernel module `w83627hf_wdt` is disabled
 
@@ -11292,8 +11293,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-w83627hf_wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w83627hf_wdt /bin/true`
 
 ## KMW_061: Kernel module `w83877f_wdt` is disabled
 
@@ -11305,8 +11306,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w83877f_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w83877f_wdt /bin/true`
 
 ## KMW_062: Kernel module `w83977f_wdt` is disabled
 
@@ -11318,8 +11319,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w83977f_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w83977f_wdt /bin/true`
 
 ## KMW_063: Kernel module `wafer5823wdt` is disabled
 
@@ -11331,8 +11332,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-wafer5823wdt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wafer5823wdt /bin/true`
 
 ## KMW_064: Kernel module `wdat_wdt` is disabled
 
@@ -11344,8 +11345,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wdat_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wdat_wdt /bin/true`
 
 ## KMW_065: Kernel module `wdt_pci` is disabled
 
@@ -11357,8 +11358,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wdt_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wdt_pci /bin/true`
 
 ## KMW_066: Kernel module `wm831x_wdt` is disabled
 
@@ -11370,8 +11371,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wm831x_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wm831x_wdt /bin/true`
 
 ## KMW_067: Kernel module `wm8350_wdt` is disabled
 
@@ -11383,8 +11384,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wm8350_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wm8350_wdt /bin/true`
 
 ## KMW_068: Kernel module `ziirave_wdt` is disabled
 
@@ -11396,8 +11397,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hardware watchdog timer driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ziirave_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ziirave_wdt /bin/true`
 
 ## KMM_001: Kernel module `applicom` is disabled
 
@@ -11410,8 +11411,8 @@ root it's still possible to update the configuration and load the module.
 HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens
 PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install applicom
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install applicom /bin/true`
 
 ## KMM_002: Kernel module `cpuid` is disabled
 
@@ -11424,8 +11425,8 @@ root it's still possible to update the configuration and load the module. Raw
 MSR/CPUID access. Root-only, but MSRs can undo mitigations; tools like thermald,
 intel-microcode, cpuid may need them.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cpuid
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cpuid /bin/true`
 
 ## KMM_003: Kernel module `dca` is disabled
 
@@ -11437,8 +11438,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. HPC/vendor
 server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dca
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dca /bin/true`
 
 ## KMM_004: Kernel module `genwqe_card` is disabled
 
@@ -11451,8 +11452,8 @@ that as root it's still possible to update the configuration and load the
 module. HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough,
 Siemens PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install genwqe_card
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install genwqe_card /bin/true`
 
 ## KMM_005: Kernel module `gru` is disabled
 
@@ -11464,8 +11465,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. HPC/vendor
 server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gru
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gru /bin/true`
 
 ## KMM_006: Kernel module `hpilo` is disabled
 
@@ -11478,8 +11479,8 @@ root it's still possible to update the configuration and load the module.
 HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens
 PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hpilo
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hpilo /bin/true`
 
 ## KMM_007: Kernel module `ibmasm` is disabled
 
@@ -11492,8 +11493,8 @@ root it's still possible to update the configuration and load the module.
 HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens
 PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ibmasm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ibmasm /bin/true`
 
 ## KMM_008: Kernel module `pmt_class` is disabled
 
@@ -11505,8 +11506,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel PMT telemetry.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pmt_class
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pmt_class /bin/true`
 
 ## KMM_009: Kernel module `pmt_crashlog` is disabled
 
@@ -11518,8 +11519,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel PMT telemetry.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pmt_crashlog /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pmt_crashlog /bin/true`
 
 ## KMM_010: Kernel module `pmt_discovery` is disabled
 
@@ -11531,8 +11532,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel PMT discovery.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pmt_discovery /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pmt_discovery /bin/true`
 
 ## KMM_011: Kernel module `pmt_telemetry` is disabled
 
@@ -11544,8 +11545,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel PMT telemetry.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pmt_telemetry /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pmt_telemetry /bin/true`
 
 ## KMM_012: Kernel module `uv_mmtimer` is disabled
 
@@ -11558,8 +11559,8 @@ that as root it's still possible to update the configuration and load the
 module. HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough,
 Siemens PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uv_mmtimer
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uv_mmtimer /bin/true`
 
 ## KMM_013: Kernel module `xp` is disabled
 
@@ -11571,8 +11572,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. HPC/vendor
 server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xp /bin/true`
 
 ## KMM_014: Kernel module `xpc` is disabled
 
@@ -11584,8 +11585,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. HPC/vendor
 server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xpc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xpc /bin/true`
 
 ## KMM_015: Kernel module `xpnet` is disabled
 
@@ -11598,8 +11599,8 @@ root it's still possible to update the configuration and load the module.
 HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens
 PLC cards.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xpnet
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xpnet /bin/true`
 
 ## KMI_001: Kernel module `104_quad_8` is disabled
 
@@ -11611,8 +11612,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Counter subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install 104_quad_8
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install 104_quad_8 /bin/true`
 
 ## KMI_002: Kernel module `altera_cvp` is disabled
 
@@ -11624,8 +11625,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install altera_cvp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install altera_cvp /bin/true`
 
 ## KMI_003: Kernel module `altera_freeze_bridge` is disabled
 
@@ -11637,8 +11638,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-altera_freeze_bridge /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install altera_freeze_bridge /bin/true`
 
 ## KMI_004: Kernel module `altera_pr_ip_core` is disabled
 
@@ -11650,8 +11651,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-altera_pr_ip_core /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install altera_pr_ip_core /bin/true`
 
 ## KMI_005: Kernel module `altera_ps_spi` is disabled
 
@@ -11663,8 +11664,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-altera_ps_spi /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install altera_ps_spi /bin/true`
 
 ## KMI_006: Kernel module `altera_stapl` is disabled
 
@@ -11676,8 +11677,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-altera_stapl /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install altera_stapl /bin/true`
 
 ## KMI_007: Kernel module `amd_axi_w1` is disabled
 
@@ -11689,8 +11690,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install amd_axi_w1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install amd_axi_w1 /bin/true`
 
 ## KMI_008: Kernel module `bcm_vk` is disabled
 
@@ -11702,8 +11703,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bcm_vk
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bcm_vk /bin/true`
 
 ## KMI_009: Kernel module `cfag12864b` is disabled
 
@@ -11715,8 +11716,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install cfag12864b
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cfag12864b /bin/true`
 
 ## KMI_010: Kernel module `cfag12864bfb` is disabled
 
@@ -11728,8 +11729,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-cfag12864bfb /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install cfag12864bfb /bin/true`
 
 ## KMI_011: Kernel module `charlcd` is disabled
 
@@ -11741,8 +11742,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install charlcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install charlcd /bin/true`
 
 ## KMI_012: Kernel module `comedi` is disabled
 
@@ -11754,8 +11755,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Data
 acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi /bin/true`
 
 ## KMI_013: Kernel module `comedi_8254` is disabled
 
@@ -11767,8 +11768,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi_8254
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_8254 /bin/true`
 
 ## KMI_014: Kernel module `comedi_8255` is disabled
 
@@ -11780,8 +11781,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi_8255
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_8255 /bin/true`
 
 ## KMI_015: Kernel module `comedi_bond` is disabled
 
@@ -11793,8 +11794,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi_bond
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_bond /bin/true`
 
 ## KMI_016: Kernel module `comedi_isadma` is disabled
 
@@ -11806,8 +11807,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-comedi_isadma /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_isadma /bin/true`
 
 ## KMI_017: Kernel module `comedi_parport` is disabled
 
@@ -11819,8 +11820,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-comedi_parport /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_parport /bin/true`
 
 ## KMI_018: Kernel module `comedi_pci` is disabled
 
@@ -11832,8 +11833,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_pci /bin/true`
 
 ## KMI_019: Kernel module `comedi_pcmcia` is disabled
 
@@ -11845,8 +11846,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-comedi_pcmcia /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_pcmcia /bin/true`
 
 ## KMI_020: Kernel module `comedi_usb` is disabled
 
@@ -11858,8 +11859,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install comedi_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install comedi_usb /bin/true`
 
 ## KMI_021: Kernel module `counter` is disabled
 
@@ -11871,8 +11872,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Counter subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install counter
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install counter /bin/true`
 
 ## KMI_022: Kernel module `dfl` is disabled
 
@@ -11883,8 +11884,8 @@ Prohibits the kernel module `dfl` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dfl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl /bin/true`
 
 ## KMI_023: Kernel module `dfl_afu` is disabled
 
@@ -11895,8 +11896,8 @@ Prohibits the kernel module `dfl_afu` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dfl_afu
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_afu /bin/true`
 
 ## KMI_024: Kernel module `dfl_fme` is disabled
 
@@ -11907,8 +11908,8 @@ Prohibits the kernel module `dfl_fme` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dfl_fme
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_fme /bin/true`
 
 ## KMI_025: Kernel module `dfl_fme_br` is disabled
 
@@ -11920,8 +11921,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dfl_fme_br
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_fme_br /bin/true`
 
 ## KMI_026: Kernel module `dfl_fme_mgr` is disabled
 
@@ -11933,8 +11934,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dfl_fme_mgr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_fme_mgr /bin/true`
 
 ## KMI_027: Kernel module `dfl_fme_region` is disabled
 
@@ -11946,8 +11947,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-dfl_fme_region /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_fme_region /bin/true`
 
 ## KMI_028: Kernel module `dfl_n3000_nios` is disabled
 
@@ -11959,8 +11960,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-dfl_n3000_nios /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_n3000_nios /bin/true`
 
 ## KMI_029: Kernel module `dfl_pci` is disabled
 
@@ -11971,8 +11972,8 @@ Prohibits the kernel module `dfl_pci` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dfl_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dfl_pci /bin/true`
 
 ## KMI_030: Kernel module `ds2482` is disabled
 
@@ -11984,8 +11985,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ds2482
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ds2482 /bin/true`
 
 ## KMI_031: Kernel module `ds2490` is disabled
 
@@ -11997,8 +11998,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ds2490
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ds2490 /bin/true`
 
 ## KMI_032: Kernel module `dummy_stm` is disabled
 
@@ -12010,8 +12011,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install dummy_stm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dummy_stm /bin/true`
 
 ## KMI_033: Kernel module `dw_xdata_pcie` is disabled
 
@@ -12023,8 +12024,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-dw_xdata_pcie /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install dw_xdata_pcie /bin/true`
 
 ## KMI_034: Kernel module `enclosure` is disabled
 
@@ -12036,8 +12037,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install enclosure
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install enclosure /bin/true`
 
 ## KMI_035: Kernel module `fpga_bridge` is disabled
 
@@ -12049,8 +12050,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fpga_bridge
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fpga_bridge /bin/true`
 
 ## KMI_036: Kernel module `fpga_mgr` is disabled
 
@@ -12061,8 +12062,8 @@ Prohibits the kernel module `fpga_mgr` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fpga_mgr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fpga_mgr /bin/true`
 
 ## KMI_037: Kernel module `fpga_region` is disabled
 
@@ -12074,8 +12075,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fpga_region
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fpga_region /bin/true`
 
 ## KMI_038: Kernel module `gb_beagleplay` is disabled
 
@@ -12087,8 +12088,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Greybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-gb_beagleplay /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gb_beagleplay /bin/true`
 
 ## KMI_039: Kernel module `gb_es2` is disabled
 
@@ -12100,8 +12101,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Greybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install gb_es2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install gb_es2 /bin/true`
 
 ## KMI_040: Kernel module `greybus` is disabled
 
@@ -12113,8 +12114,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Greybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install greybus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install greybus /bin/true`
 
 ## KMI_041: Kernel module `hd44780` is disabled
 
@@ -12126,8 +12127,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hd44780
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hd44780 /bin/true`
 
 ## KMI_042: Kernel module `hd44780_common` is disabled
 
@@ -12139,8 +12140,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-hd44780_common /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hd44780_common /bin/true`
 
 ## KMI_043: Kernel module `ht16k33` is disabled
 
@@ -12152,8 +12153,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ht16k33
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ht16k33 /bin/true`
 
 ## KMI_044: Kernel module `i82092` is disabled
 
@@ -12165,8 +12166,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 PCMCIA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install i82092
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i82092 /bin/true`
 
 ## KMI_045: Kernel module `i8254` is disabled
 
@@ -12178,8 +12179,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Counter subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install i8254
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install i8254 /bin/true`
 
 ## KMI_046: Kernel module `idt_89hpesx` is disabled
 
@@ -12191,8 +12192,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install idt_89hpesx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install idt_89hpesx /bin/true`
 
 ## KMI_047: Kernel module `idt_gen2` is disabled
 
@@ -12204,8 +12205,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install idt_gen2
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install idt_gen2 /bin/true`
 
 ## KMI_048: Kernel module `idt_gen3` is disabled
 
@@ -12217,8 +12218,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install idt_gen3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install idt_gen3 /bin/true`
 
 ## KMI_049: Kernel module `idtcps` is disabled
 
@@ -12230,8 +12231,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install idtcps
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install idtcps /bin/true`
 
 ## KMI_050: Kernel module `img_ascii_lcd` is disabled
 
@@ -12243,8 +12244,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-img_ascii_lcd /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install img_ascii_lcd /bin/true`
 
 ## KMI_051: Kernel module `industrialio` is disabled
 
@@ -12256,8 +12257,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. IIO sensors.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-industrialio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install industrialio /bin/true`
 
 ## KMI_052: Kernel module `intel_qep` is disabled
 
@@ -12269,8 +12270,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Counter subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install intel_qep
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_qep /bin/true`
 
 ## KMI_053: Kernel module `intel_th` is disabled
 
@@ -12282,8 +12283,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Intel
 TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install intel_th
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th /bin/true`
 
 ## KMI_054: Kernel module `intel_th_acpi` is disabled
 
@@ -12295,8 +12296,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_acpi /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_acpi /bin/true`
 
 ## KMI_055: Kernel module `intel_th_gth` is disabled
 
@@ -12308,8 +12309,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_gth /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_gth /bin/true`
 
 ## KMI_056: Kernel module `intel_th_msu` is disabled
 
@@ -12321,8 +12322,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_msu /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_msu /bin/true`
 
 ## KMI_057: Kernel module `intel_th_msu_sink` is disabled
 
@@ -12334,8 +12335,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_msu_sink /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_msu_sink /bin/true`
 
 ## KMI_058: Kernel module `intel_th_pci` is disabled
 
@@ -12347,8 +12348,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_pci /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_pci /bin/true`
 
 ## KMI_059: Kernel module `intel_th_pti` is disabled
 
@@ -12360,8 +12361,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_pti /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_pti /bin/true`
 
 ## KMI_060: Kernel module `intel_th_sth` is disabled
 
@@ -12373,8 +12374,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-intel_th_sth /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install intel_th_sth /bin/true`
 
 ## KMI_061: Kernel module `interrupt_cnt` is disabled
 
@@ -12386,8 +12387,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Counter subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-interrupt_cnt /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install interrupt_cnt /bin/true`
 
 ## KMI_062: Kernel module `ipack` is disabled
 
@@ -12398,8 +12399,8 @@ Prohibits the kernel module `ipack` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. IPACK.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ipack
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ipack /bin/true`
 
 ## KMI_063: Kernel module `ipoctal` is disabled
 
@@ -12410,8 +12411,8 @@ Prohibits the kernel module `ipoctal` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. IPACK.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ipoctal
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ipoctal /bin/true`
 
 ## KMI_064: Kernel module `kcomedilib` is disabled
 
@@ -12423,8 +12424,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Data acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kcomedilib
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kcomedilib /bin/true`
 
 ## KMI_065: Kernel module `ks0108` is disabled
 
@@ -12436,8 +12437,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ks0108
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ks0108 /bin/true`
 
 ## KMI_066: Kernel module `lattice_ecp3_config` is disabled
 
@@ -12449,8 +12450,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-lattice_ecp3_config /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lattice_ecp3_config /bin/true`
 
 ## KMI_067: Kernel module `lattice_sysconfig` is disabled
 
@@ -12462,8 +12463,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-lattice_sysconfig /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lattice_sysconfig /bin/true`
 
 ## KMI_068: Kernel module `lattice_sysconfig_spi` is disabled
 
@@ -12475,8 +12476,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-lattice_sysconfig_spi /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lattice_sysconfig_spi /bin/true`
 
 ## KMI_069: Kernel module `lcd2s` is disabled
 
@@ -12488,8 +12489,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lcd2s
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lcd2s /bin/true`
 
 ## KMI_070: Kernel module `line_display` is disabled
 
@@ -12501,8 +12502,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-line_display /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install line_display /bin/true`
 
 ## KMI_071: Kernel module `lp` is disabled
 
@@ -12514,8 +12515,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Parallel
 port.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lp /bin/true`
 
 ## KMI_072: Kernel module `machxo2_spi` is disabled
 
@@ -12527,8 +12528,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install machxo2_spi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install machxo2_spi /bin/true`
 
 ## KMI_073: Kernel module `matrox_w1` is disabled
 
@@ -12540,8 +12541,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install matrox_w1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install matrox_w1 /bin/true`
 
 ## KMI_074: Kernel module `max6959` is disabled
 
@@ -12553,8 +12554,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install max6959
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install max6959 /bin/true`
 
 ## KMI_075: Kernel module `mcb` is disabled
 
@@ -12566,8 +12567,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. MEN
 Chameleon.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcb /bin/true`
 
 ## KMI_076: Kernel module `mcb_lpc` is disabled
 
@@ -12579,8 +12580,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. MEN
 Chameleon.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcb_lpc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcb_lpc /bin/true`
 
 ## KMI_077: Kernel module `mcb_pci` is disabled
 
@@ -12592,8 +12593,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. MEN
 Chameleon.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcb_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcb_pci /bin/true`
 
 ## KMI_078: Kernel module `mchp_pci1xxxx_gp` is disabled
 
@@ -12605,8 +12606,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-mchp_pci1xxxx_gp /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mchp_pci1xxxx_gp /bin/true`
 
 ## KMI_079: Kernel module `mchp_pci1xxxx_gpio` is disabled
 
@@ -12618,8 +12619,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-mchp_pci1xxxx_gpio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mchp_pci1xxxx_gpio /bin/true`
 
 ## KMI_080: Kernel module `mchp_pci1xxxx_otpe2p` is disabled
 
@@ -12631,8 +12632,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-mchp_pci1xxxx_otpe2p /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mchp_pci1xxxx_otpe2p /bin/true`
 
 ## KMI_081: Kernel module `microchip_spi` is disabled
 
@@ -12644,8 +12645,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-microchip_spi /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install microchip_spi /bin/true`
 
 ## KMI_082: Kernel module `most_cdev` is disabled
 
@@ -12657,8 +12658,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. MOST, automotive.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install most_cdev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install most_cdev /bin/true`
 
 ## KMI_083: Kernel module `most_core` is disabled
 
@@ -12670,8 +12671,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. MOST, automotive.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install most_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install most_core /bin/true`
 
 ## KMI_084: Kernel module `most_snd` is disabled
 
@@ -12683,8 +12684,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. MOST,
 automotive.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install most_snd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install most_snd /bin/true`
 
 ## KMI_085: Kernel module `most_usb` is disabled
 
@@ -12696,8 +12697,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. MOST,
 automotive.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install most_usb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install most_usb /bin/true`
 
 ## KMI_086: Kernel module `nsm` is disabled
 
@@ -12709,8 +12710,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Misc PCIe
 appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install nsm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nsm /bin/true`
 
 ## KMI_087: Kernel module `ntb` is disabled
 
@@ -12722,8 +12723,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module.
 Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb /bin/true`
 
 ## KMI_088: Kernel module `ntb_msi_test` is disabled
 
@@ -12735,8 +12736,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ntb_msi_test /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb_msi_test /bin/true`
 
 ## KMI_089: Kernel module `ntb_netdev` is disabled
 
@@ -12748,8 +12749,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntb_netdev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb_netdev /bin/true`
 
 ## KMI_090: Kernel module `ntb_perf` is disabled
 
@@ -12761,8 +12762,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntb_perf
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb_perf /bin/true`
 
 ## KMI_091: Kernel module `ntb_pingpong` is disabled
 
@@ -12774,8 +12775,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ntb_pingpong /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb_pingpong /bin/true`
 
 ## KMI_092: Kernel module `ntb_tool` is disabled
 
@@ -12787,8 +12788,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntb_tool
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb_tool /bin/true`
 
 ## KMI_093: Kernel module `ntb_transport` is disabled
 
@@ -12800,8 +12801,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Non-transparent bridge.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-ntb_transport /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntb_transport /bin/true`
 
 ## KMI_094: Kernel module `panel` is disabled
 
@@ -12813,8 +12814,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install panel
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install panel /bin/true`
 
 ## KMI_095: Kernel module `parport` is disabled
 
@@ -12826,8 +12827,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Parallel port.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install parport
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install parport /bin/true`
 
 ## KMI_096: Kernel module `parport_cs` is disabled
 
@@ -12839,8 +12840,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Parallel port.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install parport_cs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install parport_cs /bin/true`
 
 ## KMI_097: Kernel module `parport_pc` is disabled
 
@@ -12852,8 +12853,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Parallel port.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install parport_pc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install parport_pc /bin/true`
 
 ## KMI_098: Kernel module `parport_serial` is disabled
 
@@ -12865,8 +12866,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Parallel port.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-parport_serial /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install parport_serial /bin/true`
 
 ## KMI_099: Kernel module `pcmcia` is disabled
 
@@ -12878,8 +12879,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 PCMCIA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pcmcia
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pcmcia /bin/true`
 
 ## KMI_100: Kernel module `pcmcia_core` is disabled
 
@@ -12891,8 +12892,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. PCMCIA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pcmcia_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pcmcia_core /bin/true`
 
 ## KMI_101: Kernel module `pcmcia_rsrc` is disabled
 
@@ -12904,8 +12905,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. PCMCIA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pcmcia_rsrc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pcmcia_rsrc /bin/true`
 
 ## KMI_102: Kernel module `pd6729` is disabled
 
@@ -12917,8 +12918,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 PCMCIA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pd6729
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pd6729 /bin/true`
 
 ## KMI_103: Kernel module `phantom` is disabled
 
@@ -12930,8 +12931,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install phantom
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install phantom /bin/true`
 
 ## KMI_104: Kernel module `ppdev` is disabled
 
@@ -12943,8 +12944,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Parallel port.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ppdev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ppdev /bin/true`
 
 ## KMI_105: Kernel module `rio_cm` is disabled
 
@@ -12956,8 +12957,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rio_cm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rio_cm /bin/true`
 
 ## KMI_106: Kernel module `rio_mport_cdev` is disabled
 
@@ -12969,8 +12970,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-rio_mport_cdev /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rio_mport_cdev /bin/true`
 
 ## KMI_107: Kernel module `rio_scan` is disabled
 
@@ -12982,8 +12983,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install rio_scan
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install rio_scan /bin/true`
 
 ## KMI_108: Kernel module `seg_led_gpio` is disabled
 
@@ -12995,8 +12996,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Auxiliary displays.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-seg_led_gpio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install seg_led_gpio /bin/true`
 
 ## KMI_109: Kernel module `sgi_w1` is disabled
 
@@ -13008,8 +13009,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sgi_w1
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sgi_w1 /bin/true`
 
 ## KMI_110: Kernel module `siox_bus_gpio` is disabled
 
@@ -13021,8 +13022,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. SIOX.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-siox_bus_gpio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install siox_bus_gpio /bin/true`
 
 ## KMI_111: Kernel module `siox_core` is disabled
 
@@ -13034,8 +13035,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. SIOX.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install siox_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install siox_core /bin/true`
 
 ## KMI_112: Kernel module `slimbus` is disabled
 
@@ -13047,8 +13048,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 SLIMbus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install slimbus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install slimbus /bin/true`
 
 ## KMI_113: Kernel module `smpro_errmon` is disabled
 
@@ -13060,8 +13061,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-smpro_errmon /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smpro_errmon /bin/true`
 
 ## KMI_114: Kernel module `smpro_misc` is disabled
 
@@ -13073,8 +13074,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install smpro_misc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smpro_misc /bin/true`
 
 ## KMI_115: Kernel module `stm_console` is disabled
 
@@ -13086,8 +13087,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install stm_console
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install stm_console /bin/true`
 
 ## KMI_116: Kernel module `stm_core` is disabled
 
@@ -13099,8 +13100,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Intel
 TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install stm_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install stm_core /bin/true`
 
 ## KMI_117: Kernel module `stm_ftrace` is disabled
 
@@ -13112,8 +13113,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install stm_ftrace
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install stm_ftrace /bin/true`
 
 ## KMI_118: Kernel module `stm_heartbeat` is disabled
 
@@ -13125,8 +13126,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-stm_heartbeat /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install stm_heartbeat /bin/true`
 
 ## KMI_119: Kernel module `stm_p_basic` is disabled
 
@@ -13138,8 +13139,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install stm_p_basic
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install stm_p_basic /bin/true`
 
 ## KMI_120: Kernel module `stm_p_sys_t` is disabled
 
@@ -13151,8 +13152,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Intel TH / STM tracing.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install stm_p_sys_t
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install stm_p_sys_t /bin/true`
 
 ## KMI_121: Kernel module `tpci200` is disabled
 
@@ -13163,8 +13164,8 @@ Prohibits the kernel module `tpci200` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. IPACK.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tpci200
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tpci200 /bin/true`
 
 ## KMI_122: Kernel module `tps6594_esm` is disabled
 
@@ -13176,8 +13177,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tps6594_esm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tps6594_esm /bin/true`
 
 ## KMI_123: Kernel module `tps6594_pfsm` is disabled
 
@@ -13189,8 +13190,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc PCIe appliances.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-tps6594_pfsm /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tps6594_pfsm /bin/true`
 
 ## KMI_124: Kernel module `tsi721_mport` is disabled
 
@@ -13202,8 +13203,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. RapidIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-tsi721_mport /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tsi721_mport /bin/true`
 
 ## KMI_125: Kernel module `uio` is disabled
 
@@ -13215,8 +13216,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. UIO,
 DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio /bin/true`
 
 ## KMI_126: Kernel module `uio_aec` is disabled
 
@@ -13228,8 +13229,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. UIO,
 DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio_aec
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_aec /bin/true`
 
 ## KMI_127: Kernel module `uio_cif` is disabled
 
@@ -13241,8 +13242,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. UIO,
 DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio_cif
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_cif /bin/true`
 
 ## KMI_128: Kernel module `uio_dfl` is disabled
 
@@ -13254,8 +13255,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. UIO,
 DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio_dfl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_dfl /bin/true`
 
 ## KMI_129: Kernel module `uio_dmem_genirq` is disabled
 
@@ -13267,8 +13268,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-uio_dmem_genirq /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_dmem_genirq /bin/true`
 
 ## KMI_130: Kernel module `uio_hv_generic` is disabled
 
@@ -13280,8 +13281,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-uio_hv_generic /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_hv_generic /bin/true`
 
 ## KMI_131: Kernel module `uio_mf624` is disabled
 
@@ -13293,8 +13294,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio_mf624
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_mf624 /bin/true`
 
 ## KMI_132: Kernel module `uio_netx` is disabled
 
@@ -13306,8 +13307,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. UIO,
 DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio_netx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_netx /bin/true`
 
 ## KMI_133: Kernel module `uio_pci_generic` is disabled
 
@@ -13319,8 +13320,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-uio_pci_generic /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_pci_generic /bin/true`
 
 ## KMI_134: Kernel module `uio_pci_generic_sva` is disabled
 
@@ -13332,8 +13333,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-uio_pci_generic_sva /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_pci_generic_sva /bin/true`
 
 ## KMI_135: Kernel module `uio_pdrv_genirq` is disabled
 
@@ -13345,8 +13346,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-uio_pdrv_genirq /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_pdrv_genirq /bin/true`
 
 ## KMI_136: Kernel module `uio_sercos3` is disabled
 
@@ -13358,8 +13359,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. UIO, DPDK/SPDK userspace drivers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install uio_sercos3
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install uio_sercos3 /bin/true`
 
 ## KMI_137: Kernel module `vfio` is disabled
 
@@ -13370,8 +13371,8 @@ Prohibits the kernel module `vfio` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. VFIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vfio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vfio /bin/true`
 
 ## KMI_138: Kernel module `vfio_iommu_type1` is disabled
 
@@ -13383,8 +13384,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. VFIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-vfio_iommu_type1 /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vfio_iommu_type1 /bin/true`
 
 ## KMI_139: Kernel module `vfio_pci` is disabled
 
@@ -13395,8 +13396,8 @@ Prohibits the kernel module `vfio_pci` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. VFIO.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vfio_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vfio_pci /bin/true`
 
 ## KMI_140: Kernel module `vmk80xx` is disabled
 
@@ -13408,8 +13409,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Data
 acquisition, comedi.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vmk80xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmk80xx /bin/true`
 
 ## KMI_141: Kernel module `w1_ds2405` is disabled
 
@@ -13421,8 +13422,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2405
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2405 /bin/true`
 
 ## KMI_142: Kernel module `w1_ds2406` is disabled
 
@@ -13434,8 +13435,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2406
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2406 /bin/true`
 
 ## KMI_143: Kernel module `w1_ds2408` is disabled
 
@@ -13447,8 +13448,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2408
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2408 /bin/true`
 
 ## KMI_144: Kernel module `w1_ds2413` is disabled
 
@@ -13460,8 +13461,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2413
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2413 /bin/true`
 
 ## KMI_145: Kernel module `w1_ds2423` is disabled
 
@@ -13473,8 +13474,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2423
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2423 /bin/true`
 
 ## KMI_146: Kernel module `w1_ds2430` is disabled
 
@@ -13486,8 +13487,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2430
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2430 /bin/true`
 
 ## KMI_147: Kernel module `w1_ds2431` is disabled
 
@@ -13499,8 +13500,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2431
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2431 /bin/true`
 
 ## KMI_148: Kernel module `w1_ds2433` is disabled
 
@@ -13512,8 +13513,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2433
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2433 /bin/true`
 
 ## KMI_149: Kernel module `w1_ds2438` is disabled
 
@@ -13525,8 +13526,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2438
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2438 /bin/true`
 
 ## KMI_150: Kernel module `w1_ds250x` is disabled
 
@@ -13538,8 +13539,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds250x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds250x /bin/true`
 
 ## KMI_151: Kernel module `w1_ds2780` is disabled
 
@@ -13551,8 +13552,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2780
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2780 /bin/true`
 
 ## KMI_152: Kernel module `w1_ds2781` is disabled
 
@@ -13564,8 +13565,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2781
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2781 /bin/true`
 
 ## KMI_153: Kernel module `w1_ds2805` is disabled
 
@@ -13577,8 +13578,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds2805
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds2805 /bin/true`
 
 ## KMI_154: Kernel module `w1_ds28e04` is disabled
 
@@ -13590,8 +13591,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds28e04
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds28e04 /bin/true`
 
 ## KMI_155: Kernel module `w1_ds28e17` is disabled
 
@@ -13603,8 +13604,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. 1-Wire bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_ds28e17
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_ds28e17 /bin/true`
 
 ## KMI_156: Kernel module `w1_gpio` is disabled
 
@@ -13616,8 +13617,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_gpio
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_gpio /bin/true`
 
 ## KMI_157: Kernel module `w1_smem` is disabled
 
@@ -13629,8 +13630,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_smem
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_smem /bin/true`
 
 ## KMI_158: Kernel module `w1_therm` is disabled
 
@@ -13642,8 +13643,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_therm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_therm /bin/true`
 
 ## KMI_159: Kernel module `w1_uart` is disabled
 
@@ -13655,8 +13656,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install w1_uart
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install w1_uart /bin/true`
 
 ## KMI_160: Kernel module `wire` is disabled
 
@@ -13668,8 +13669,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. 1-Wire
 bus / slave-device driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install wire
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install wire /bin/true`
 
 ## KMI_161: Kernel module `xilinx_core` is disabled
 
@@ -13681,8 +13682,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xilinx_core
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xilinx_core /bin/true`
 
 ## KMI_162: Kernel module `xilinx_pr_decoupler` is disabled
 
@@ -13694,8 +13695,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xilinx_pr_decoupler /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xilinx_pr_decoupler /bin/true`
 
 ## KMI_163: Kernel module `xilinx_selectmap` is disabled
 
@@ -13707,8 +13708,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xilinx_selectmap /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xilinx_selectmap /bin/true`
 
 ## KMI_164: Kernel module `xilinx_spi` is disabled
 
@@ -13720,8 +13721,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. FPGA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xilinx_spi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xilinx_spi /bin/true`
 
 ## KMI_165: Kernel module `xillybus_class` is disabled
 
@@ -13733,8 +13734,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xillybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xillybus_class /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xillybus_class /bin/true`
 
 ## KMI_166: Kernel module `xillybus_core` is disabled
 
@@ -13746,8 +13747,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xillybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xillybus_core /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xillybus_core /bin/true`
 
 ## KMI_167: Kernel module `xillybus_pcie` is disabled
 
@@ -13759,8 +13760,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xillybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xillybus_pcie /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xillybus_pcie /bin/true`
 
 ## KMI_168: Kernel module `xillyusb` is disabled
 
@@ -13772,8 +13773,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Xillybus.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xillyusb
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xillyusb /bin/true`
 
 ## KMI_169: Kernel module `yenta_socket` is disabled
 
@@ -13785,8 +13786,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. PCMCIA.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-yenta_socket /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install yenta_socket /bin/true`
 
 ## KMV_001: Kernel module `acrn` is disabled
 
@@ -13798,8 +13799,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Guest
 helpers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install acrn
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install acrn /bin/true`
 
 ## KMV_002: Kernel module `efi_secret` is disabled
 
@@ -13811,8 +13812,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Confidential computing guests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install efi_secret
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install efi_secret /bin/true`
 
 ## KMV_003: Kernel module `hv_balloon` is disabled
 
@@ -13824,8 +13825,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hv_balloon
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hv_balloon /bin/true`
 
 ## KMV_004: Kernel module `hv_netvsc` is disabled
 
@@ -13837,8 +13838,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hv_netvsc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hv_netvsc /bin/true`
 
 ## KMV_005: Kernel module `hv_sock` is disabled
 
@@ -13850,8 +13851,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hv_sock
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hv_sock /bin/true`
 
 ## KMV_006: Kernel module `hv_storvsc` is disabled
 
@@ -13863,8 +13864,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hv_storvsc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hv_storvsc /bin/true`
 
 ## KMV_007: Kernel module `hv_utils` is disabled
 
@@ -13876,8 +13877,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hv_utils
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hv_utils /bin/true`
 
 ## KMV_008: Kernel module `hv_vmbus` is disabled
 
@@ -13889,8 +13890,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hv_vmbus
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hv_vmbus /bin/true`
 
 ## KMV_009: Kernel module `kvm` is disabled
 
@@ -13901,8 +13902,8 @@ Prohibits the kernel module `kvm` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. Host-side.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kvm
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kvm /bin/true`
 
 ## KMV_010: Kernel module `kvm_amd` is disabled
 
@@ -13914,8 +13915,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Host-side.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kvm_amd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kvm_amd /bin/true`
 
 ## KMV_011: Kernel module `kvm_intel` is disabled
 
@@ -13927,8 +13928,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Host-side.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install kvm_intel
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install kvm_intel /bin/true`
 
 ## KMV_012: Kernel module `mshv_root` is disabled
 
@@ -13940,8 +13941,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Hyper-V.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mshv_root
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mshv_root /bin/true`
 
 ## KMV_013: Kernel module `nitro_enclaves` is disabled
 
@@ -13953,8 +13954,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Confidential computing guests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-nitro_enclaves /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install nitro_enclaves /bin/true`
 
 ## KMV_014: Kernel module `pvcalls_front` is disabled
 
@@ -13966,8 +13967,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pvcalls_front /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pvcalls_front /bin/true`
 
 ## KMV_015: Kernel module `pvpanic` is disabled
 
@@ -13979,8 +13980,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Guest
 helpers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pvpanic
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pvpanic /bin/true`
 
 ## KMV_016: Kernel module `pvpanic_mmio` is disabled
 
@@ -13992,8 +13993,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Guest helpers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-pvpanic_mmio /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pvpanic_mmio /bin/true`
 
 ## KMV_017: Kernel module `sev_guest` is disabled
 
@@ -14005,8 +14006,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Confidential computing guests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install sev_guest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install sev_guest /bin/true`
 
 ## KMV_018: Kernel module `snd_xen_front` is disabled
 
@@ -14018,8 +14019,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-snd_xen_front /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install snd_xen_front /bin/true`
 
 ## KMV_019: Kernel module `tdx_guest` is disabled
 
@@ -14031,8 +14032,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Confidential computing guests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tdx_guest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tdx_guest /bin/true`
 
 ## KMV_020: Kernel module `tsm_report` is disabled
 
@@ -14044,8 +14045,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Confidential computing guests.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tsm_report
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tsm_report /bin/true`
 
 ## KMV_021: Kernel module `vboxguest` is disabled
 
@@ -14057,8 +14058,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. VirtualBox.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vboxguest
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vboxguest /bin/true`
 
 ## KMV_022: Kernel module `vboxvideo` is disabled
 
@@ -14070,8 +14071,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. VirtualBox.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vboxvideo
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vboxvideo /bin/true`
 
 ## KMV_023: Kernel module `vhost` is disabled
 
@@ -14083,8 +14084,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Host-side.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vhost
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vhost /bin/true`
 
 ## KMV_024: Kernel module `vhost_net` is disabled
 
@@ -14096,8 +14097,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Host-side.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vhost_net
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vhost_net /bin/true`
 
 ## KMV_025: Kernel module `vhost_scsi` is disabled
 
@@ -14109,8 +14110,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Host-side.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vhost_scsi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vhost_scsi /bin/true`
 
 ## KMV_026: Kernel module `vhost_vsock` is disabled
 
@@ -14122,8 +14123,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Vsock.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vhost_vsock
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vhost_vsock /bin/true`
 
 ## KMV_027: Kernel module `vmgenid` is disabled
 
@@ -14135,8 +14136,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Guest
 helpers.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vmgenid
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmgenid /bin/true`
 
 ## KMV_028: Kernel module `vmw_balloon` is disabled
 
@@ -14148,8 +14149,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. VMware.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vmw_balloon
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmw_balloon /bin/true`
 
 ## KMV_029: Kernel module `vmw_vmci` is disabled
 
@@ -14161,8 +14162,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 VMware.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vmw_vmci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmw_vmci /bin/true`
 
 ## KMV_030: Kernel module `vmw_vsock_virtio_transport` is disabled
 
@@ -14174,8 +14175,8 @@ the attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Vsock.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-vmw_vsock_virtio_transport /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmw_vsock_virtio_transport /bin/true`
 
 ## KMV_031: Kernel module `vmw_vsock_virtio_transport_common` is disabled
 
@@ -14187,8 +14188,8 @@ reducing the attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Vsock.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-vmw_vsock_virtio_transport_common /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmw_vsock_virtio_transport_common /bin/true`
 
 ## KMV_032: Kernel module `vmw_vsock_vmci_transport` is disabled
 
@@ -14200,8 +14201,8 @@ the attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. VMware.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-vmw_vsock_vmci_transport /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmw_vsock_vmci_transport /bin/true`
 
 ## KMV_033: Kernel module `vmwgfx` is disabled
 
@@ -14213,8 +14214,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 VMware.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vmwgfx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vmwgfx /bin/true`
 
 ## KMV_034: Kernel module `vsock` is disabled
 
@@ -14225,8 +14226,8 @@ Prohibits the kernel module `vsock` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Vsock.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install vsock
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install vsock /bin/true`
 
 ## KMV_035: Kernel module `xen_blkback` is disabled
 
@@ -14238,8 +14239,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_blkback
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_blkback /bin/true`
 
 ## KMV_036: Kernel module `xen_evtchn` is disabled
 
@@ -14251,8 +14252,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_evtchn
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_evtchn /bin/true`
 
 ## KMV_037: Kernel module `xen_fbfront` is disabled
 
@@ -14264,8 +14265,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_fbfront
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_fbfront /bin/true`
 
 ## KMV_038: Kernel module `xen_front_pgdir_shbuf` is disabled
 
@@ -14277,8 +14278,8 @@ attack surface from unused modules that could contain exploitable
 vulnerabilities. Note that as root it's still possible to update the
 configuration and load the module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xen_front_pgdir_shbuf /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_front_pgdir_shbuf /bin/true`
 
 ## KMV_039: Kernel module `xen_gntalloc` is disabled
 
@@ -14290,8 +14291,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xen_gntalloc /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_gntalloc /bin/true`
 
 ## KMV_040: Kernel module `xen_gntdev` is disabled
 
@@ -14303,8 +14304,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_gntdev
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_gntdev /bin/true`
 
 ## KMV_041: Kernel module `xen_hcd` is disabled
 
@@ -14315,8 +14316,8 @@ Prohibits the kernel module `xen_hcd` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_hcd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_hcd /bin/true`
 
 ## KMV_042: Kernel module `xen_netback` is disabled
 
@@ -14328,8 +14329,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_netback
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_netback /bin/true`
 
 ## KMV_043: Kernel module `xen_pciback` is disabled
 
@@ -14341,8 +14342,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_pciback
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_pciback /bin/true`
 
 ## KMV_044: Kernel module `xen_privcmd` is disabled
 
@@ -14354,8 +14355,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_privcmd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_privcmd /bin/true`
 
 ## KMV_045: Kernel module `xen_scsiback` is disabled
 
@@ -14367,8 +14368,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xen_scsiback /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_scsiback /bin/true`
 
 ## KMV_046: Kernel module `xen_tpmfront` is disabled
 
@@ -14380,8 +14381,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install
-xen_tpmfront /bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_tpmfront /bin/true`
 
 ## KMV_047: Kernel module `xen_wdt` is disabled
 
@@ -14392,8 +14393,8 @@ Prohibits the kernel module `xen_wdt` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xen_wdt
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xen_wdt /bin/true`
 
 ## KMV_048: Kernel module `xenfs` is disabled
 
@@ -14404,8 +14405,8 @@ Prohibits the kernel module `xenfs` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Xen.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install xenfs
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install xenfs /bin/true`
 
 ## KML_001: Kernel module `asus_acpi` is disabled
 
@@ -14417,8 +14418,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Asus_wmi, removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install asus_acpi
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install asus_acpi /bin/true`
 
 ## KML_002: Kernel module `ath_pci` is disabled
 
@@ -14430,8 +14431,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Ath5k/ath9k.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ath_pci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ath_pci /bin/true`
 
 ## KML_003: Kernel module `bcm43xx` is disabled
 
@@ -14443,8 +14444,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 B43/brcm*, removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bcm43xx
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bcm43xx /bin/true`
 
 ## KML_004: Kernel module `de4x5` is disabled
 
@@ -14456,8 +14457,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Tulip,
 removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install de4x5
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install de4x5 /bin/true`
 
 ## KML_005: Kernel module `eepro100` is disabled
 
@@ -14469,8 +14470,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. E100,
 removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install eepro100
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install eepro100 /bin/true`
 
 ## KML_006: Kernel module `eth1394` is disabled
 
@@ -14482,8 +14483,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Firewire_net, removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install eth1394
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install eth1394 /bin/true`
 
 ## KML_007: Kernel module `prism54` is disabled
 
@@ -14495,8 +14496,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. P54,
 removed upstream.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install prism54
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install prism54 /bin/true`
 
 ## KMS_001: Kernel module `apds9802als` is disabled
 
@@ -14508,8 +14509,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install apds9802als
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install apds9802als /bin/true`
 
 ## KMS_002: Kernel module `apds990x` is disabled
 
@@ -14521,8 +14522,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install apds990x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install apds990x /bin/true`
 
 ## KMS_003: Kernel module `at24` is disabled
 
@@ -14534,8 +14535,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install at24
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install at24 /bin/true`
 
 ## KMS_004: Kernel module `at25` is disabled
 
@@ -14547,8 +14548,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install at25
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install at25 /bin/true`
 
 ## KMS_005: Kernel module `bh1770glc` is disabled
 
@@ -14560,8 +14561,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install bh1770glc
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install bh1770glc /bin/true`
 
 ## KMS_006: Kernel module `brd` is disabled
 
@@ -14573,8 +14574,8 @@ unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. RAM block
 device.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install brd
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install brd /bin/true`
 
 ## KMS_007: Kernel module `ds1682` is disabled
 
@@ -14586,8 +14587,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ds1682
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ds1682 /bin/true`
 
 ## KMS_008: Kernel module `ee1004` is disabled
 
@@ -14599,8 +14600,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ee1004
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ee1004 /bin/true`
 
 ## KMS_009: Kernel module `fwctl` is disabled
 
@@ -14612,8 +14613,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Device
 firmware control interface, new subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install fwctl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fwctl /bin/true`
 
 ## KMS_010: Kernel module `hmc6352` is disabled
 
@@ -14625,8 +14626,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install hmc6352
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install hmc6352 /bin/true`
 
 ## KMS_011: Kernel module `ics932s401` is disabled
 
@@ -14638,8 +14639,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ics932s401
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ics932s401 /bin/true`
 
 ## KMS_012: Kernel module `isl29003` is disabled
 
@@ -14651,8 +14652,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install isl29003
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install isl29003 /bin/true`
 
 ## KMS_013: Kernel module `isl29020` is disabled
 
@@ -14664,8 +14665,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install isl29020
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install isl29020 /bin/true`
 
 ## KMS_014: Kernel module `ks8995` is disabled
 
@@ -14677,8 +14678,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SPI
 ethernet/switch chips, embedded.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ks8995
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ks8995 /bin/true`
 
 ## KMS_015: Kernel module `lan9252` is disabled
 
@@ -14690,8 +14691,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SPI
 ethernet/switch chips, embedded.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lan9252
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lan9252 /bin/true`
 
 ## KMS_016: Kernel module `lis3lv02d` is disabled
 
@@ -14703,8 +14704,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install lis3lv02d
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install lis3lv02d /bin/true`
 
 ## KMS_017: Kernel module `m24lr` is disabled
 
@@ -14716,8 +14717,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install m24lr
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install m24lr /bin/true`
 
 ## KMS_018: Kernel module `max6875` is disabled
 
@@ -14729,8 +14730,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install max6875
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install max6875 /bin/true`
 
 ## KMS_019: Kernel module `mcp251x` is disabled
 
@@ -14742,8 +14743,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. SPI
 ethernet/switch chips, embedded.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mcp251x
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mcp251x /bin/true`
 
 ## KMS_020: Kernel module `mctp` is disabled
 
@@ -14755,8 +14756,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Management Component Transport, BMC traffic.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mctp
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mctp /bin/true`
 
 ## KMS_021: Kernel module `microcode` is disabled
 
@@ -14769,8 +14770,8 @@ that as root it's still possible to update the configuration and load the
 module. Late CPU microcode loader. Deprecated, modern systems load microcode
 early from initrd.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install microcode
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install microcode /bin/true`
 
 ## KMS_022: Kernel module `mlx5_fwctl` is disabled
 
@@ -14782,8 +14783,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Device firmware control interface, new subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install mlx5_fwctl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install mlx5_fwctl /bin/true`
 
 ## KMS_023: Kernel module `ntsync` is disabled
 
@@ -14795,8 +14796,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Wine
 NT-sync primitive. Gaming workstations may want it, servers never.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ntsync
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ntsync /bin/true`
 
 ## KMS_024: Kernel module `pds_fwctl` is disabled
 
@@ -14808,8 +14809,8 @@ surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
 module. Device firmware control interface, new subsystem.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install pds_fwctl
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install pds_fwctl /bin/true`
 
 ## KMS_025: Kernel module `peci` is disabled
 
@@ -14821,8 +14822,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Intel
 PECI monitoring.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install peci
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install peci /bin/true`
 
 ## KMS_026: Kernel module `peci_cpu` is disabled
 
@@ -14834,8 +14835,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Intel
 PECI monitoring.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install peci_cpu
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install peci_cpu /bin/true`
 
 ## KMS_027: Kernel module `tsl2550` is disabled
 
@@ -14847,8 +14848,8 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. Misc
 i2c sensors/EEPROMs, low risk, disable on servers as a batch.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install tsl2550
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install tsl2550 /bin/true`
 
 ## KMS_028: Kernel module `ublk_drv` is disabled
 
@@ -14860,5 +14861,5 @@ from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module.
 Userspace block driver.
 
-**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with: `install ublk_drv
-/bin/true`
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install ublk_drv /bin/true`

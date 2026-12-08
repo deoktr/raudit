@@ -12,12 +12,10 @@ use raudit_modules::pam;
 // lives in an included file (`common-password`, `system-auth`...), the module
 // flattens the includes so both layouts are read the same way.
 //
-// FIXME:
-// The thresholds of the modules (`minlen`, `deny`, `unlock_time`...) can be set
-// on the rule or in the configuration file of the module
-// (`/etc/security/pwquality.conf`, `/etc/security/faillock.conf`...), the rule
-// winning over the file. Only the rules are read, a threshold left to a
-// configuration file is reported as undetermined instead of guessed.
+// The thresholds of the modules (`minlen`, `deny`, `unlock_time`, `delay`...)
+// can be set on the rule or in the configuration file of the module
+// (`/etc/security/pwquality.conf`, `/etc/security/faillock.conf`,
+// `/etc/login.defs`), the rule winning over the file, both are read.
 
 pub fn add_checks() {
     check::Check::new(
@@ -32,8 +30,6 @@ pub fn add_checks() {
     .with_fix("Add an account stack to `/etc/pam.d/passwd`, `@include common-account` where the stacks are split into shared files (before `@include common-password`), `account required pam_unix.so` followed by `account requisite pam_deny.so` otherwise. The bracketed control the shared account files often ship, `account [success=1 new_authtok_reqd=done default=ignore] pam_unix.so`, is accepted as well and lets an expired password go through the change instead of refusing it.")
     .register();
 
-    // TODO: read the thresholds from /etc/security/pwquality.conf, only the ones
-    // written on the rule are seen here
     check::Check::new(
         "PAM_002",
         "PAM service `passwd` enforces password quality with `pam_pwquality`",
@@ -49,11 +45,15 @@ pub fn add_checks() {
                     "pam_pwquality",
                     "minlen",
                     14,
-                    (
-                        check::CheckState::Warning,
-                        Some(
-                            "no `minlen` flag, `/etc/security/pwquality.conf` or the module default (8) decides"
-                                .to_string(),
+                    pam::check_pwquality_conf_min(
+                        "minlen",
+                        14,
+                        (
+                            check::CheckState::Warning,
+                            Some(
+                                "no `minlen` flag nor `pwquality.conf` setting, the module default (8) applies"
+                                    .to_string(),
+                            ),
                         ),
                     ),
                 ),
@@ -61,7 +61,7 @@ pub fn add_checks() {
         },
         vec![pam::init_pam],
     )
-    .with_description("`pam_pwquality` prompts for the new password, checks it against a dictionary and a set of rules (length, character classes, similarity with the old password, palindromes, the user's own name) and only then hands it to `pam_unix`. Without it every password is accepted and a short or dictionary one falls to an offline attack on `/etc/shadow` in minutes, no matter how strong the hashing algorithm is. It replaced `pam_cracklib` and is backward compatible with its options. The thresholds live on the rule or in `/etc/security/pwquality.conf`, the rule winning, and only the rule is read here: an unset `minlen` is a warning, the module default of 8 being below the bar. Impact: users are rejected at change time, and automation setting passwords without a human (`chpasswd`, provisioning scripts) has to provide passwords that pass, unless `enforce_for_root` is left off, which is the default and lets root set a weak password with only a printed warning.")
+    .with_description("`pam_pwquality` prompts for the new password, checks it against a dictionary and a set of rules (length, character classes, similarity with the old password, palindromes, the user's own name) and only then hands it to `pam_unix`. Without it every password is accepted and a short or dictionary one falls to an offline attack on `/etc/shadow` in minutes, no matter how strong the hashing algorithm is. It replaced `pam_cracklib` and is backward compatible with its options. The thresholds live on the rule or in `/etc/security/pwquality.conf`, the rule winning (the `pwquality.conf.d/*.conf` drop-ins are read before `pwquality.conf`, the later value winning): a `minlen` set in neither is a warning, the module default of 8 being below the bar. Impact: users are rejected at change time, and automation setting passwords without a human (`chpasswd`, provisioning scripts) has to provide passwords that pass, unless `enforce_for_root` is left off, which is the default and lets root set a weak password with only a printed warning.")
     .with_fix("Add `password requisite pam_pwquality.so retry=3 minlen=14 difok=3` to the password stack of `/etc/pam.d/passwd`, or set the thresholds in `/etc/security/pwquality.conf` where the service includes a shared password stack: `minlen = 14`, `retry = 3`, `difok = 3`, and `dcredit = -1`, `ucredit = -1`, `lcredit = -1`, `ocredit = -1` to require one character of each class. Add `enforce_for_root` to refuse weak passwords set by root too.")
     .register();
 
@@ -70,7 +70,7 @@ pub fn add_checks() {
         "PAM service `passwd` hashes new passwords with yescrypt",
         Severity::High,
         vec!["pam", "server", "workstation"],
-        || pam::check_yescrypt("passwd", "password", "required", "pam_unix"),
+        || pam::check_yescrypt("passwd", "password", pam::CONTROL_ANY, "pam_unix"),
         vec![pam::init_pam],
     )
     .with_description("yescrypt is memory-hard, cracking a leaked `/etc/shadow` costs orders of magnitude more than against the MD5 or SHA-crypt hashes an explicit `pam_unix` algorithm flag selects, and the GPUs an attacker rents buy far less than against `sha512crypt`. A rule setting no algorithm flag is accepted, `pam_unix` then takes the algorithm from `ENCRYPT_METHOD` and the work factor from `YESCRYPT_COST_FACTOR` in `/etc/login.defs`. Only the passwords changed after the switch are hashed with it, the existing ones keep their algorithm until their owner changes them. Impact: the cost is paid on every authentication as well as on every change, a slower login that also lets an attacker burn CPU by failing logins on purpose.")
@@ -149,7 +149,6 @@ pub fn add_checks() {
     .with_fix("Add `auth required pam_wheel.so use_uid` to `/etc/pam.d/su`, after the `pam_rootok` rule, create the group with `groupadd wheel` when the system has none and put the administrators in it with `gpasswd -a <user> wheel`. Where the administrators live in another group, use `auth required pam_wheel.so use_uid group=sudo` instead, and drop any `trust` or `deny` flag. Verify that `su -` from an account outside the group is refused without a password prompt.")
     .register();
 
-    // TODO: check the thresholds, they usually live in /etc/security/faillock.conf
     check::Check::new(
         "PAM_024",
         "PAM service `login` locks accounts after repeated failures with `pam_faillock`",
@@ -166,17 +165,22 @@ pub fn add_checks() {
                     "pam_faillock",
                     &["preauth", "authsucc"],
                 ),
+                pam::check_faillock_setting("login", "deny", 3, |v| (1..=5).contains(&v), "between 1 and 5"),
+                pam::check_faillock_setting(
+                    "login",
+                    "unlock_time",
+                    600,
+                    |v| v == 0 || v >= 900,
+                    "0 (never) or >= 900",
+                ),
             ])
         },
         vec![pam::init_pam],
     )
-    .with_description("`pam_faillock` counts the consecutive authentication failures of each account in `/run/faillock` and refuses it once `deny` is reached, which is what turns an unlimited password guessing game into a handful of tries. Without it an attacker with console, serial or terminal access brute-forces a password at the speed of the prompt. Three records make it work and the two that matter are checked: `authfail` writes the failure down, without it nothing is counted and no account is ever locked, and `preauth` refuses an already locked account before asking for a password while `authsucc` clears the counter on success, without one of them a locked account is still prompted and unrelated failures accumulate. The thresholds (`deny`, `unlock_time`, `fail_interval`, `even_deny_root`) belong in `/etc/security/faillock.conf`, the module defaults being `deny=3`, `unlock_time=600` and `fail_interval=900`, and an `account required pam_faillock.so` rule is what keeps a locked account out of the services that authenticate it another way, a key or a certificate for example. `pam_tally2` is gone from linux-pam since 1.4, a stack still using it locks nobody. Impact: a lockout is a denial of service an attacker can trigger on purpose against an account he knows, root is spared by default (`even_deny_root` opts it in) and a short `unlock_time` bounds it.")
+    .with_description("`pam_faillock` counts the consecutive authentication failures of each account in `/run/faillock` and refuses it once `deny` is reached, which is what turns an unlimited password guessing game into a handful of tries. Without it an attacker with console, serial or terminal access brute-forces a password at the speed of the prompt. Three records make it work and the two that matter are checked: `authfail` writes the failure down, without it nothing is counted and no account is ever locked, and `preauth` refuses an already locked account before asking for a password while `authsucc` clears the counter on success, without one of them a locked account is still prompted and unrelated failures accumulate. The thresholds (`deny`, `unlock_time`, `fail_interval`, `even_deny_root`) belong in `/etc/security/faillock.conf`, the module defaults being `deny=3`, `unlock_time=600` and `fail_interval=900`; `deny` must be between 1 and 5 and `unlock_time` 0 (manual unlock) or at least 900, read from the rule first then from the file, and an `account required pam_faillock.so` rule is what keeps a locked account out of the services that authenticate it another way, a key or a certificate for example. `pam_tally2` is gone from linux-pam since 1.4, a stack still using it locks nobody. Impact: a lockout is a denial of service an attacker can trigger on purpose against an account he knows, root is spared by default (`even_deny_root` opts it in) and a short `unlock_time` bounds it.")
     .with_fix("Wrap the auth stack of `/etc/pam.d/login` (or `common-auth`) with the two records, `auth required pam_faillock.so preauth silent deny=5 unlock_time=900` before the `pam_unix` rule and `auth [default=die] pam_faillock.so authfail deny=5 unlock_time=900` after it, add `account required pam_faillock.so` to the account stack, and keep the thresholds in `/etc/security/faillock.conf` rather than on the rules. `faillock` shows the counters, `faillock --user <name> --reset` unlocks an account.")
     .register();
 
-    // TODO: reduce to 1s ?
-    // TODO: read the configuration file to see if it's configured correctly, there is a check
-    // already ready for login.defs
     check::Check::new(
         "PAM_030",
         "PAM service `login` has rule `auth optional pam_faildelay` with `delay` >= 4000000",
@@ -185,28 +189,12 @@ pub fn add_checks() {
         || {
             check::require_all([
                 pam::check_rule("login", "auth", "optional", "pam_faildelay"),
-                // TODO: add a check::or function to either check here or in
-                // the configuration?
-                pam::check_rule_flag_min(
-                    "login",
-                    "auth",
-                    "optional",
-                    "pam_faildelay",
-                    "delay",
-                    4_000_000,
-                    (
-                        check::CheckState::Warning,
-                        Some(
-                            "no `delay` flag, `FAIL_DELAY` from `/etc/login.defs` decides, in seconds"
-                                .to_string(),
-                        ),
-                    ),
-                ),
+                pam::check_faildelay("login", 4_000_000),
             ])
         },
-        vec![pam::init_pam],
+        vec![pam::init_pam, raudit_modules::login_defs::init_login_defs],
     )
-    .with_description("`pam_faildelay` holds a failed authentication for a while before the failure reaches the caller, which buys two things: guessing a password at the console costs seconds per attempt instead of milliseconds, and the pause covers the timing difference between an unknown account and a wrong password, an enumeration oracle `pam_unix` offers for free. The value on the rule is in microseconds, `delay=4000000` being 4 seconds, and without it the module takes `FAIL_DELAY` from `/etc/login.defs`, in seconds, which is not read here, hence the warning. The rule is `optional` because the module only returns `PAM_IGNORE`, it never decides the outcome of the stack. The delay and the account lockout are complementary, one slows every attempt down and the other caps their number. Impact: a user who mistypes waits, and automation authenticating in a loop with a wrong credential slows down by the same amount.")
+    .with_description("`pam_faildelay` holds a failed authentication for a while before the failure reaches the caller, which buys two things: guessing a password at the console costs seconds per attempt instead of milliseconds, and the pause covers the timing difference between an unknown account and a wrong password, an enumeration oracle `pam_unix` offers for free. The value on the rule is in microseconds, `delay=4000000` being 4 seconds, and without it the module takes `FAIL_DELAY` from `/etc/login.defs`, in seconds, which is read as the fallback, neither being set is a warning. The rule is `optional` because the module only returns `PAM_IGNORE`, it never decides the outcome of the stack. The delay and the account lockout are complementary, one slows every attempt down and the other caps their number. Impact: a user who mistypes waits, and automation authenticating in a loop with a wrong credential slows down by the same amount.")
     .with_fix("Set `auth optional pam_faildelay.so delay=4000000` in `/etc/pam.d/login`, raising the value of the rule where it is already present with a shorter delay, or `FAIL_DELAY 4` in `/etc/login.defs` for the services that do not use the module.")
     .register();
 }

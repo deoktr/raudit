@@ -30,7 +30,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The hostname file should be owned by root to prevent unauthorized modification of the system hostname, which could affect network identification and log attribution.")
-    .with_fix("chown root:root /etc/hostname")
+    .with_fix("`chown root:root /etc/hostname`")
     .register();
 
     check::Check::new(
@@ -42,7 +42,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The hostname file should have appropriate permissions to prevent unauthorized modification.")
-    .with_fix("chmod 644 /etc/hostname")
+    .with_fix("`chmod 644 /etc/hostname`")
     .register();
 
     check::Check::new(
@@ -54,7 +54,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The machine-id file should be owned by root. Tampering with machine-id can break logging, licensing, and other system identification mechanisms.")
-    .with_fix("chown root:root /etc/machine-id")
+    .with_fix("`chown root:root /etc/machine-id`")
     .register();
 
     check::Check::new(
@@ -66,7 +66,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The machine-id should be read-only to prevent unauthorized changes. Some systems may not have this file.")
-    .with_fix("chmod 444 /etc/machine-id")
+    .with_fix("`chmod 444 /etc/machine-id`")
     .register();
 
     check::Check::new(
@@ -77,8 +77,8 @@ pub fn add_checks() {
         || base::check_file_owner_id("/etc/hosts", 0, 0),
         vec![],
     )
-    .with_description("The /etc/hosts file controls hostname resolution. Non-root ownership could allow an attacker to redirect traffic by modifying DNS entries, enabling man-in-the-middle attacks.")
-    .with_fix("chown root:root /etc/hosts")
+    .with_description("The `/etc/hosts` file controls hostname resolution. Non-root ownership could allow an attacker to redirect traffic by modifying DNS entries, enabling man-in-the-middle attacks.")
+    .with_fix("`chown root:root /etc/hosts`")
     .register();
 
     check::Check::new(
@@ -89,8 +89,8 @@ pub fn add_checks() {
         || base::check_file_permission("/etc/hosts", 0o644),
         vec![],
     )
-    .with_description("The /etc/hosts file should have restrictive permissions to prevent unauthorized modification of hostname resolution, which could redirect traffic to malicious servers.")
-    .with_fix("chmod 644 /etc/hosts")
+    .with_description("The `/etc/hosts` file should have restrictive permissions to prevent unauthorized modification of hostname resolution, which could redirect traffic to malicious servers.")
+    .with_fix("`chmod 644 /etc/hosts`")
     .register();
 
     check::Check::new(
@@ -116,8 +116,8 @@ pub fn add_checks() {
         },
         vec![],
     )
-    .with_description("The resolv.conf file controls DNS resolution. Non-root ownership could allow an attacker to redirect DNS queries to malicious servers. When systemd-resolved manages DNS, ownership by systemd-resolve:systemd-resolve is also acceptable.")
-    .with_fix("chown root:root /etc/resolv.conf (or leave as systemd-resolve:systemd-resolve if using systemd-resolved)")
+    .with_description("The `resolv.conf` file controls DNS resolution. Non-root ownership could allow an attacker to redirect DNS queries to malicious servers. When systemd-resolved manages DNS, ownership by `systemd-resolve:systemd-resolve` is also acceptable.")
+    .with_fix("`chown root:root /etc/resolv.conf` (or leave as `systemd-resolve:systemd-resolve` if using `systemd-resolved`)")
     .register();
 
     check::Check::new(
@@ -128,8 +128,8 @@ pub fn add_checks() {
         || base::check_file_permission("/etc/resolv.conf", 0o644),
         vec![],
     )
-    .with_description("The resolv.conf file should have restrictive permissions to prevent unauthorized modification of DNS configuration.")
-    .with_fix("chmod 644 /etc/resolv.conf")
+    .with_description("The `resolv.conf` file should have restrictive permissions to prevent unauthorized modification of DNS configuration.")
+    .with_fix("`chmod 644 /etc/resolv.conf`")
     .register();
 
     check::Check::new(
@@ -141,6 +141,6 @@ pub fn add_checks() {
         vec![ntp::init_clock_sync],
     )
     .with_description("An accurate clock is required to correlate logs across hosts, validate TLS certificates and their expiration, and for time-based authentication such as Kerberos or TOTP. The kernel only reports the clock as synchronized while an NTP client (chrony, ntpd, systemd-timesyncd...) actively disciplines it, so this detects a missing, stopped or unreachable client, whatever its configuration.")
-    .with_fix("Install and enable an NTP client, for example: systemctl enable --now systemd-timesyncd (or chrony), then verify with: timedatectl show -p NTPSynchronized")
+    .with_fix("Install and enable an NTP client, for example: `systemctl enable --now systemd-timesyncd` (or chrony), then verify with: `timedatectl show -p NTPSynchronized`")
     .register();
 }

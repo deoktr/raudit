@@ -16,7 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::path::PathBuf;
 
 use crate::base;
@@ -41,13 +42,13 @@ pub fn check_shell_timeout() -> check::CheckReturn {
     const PATTERN: &str = r#"TMOUT=[1-9][0-9]*\nreadonly TMOUT\nexport TMOUT"#;
 
     let mut paths = vec![PathBuf::from(PROFILE_PATH)];
-    match fs::read_dir(PROFILE_D_PATH) {
+    match rootfs::read_dir(PROFILE_D_PATH) {
         Ok(entries) => {
             paths.extend(
                 entries
                     .filter_map(|entry| entry.ok())
                     .map(|entry| entry.path())
-                    .filter(|path| path.is_file()),
+                    .filter(|path| path.rooted().is_file()),
             );
         }
         Err(err) if err.kind() != std::io::ErrorKind::NotFound => {

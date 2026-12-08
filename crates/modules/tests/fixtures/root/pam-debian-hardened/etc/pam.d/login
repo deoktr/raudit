@@ -1,0 +1,14 @@
+#
+# The PAM configuration file for the Shadow `login' service
+#
+auth       optional   pam_faildelay.so  delay=4000000
+auth       requisite  pam_nologin.so
+session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so close
+session    required     pam_loginuid.so
+session    optional   pam_motd.so motd=/run/motd.dynamic
+@include common-auth
+auth       optional   pam_group.so
+session    required   pam_limits.so
+@include common-account
+@include common-session
+@include common-password

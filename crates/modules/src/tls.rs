@@ -18,6 +18,13 @@
 
 //! TLS library detection and helpers shared by the TLS servers modules.
 
+use raudit_core::rootfs;
+use std::path::Path;
+use std::process;
+use std::process::Stdio;
+
+use crate::utils;
+
 /// TLS library a server runs with.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TlsLibrary {
@@ -114,7 +121,7 @@ pub fn curve_list_has_mlkem(value: &str) -> bool {
 }
 
 /// Protocols older than TLS 1.2, broken or deprecated (RFC 8996).
-pub const WEAK_PROTOCOLS: [&str; 4] = ["SSLv2", "SSLv3", "TLSv1", "TLSv1.1"];
+pub const WEAK_PROTOCOLS: [&str; 5] = ["SSLv2", "SSLv3", "TLSv1", "TLSv1.0", "TLSv1.1"];
 
 /// Cipher string keywords selecting broken or unauthenticated TLS 1.2 ciphers.
 const WEAK_CIPHER_KEYWORDS: [&str; 13] = [
@@ -143,9 +150,80 @@ pub fn weak_ciphers(value: &str) -> Vec<String> {
         .collect()
 }
 
+/// Shared libraries a binary is linked against, from `ldd`.
+fn linked_libraries(binary: &Path) -> Result<Vec<String>, String> {
+    rootfs::live()?;
+    let output = process::Command::new("ldd")
+        .stdin(Stdio::null())
+        .arg(binary)
+        .output()
+        .map_err(|err| format!("failed to run `ldd`: {}", err))?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    Ok(text
+        .lines()
+        .filter_map(|line| {
+            // `libssl.so.3 => /usr/lib/libssl.so.3 (0x...)`
+            line.split_once("=>")
+                .and_then(|(_, rest)| rest.split_whitespace().next())
+                .map(str::to_string)
+        })
+        .collect())
+}
+
+/// Find the TLS library version string compiled in a library file, such as
+/// `OpenSSL 3.5.1 1 Jul 2025`.
+fn library_version_in(content: &[u8]) -> Option<TlsLibrary> {
+    let pattern = regex::bytes::Regex::new(r"(OpenSSL|LibreSSL) \d+\.\d+\.\d+").ok()?;
+    pattern
+        .find(content)
+        .and_then(|found| parse_library(&String::from_utf8_lossy(found.as_bytes())))
+}
+
+/// Get the TLS library a binary from `$PATH` is linked against, its version is read
+/// from the version string embedded in libssl or libcrypto.
+pub fn linked_tls_library(name: &str) -> Result<TlsLibrary, String> {
+    let binary = utils::which(name).ok_or_else(|| format!("{} not found", name))?;
+    let libraries: Vec<String> = linked_libraries(&binary)?
+        .into_iter()
+        .filter(|path| {
+            let name = Path::new(path)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            name.starts_with("libssl") || name.starts_with("libcrypto")
+        })
+        .collect();
+    if libraries.is_empty() {
+        return Ok(TlsLibrary::Unknown(format!(
+            "{} is not linked against a TLS library",
+            name
+        )));
+    }
+    for path in &libraries {
+        if let Ok(content) = rootfs::read(path)
+            && let Some(library) = library_version_in(&content)
+        {
+            return Ok(library);
+        }
+    }
+    Ok(TlsLibrary::Unknown(format!(
+        "unknown TLS library in: {}",
+        libraries.join(", ")
+    )))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_weak_protocols_spellings() {
+        // MariaDB spells TLS 1.0 `TLSv1.0`, OpenSSL based servers `TLSv1`
+        for protocol in ["TLSv1", "TLSv1.0", "TLSv1.1"] {
+            assert!(WEAK_PROTOCOLS.contains(&protocol), "{protocol}");
+        }
+        assert!(!WEAK_PROTOCOLS.contains(&"TLSv1.2"));
+    }
 
     #[test]
     fn test_parse_library() {
@@ -186,5 +264,14 @@ mod tests {
             weak_ciphers("DES-CBC3-SHA:aNULL"),
             vec!["DES-CBC3-SHA", "aNULL"]
         );
+    }
+
+    #[test]
+    fn test_library_version_in() {
+        assert_eq!(
+            library_version_in(b"\0\0junk\0OpenSSL 3.5.1 1 Jul 2025\0"),
+            Some(TlsLibrary::OpenSsl(3, 5))
+        );
+        assert_eq!(library_version_in(b"nothing"), None);
     }
 }

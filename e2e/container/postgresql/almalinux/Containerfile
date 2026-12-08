@@ -1,0 +1,30 @@
+# AlmaLinux image running PostgreSQL with one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# AlmaLinux 9 (RHEL rebuild) ships PostgreSQL 13 from the AppStream
+# `postgresql-server` package (default module stream) with OpenSSL 3.x. RHEL
+# layout: the cluster lives in /var/lib/pgsql/data, configuration files inside
+# the data directory; it is initialized at build time with `initdb` (the
+# packaged `postgresql-setup --initdb` needs systemd). A self-signed
+# certificate is generated at build time for the TLS listener. PGS_005 fails
+# even in the hardened profile: before PostgreSQL 18 `ssl_ecdh_curve` takes a
+# single EC curve, no ML-KEM hybrid group.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y postgresql-server openssl procps-ng \
+    && dnf clean all \
+    && mkdir -p /var/lib/pgsql/tls /run/postgresql \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /var/lib/pgsql/tls/e2e.key \
+        -out /var/lib/pgsql/tls/e2e.crt \
+    && chmod 600 /var/lib/pgsql/tls/e2e.key \
+    && chown -R postgres:postgres /var/lib/pgsql /run/postgresql \
+    && su -s /bin/sh postgres -c "initdb -D /var/lib/pgsql/data"
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

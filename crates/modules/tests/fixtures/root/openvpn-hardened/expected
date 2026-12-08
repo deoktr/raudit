@@ -1,0 +1,17 @@
+# server/ and client/ directories, inline blocks, `--` prefixed options,
+# ;/# comments, compression neutralized by allow-compression no
+OVP_001 Pass
+OVP_002 Pass
+OVP_003 Pass
+OVP_004 Pass
+OVP_005 Pass
+OVP_006 Pass
+OVP_007 Pass
+OVP_008 Pass
+OVP_009 Pass
+OVP_010 Pass
+OVP_011 Pass
+OVP_012 Pass
+OVP_013 Pass
+OVP_018 Pass
+OVP_019 Pass

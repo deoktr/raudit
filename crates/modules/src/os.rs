@@ -15,8 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+use raudit_core::rootfs;
 use std::collections::HashMap;
-use std::fs;
 
 use raudit_core::{check::State, log_error};
 
@@ -42,7 +42,7 @@ type OSRelease = HashMap<String, String>;
 /// Init system OS type by reading `/proc/sys/kernel/ostype`.
 #[allow(dead_code)]
 pub fn init_kernel_os_type() -> Result<String, String> {
-    let content = fs::read_to_string(KOSTYPE_PATH)
+    let content = rootfs::read_to_string(KOSTYPE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", KOSTYPE_PATH, err))?;
     Ok(content.trim_end().to_string())
 }
@@ -50,7 +50,7 @@ pub fn init_kernel_os_type() -> Result<String, String> {
 /// Init system OS release by reading `/proc/sys/kernel/osrelease`.
 #[allow(dead_code)]
 pub fn init_kernel_os_release() -> Result<String, String> {
-    let content = fs::read_to_string(KOSRELEASE_PATH)
+    let content = rootfs::read_to_string(KOSRELEASE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", KOSRELEASE_PATH, err))?;
     Ok(content.trim_end().to_string())
 }
@@ -73,7 +73,7 @@ fn parse_os_release(content: String) -> OSRelease {
 
 /// Get OS release info from `/etc/os-release`.
 fn get_os_release() -> Result<OSRelease, String> {
-    let content = fs::read_to_string(OS_RELEASE_PATH)
+    let content = rootfs::read_to_string(OS_RELEASE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", OS_RELEASE_PATH, err))?;
     Ok(parse_os_release(content))
 }

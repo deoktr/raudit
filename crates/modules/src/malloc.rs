@@ -16,7 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::{fs, io};
+use raudit_core::rootfs;
+use std::io;
 
 use raudit_core::check::{self, State};
 
@@ -30,7 +31,7 @@ type LdSoPreload = String;
 
 /// Get login.defs configuration by reading `/etc/ld.so.preload`.
 fn get_ld_so_preload() -> Result<LdSoPreload, String> {
-    match fs::read_to_string(LD_SO_PRELOAD_PATH) {
+    match rootfs::read_to_string(LD_SO_PRELOAD_PATH) {
         Ok(v) => Ok(v),
         Err(e) => match e.kind() {
             io::ErrorKind::NotFound => Ok(String::new()),

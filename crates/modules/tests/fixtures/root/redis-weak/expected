@@ -1,0 +1,14 @@
+RDS_001 Pass
+# port unset: default 6379 open
+RDS_002 Fail
+RDS_003 Fail
+RDS_004 Fail
+RDS_005 Fail
+RDS_006 Fail
+RDS_007 Fail
+RDS_008 Fail
+RDS_010 Fail
+RDS_011 Fail
+RDS_014 Fail
+RDS_015 Fail
+RDS_016 Fail

@@ -20,6 +20,6 @@ bare minimum, follows the least privilege principle. Poorly written or missing
 AppArmor profiles can break applications that require access to files, network
 sockets, or devices not covered by the default profile.
 
-**Fix:** Install AppArmor and enable in bootloader with `apparmor=1
-security=apparmor`, reboot, then slowly enforce profiles ensuring it does not
-break anything.
+**Fix:** Install AppArmor and enable in bootloader with
+`apparmor=1 security=apparmor`, reboot, then slowly enforce profiles ensuring it
+does not break anything.

@@ -29,8 +29,8 @@ devices are needed, grant them individually via `--cap-add`/`--device`.
 Dropping Linux capabilities reduces the kernel attack surface available to a
 compromised container, limiting the damage an attacker can do if they gain code
 execution. May break containers that require specific capabilities (e.g.
-NET_BIND_SERVICE for binding to low ports, SYS_PTRACE for debugging, NET_RAW for
-raw sockets).
+`NET_BIND_SERVICE` for binding to low ports, `SYS_PTRACE` for debugging,
+`NET_RAW` for raw sockets).
 
 **Fix:** Start containers with flag `--cap-drop all`
 
@@ -48,14 +48,17 @@ least privilege.
 **Fix:** Set `USER` in the Dockerfile to a non-root UID, or pass `--user <uid>`
 at run time.
 
-## PDM_004: Podman mount point `/var/lib/containers` exists
+## PDM_004: Podman storage is a separate mount point
 
 - Severity: Medium
 - Tags: `container`, `podman`, `mount`, `server`, `workstation`
 
-A separate filesystem for `/var/lib/containers` lets the operator apply hardened
-mount options (e.g. nodev, quotas) to container storage and prevents a runaway
-container from filling the root filesystem and breaking host services.
+A separate filesystem for the Podman storage
+(`podman info -f '{{ .Store.GraphRoot }}'`, usually
+`/var/lib/containers/storage`, or its parent `/var/lib/containers`) lets the
+operator apply hardened mount options (e.g. nodev, quotas) to container storage
+and prevents a runaway container from filling the root filesystem and breaking
+host services.
 
 **Fix:** Mount `/var/lib/containers` as a dedicated filesystem in `/etc/fstab`,
 consider `nodev` and disk quotas.
@@ -78,9 +81,9 @@ default container profile.
 - Severity: Medium
 - Tags: `container`, `podman`, `apparmor`, `server`, `workstation`
 
-Even with AppArmor enabled host-side, a container started with `--security-opt
-apparmor=unconfined` runs without the profile, per-container confirmation
-ensures every container actually inherits the profile.
+Even with AppArmor enabled host-side, a container started with
+`--security-opt apparmor=unconfined` runs without the profile, per-container
+confirmation ensures every container actually inherits the profile.
 
 **Fix:** Start containers without `--security-opt apparmor=unconfined`, the
 default profile applies automatically when AppArmor is enabled.
@@ -95,6 +98,6 @@ modifying system files, or tampering with container contents after compromise.
 Forces explicit volume mounts for writable data, improving security posture and
 making containers more immutable.
 
-**Fix:** Start containers with `--read-only` flag, or set `"ReadonlyRootfs":
-true` in container config. Use `--tmpfs` or named volumes for directories that
-need write access.
+**Fix:** Start containers with `--read-only` flag, or set
+`"ReadonlyRootfs": true` in container config. Use `--tmpfs` or named volumes for
+directories that need write access.

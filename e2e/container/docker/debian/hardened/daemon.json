@@ -1,0 +1,10 @@
+{
+  "storage-driver": "vfs",
+  "icc": false,
+  "bridge": "none",
+  "log-level": "info",
+  "live-restore": true,
+  "userland-proxy": false,
+  "no-new-privileges": true,
+  "experimental": false
+}

@@ -90,7 +90,7 @@ modifying scheduled task execution, which could lead to privilege escalation.
 
 **Fix:** `chmod 755 /etc/cron.hourly`
 
-## CRN_009: All `/etc/cron.hourly/` files have permissions 644
+## CRN_009: All `/etc/cron.hourly/` files are not group or world writable
 
 - Severity: High
 - Tags: `cron`, `server`, `workstation`
@@ -98,7 +98,8 @@ modifying scheduled task execution, which could lead to privilege escalation.
 The cron service file must be configured to prevent unauthorized users from
 modifying scheduled task execution, which could lead to privilege escalation.
 
-**Fix:** `chmod 644 /etc/cron.hourly/*`
+**Fix:** `chmod go-w /etc/cron.hourly/*`, keep the scripts executable since
+`run-parts` skips the others
 
 ## CRN_010: All `/etc/cron.hourly/` files are owned by root
 
@@ -130,7 +131,7 @@ modifying scheduled task execution, which could lead to privilege escalation.
 
 **Fix:** `chmod 755 /etc/cron.daily`
 
-## CRN_013: All `/etc/cron.daily/` files have permissions 644
+## CRN_013: All `/etc/cron.daily/` files are not group or world writable
 
 - Severity: High
 - Tags: `cron`, `server`, `workstation`
@@ -138,7 +139,8 @@ modifying scheduled task execution, which could lead to privilege escalation.
 The cron service file must be configured to prevent unauthorized users from
 modifying scheduled task execution, which could lead to privilege escalation.
 
-**Fix:** `chmod 644 /etc/cron.daily/*`
+**Fix:** `chmod go-w /etc/cron.daily/*`, keep the scripts executable since
+`run-parts` skips the others
 
 ## CRN_014: All `/etc/cron.daily/` files are owned by root
 
@@ -170,7 +172,7 @@ modifying scheduled task execution, which could lead to privilege escalation.
 
 **Fix:** `chmod 755 /etc/cron.weekly`
 
-## CRN_017: All `/etc/cron.weekly/` files have permissions 644
+## CRN_017: All `/etc/cron.weekly/` files are not group or world writable
 
 - Severity: High
 - Tags: `cron`, `server`, `workstation`
@@ -178,7 +180,8 @@ modifying scheduled task execution, which could lead to privilege escalation.
 The cron service file must be configured to prevent unauthorized users from
 modifying scheduled task execution, which could lead to privilege escalation.
 
-**Fix:** `chmod 644 /etc/cron.weekly/*`
+**Fix:** `chmod go-w /etc/cron.weekly/*`, keep the scripts executable since
+`run-parts` skips the others
 
 ## CRN_018: All `/etc/cron.weekly/` files are owned by root
 
@@ -210,7 +213,7 @@ modifying scheduled task execution, which could lead to privilege escalation.
 
 **Fix:** `chmod 755 /etc/cron.monthly`
 
-## CRN_021: All `/etc/cron.monthly/` files have permissions 644
+## CRN_021: All `/etc/cron.monthly/` files are not group or world writable
 
 - Severity: High
 - Tags: `cron`, `server`, `workstation`
@@ -218,7 +221,8 @@ modifying scheduled task execution, which could lead to privilege escalation.
 The cron service file must be configured to prevent unauthorized users from
 modifying scheduled task execution, which could lead to privilege escalation.
 
-**Fix:** `chmod 644 /etc/cron.monthly/*`
+**Fix:** `chmod go-w /etc/cron.monthly/*`, keep the scripts executable since
+`run-parts` skips the others
 
 ## CRN_022: All `/etc/cron.monthly/` files are owned by root
 
@@ -250,7 +254,7 @@ modifying scheduled task execution, which could lead to privilege escalation.
 
 **Fix:** `chmod 755 /etc/cron.yearly`
 
-## CRN_025: All `/etc/cron.yearly/` files have permissions 644
+## CRN_025: All `/etc/cron.yearly/` files are not group or world writable
 
 - Severity: High
 - Tags: `cron`, `server`, `workstation`
@@ -258,7 +262,8 @@ modifying scheduled task execution, which could lead to privilege escalation.
 The cron service file must be configured to prevent unauthorized users from
 modifying scheduled task execution, which could lead to privilege escalation.
 
-**Fix:** `chmod 644 /etc/cron.yearly/*`
+**Fix:** `chmod go-w /etc/cron.yearly/*`, keep the scripts executable since
+`run-parts` skips the others
 
 ## CRN_026: All `/etc/cron.yearly/` files are owned by root
 

@@ -1,0 +1,15 @@
+# `requisite` stands for `required`
+PAM_001 Pass
+# pam_pwquality without minlen and no pwquality.conf: module default 8
+PAM_002 Warning
+PAM_003 Fail
+# nullok in common-auth included by login
+PAM_004 Fail
+# remember=3 < 5
+PAM_005 Fail
+# `sufficient pam_wheel trust` hands out root without a password
+PAM_015 Fail
+# unlock_time=300 on the rule
+PAM_024 Fail
+# FAIL_DELAY 2 s from /etc/login.defs
+PAM_030 Fail

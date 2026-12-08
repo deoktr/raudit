@@ -1,0 +1,4 @@
+# every setting commented out
+#ENCRYPT_METHOD YESCRYPT
+#PASS_MAX_DAYS 90
+

@@ -1,0 +1,25 @@
+# Debian image with a Linux-PAM configuration for one of two profiles,
+# selected at runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# PAM has no daemon, raudit parses the files under /etc/pam.d/, the entrypoint
+# installs the profile service files and keeps the container alive.
+#
+# The hardened profile is the stock Debian layout: the service files `@include`
+# hardened common-* stacks with the distro control flags (`requisite`,
+# `[success=1 ...]`), it is the regression test for raudit's include resolution
+# and control matching, see e2e/findings.md. The weak profile is a minimal stack
+# missing every hardening rule. Both are byte-for-byte the Alpine ones, the
+# layout they reproduce is Debian/Ubuntu's.
+#
+# No package is installed: `libpam-runtime` (which owns /etc/pam.d) is already
+# part of the Debian base image, and raudit only reads the files.
+#
+# The Debian release is pinned to trixie (13), so baselines stay stable.
+FROM docker.io/debian:13
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

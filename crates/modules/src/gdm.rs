@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
 
 use crate::utils;
 use raudit_core::check;
@@ -35,7 +35,7 @@ pub fn skip_no_gdm() -> bool {
 /// <https://www.stigviewer.com/stig/red_hat_enterprise_linux_9/2024-06-04/finding/V-258018>
 pub fn no_gdm_auto_logon() -> check::CheckReturn {
     // TODO: ensure that this is under `[daemon]`, parse with TOML
-    match fs::read_to_string(GDM_CFG_PATH) {
+    match rootfs::read_to_string(GDM_CFG_PATH) {
         Ok(cfg) => {
             if cfg.lines().any(|l| l == "AutomaticLoginEnable=false") {
                 (check::CheckState::Pass, None)

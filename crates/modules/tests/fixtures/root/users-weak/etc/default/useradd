@@ -1,0 +1,4 @@
+# useradd defaults
+GROUP=100
+INACTIVE=-1
+EXPIRE=

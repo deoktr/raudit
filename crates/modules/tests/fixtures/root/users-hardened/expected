@@ -1,0 +1,19 @@
+# hardened Debian-like users: only root has UID 0, system accounts use
+# nologin/false/sync/shutdown/halt, locked (`!`, `!!`, `!*`, `*`) or yescrypt
+# hashes, inactivity 0, homes present, empty /etc/securetty
+USR_001 Pass
+USR_002 Pass
+USR_003 Pass
+USR_004 Pass
+USR_005 Pass
+USR_006 Pass
+USR_007 Pass
+USR_008 Pass
+USR_009 Pass
+USR_010 Pass
+USR_011 Pass
+USR_012 Pass
+# root has a shell but a locked password
+USR_016 Pass
+USR_017 Pass
+USR_018 Pass

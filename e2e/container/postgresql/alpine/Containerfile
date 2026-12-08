@@ -1,0 +1,28 @@
+# Alpine image running PostgreSQL with one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` or `weak`.
+#
+# The Alpine release is pinned so the PostgreSQL (17) and OpenSSL versions stay
+# stable for baselines. The cluster is initialized at build time in the
+# versioned data directory of the Alpine init script,
+# /var/lib/postgresql/17/data. A self-signed certificate is generated at build
+# time for the TLS listener. PGS_005 fails even in the hardened profile: before
+# PostgreSQL 18 `ssl_ecdh_curve` takes a single EC curve, no ML-KEM hybrid
+# group, although Alpine 3.22 ships OpenSSL 3.5.
+FROM docker.io/alpine:3.22
+
+RUN apk add --no-cache postgresql openssl \
+    && mkdir -p /var/lib/postgresql/tls /run/postgresql \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /var/lib/postgresql/tls/e2e.key \
+        -out /var/lib/postgresql/tls/e2e.crt \
+    && chmod 600 /var/lib/postgresql/tls/e2e.key \
+    && chown -R postgres:postgres /var/lib/postgresql /run/postgresql \
+    && su -s /bin/sh postgres -c "initdb -D /var/lib/postgresql/17/data"
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

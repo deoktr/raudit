@@ -64,8 +64,8 @@ and sudo to root, which preserves audit attribution.
 System accounts (UID < 1000) own daemons, not humans, granting them an
 interactive shell turns each one into a possible login target.
 
-**Fix:** For each offending system account: `usermod -s /usr/sbin/nologin
-<name>`.
+**Fix:** For each offending system account:
+`usermod -s /usr/sbin/nologin <name>`.
 
 ## USR_006: All passwords are hashed with yescrypt
 
@@ -74,9 +74,13 @@ interactive shell turns each one into a possible login target.
 
 Hashes from older algorithms (DES, MD5, SHA-256/512 crypt) are far cheaper to
 crack on modern GPUs than yescrypt (which also requires RAM to crack/calculate).
+When shadow-utils is built without yescrypt (e.g. RHEL 8 and 9), SHA512 hashes
+are reported as a warning.
 
 **Fix:** Edit PAM passwd to use yescrypt when changing password, and force users
-to change passwords `passwd --expire <user>`.
+to change passwords `passwd --expire <user>`. On musl-based systems (Alpine),
+`crypt(3)` has no yescrypt and `mkpasswd -m yescrypt` silently falls back to
+MD5.
 
 ## USR_007: No user account is expired
 
@@ -111,7 +115,7 @@ escalation or persistence.
 
 An empty password field in `/etc/shadow` lets that account log in with no
 password at all, on any service that consults shadow (login, ssh
-PasswordAuthentication, etc.).
+`PasswordAuthentication`, etc.).
 
 **Fix:** Lock the account immediately: `passwd -l <name>`; then either set a
 real password `passwd <name>` or delete the account.
@@ -239,8 +243,8 @@ Legacy .rhosts files enable trust-based authentication without passwords, a
 major security risk. If an attacker compromises any trusted host, they can log
 in as any user on this system without credentials.
 
-**Fix:** Remove all .rhosts, .shosts files from user home directories: `find
-/home -name '.rhosts' -delete`
+**Fix:** Remove all .rhosts, .shosts files from user home directories:
+`find /home -name '.rhosts' -delete`
 
 ## USR_013: All users' home directories are owned by their respective user
 
@@ -301,7 +305,7 @@ Only user accounts (UID >= 1000) are checked, system accounts don't login with a
 password. Especially useful when doing mandatory password rotation, but be
 careful to always keep a valid access to the host.
 
-**Fix:** Set a user inactivity_period to 0: `chage -I 0 <username>`.
+**Fix:** Set a user `inactivity_period` to 0: `chage -I 0 <username>`.
 
 ## USR_018: New accounts are disabled by default once their password expires
 

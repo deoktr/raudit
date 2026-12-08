@@ -26,4 +26,4 @@ accidental or malicious reboot attempts.
 
 A unprotected systemd system service file could lead to privilege escalation.
 
-**Fix:** chown -R root:root /etc/systemd/system/*
+**Fix:** `chown -R root:root /etc/systemd/system/*`

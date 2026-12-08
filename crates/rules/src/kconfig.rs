@@ -248,6 +248,7 @@ pub fn add_checks() {
     .skip_when(|| kernel::skip_kernel_before((5, 17, 0)))
     .skip_when(|| arch::skip_not_arch(&["x86_64", "arm64", "riscv64", "riscv32"]))
     .with_description("Compile in the page table checking framework, which validates the refcount and mapping state of every page as it is added to or removed from a page table, catching double mappings of the same page, use-after-free and double-free of pages. It is off at runtime unless `CONFIG_PAGE_TABLE_CHECK_ENFORCED` is set or `page_table_check=on` is passed on the kernel command line. Costs measurable overhead and extra memory per page on mapping changes, so it is mainly an assurance or debugging feature.")
+    .with_fix(&fix_is_set("CONFIG_PAGE_TABLE_CHECK"))
     .register();
 
     check::Check::new(
@@ -669,7 +670,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the netlink `INET_DIAG`/`SOCK_DIAG` interface used to enumerate sockets and their state. It leaks connection metadata (peers, ports, timers, memory usage) that lets an unprivileged process fingerprint traffic or detect other users' sessions, and its netlink attribute parsing has had several vulnerabilities. Breaks `ss`, `netstat` variants that use sock_diag, and network monitoring agents; `/proc/net/tcp` still exists unless it is hidden separately.")
+    .with_description("Remove the netlink `INET_DIAG`/`SOCK_DIAG` interface used to enumerate sockets and their state. It leaks connection metadata (peers, ports, timers, memory usage) that lets an unprivileged process fingerprint traffic or detect other users' sessions, and its netlink attribute parsing has had several vulnerabilities. Breaks `ss`, `netstat` variants that use `sock_diag`, and network monitoring agents; `/proc/net/tcp` still exists unless it is hidden separately.")
     .with_fix(&fix_disabled("CONFIG_INET_DIAG"))
     .register();
 
@@ -986,6 +987,7 @@ pub fn add_checks() {
     .skip_when(kconfig::skip_no_kbuild_config)
     .skip_when(|| kernel::skip_kernel_since((6, 1, 0)))
     .with_description("Remove the a.out executable format loader. Its parsing of the obsolete format (together with `uselib`, `CONFIG_USELIB`) has been the basis of classic local root exploits, and no software ships a.out binaries any more.")
+    .with_fix(&fix_disabled("CONFIG_BINFMT_AOUT"))
     .register();
 
     check::Check::new(
@@ -1340,7 +1342,7 @@ pub fn add_checks() {
     )
     .skip_when(kconfig::skip_no_kbuild_config)
     .skip_when(|| kernel::skip_kernel_before((5, 1, 0)))
-    .with_description("Remove io_uring entirely. Its asynchronous submission and completion machinery has produced a long stream of local privilege escalations, which is why many distributions and large deployments disable it for unprivileged users through `kernel.io_uring_disabled`. Compiling it out is the only mitigation that cannot be relaxed at runtime. Breaks every application using it: `liburing`-based software, database asynchronous I/O paths (PostgreSQL, MariaDB, RocksDB), Node.js and Deno, Samba, QEMU `aio=io_uring` and some container storage drivers, which fall back to slower paths. If io_uring is required, keep the option and set `kernel.io_uring_disabled=2` instead (needs Linux >= 6.6).")
+    .with_description("Remove `io_uring` entirely. Its asynchronous submission and completion machinery has produced a long stream of local privilege escalations, which is why many distributions and large deployments disable it for unprivileged users through `kernel.io_uring_disabled`. Compiling it out is the only mitigation that cannot be relaxed at runtime. Breaks every application using it: `liburing`-based software, database asynchronous I/O paths (PostgreSQL, MariaDB, RocksDB), Node.js and Deno, Samba, QEMU `aio=io_uring` and some container storage drivers, which fall back to slower paths. If `io_uring` is required, keep the option and set `kernel.io_uring_disabled=2` instead (needs Linux >= 6.6).")
     .with_fix(&fix_disabled("CONFIG_IO_URING"))
     .register();
 
@@ -1447,7 +1449,7 @@ pub fn add_checks() {
     )
     .skip_when(kconfig::skip_no_kbuild_config)
     .skip_when(|| kernel::skip_kernel_before((6, 0, 0)))
-    .with_description("Remove ublk, the io_uring-based userspace block device driver. It lets a userspace daemon back a block device, combining two large attack surfaces (io_uring and the block layer), which is why several distributions restrict it. Requires `CONFIG_IO_URING`; absent when io_uring is off. Breaks ublk-based storage backends (Ceph ublk, userspace LVM or SPDK targets, `ublksrv`).")
+    .with_description("Remove ublk, the `io_uring`-based userspace block device driver. It lets a userspace daemon back a block device, combining two large attack surfaces (`io_uring` and the block layer), which is why several distributions restrict it. Requires `CONFIG_IO_URING`; absent when `io_uring` is off. Breaks ublk-based storage backends (Ceph ublk, userspace LVM or SPDK targets, `ublksrv`).")
     .with_fix(&fix_disabled("CONFIG_BLK_DEV_UBLK"))
     .register();
 
@@ -1715,7 +1717,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove user namespaces so no unprivileged process can create a namespace in which it is root. Unprivileged user namespaces are the entry point for a large share of recent local privilege escalations, because they expose interfaces that are otherwise root-only (netfilter, overlayfs, io_uring, mounts). This is the strongest but most disruptive option: it breaks rootless Podman and Docker, Flatpak, Snap and most application sandboxes (Chromium, Firefox, bubblewrap), `systemd-nspawn` and any container runtime that is not fully privileged. Where rootless containers must keep working, prefer the sysctl `kernel.unprivileged_userns_clone=0` or the Apparmor/`userns` restriction, which can be relaxed per application.")
+    .with_description("Remove user namespaces so no unprivileged process can create a namespace in which it is root. Unprivileged user namespaces are the entry point for a large share of recent local privilege escalations, because they expose interfaces that are otherwise root-only (netfilter, overlayfs, `io_uring`, mounts). This is the strongest but most disruptive option: it breaks rootless Podman and Docker, Flatpak, Snap and most application sandboxes (Chromium, Firefox, bubblewrap), `systemd-nspawn` and any container runtime that is not fully privileged. Where rootless containers must keep working, prefer the sysctl `kernel.unprivileged_userns_clone=0` or the Apparmor/`userns` restriction, which can be relaxed per application.")
     .with_fix(&fix_disabled("CONFIG_USER_NS"))
     .register();
 
@@ -1784,7 +1786,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the legacy POSIX asynchronous I/O interface (`io_setup`/`io_submit`). The code is old, rarely exercised and has had use-after-free bugs. Breaks applications linked against libaio: some database and storage stacks (older MySQL with `innodb_use_native_aio`, Samba, Ceph, QEMU `aio=native`), which fall back to synchronous or thread-pool I/O at a performance cost. Check what uses libaio before disabling it, and note that io_uring is not a drop-in replacement for these paths.")
+    .with_description("Remove the legacy POSIX asynchronous I/O interface (`io_setup`/`io_submit`). The code is old, rarely exercised and has had use-after-free bugs. Breaks applications linked against libaio: some database and storage stacks (older MySQL with `innodb_use_native_aio`, Samba, Ceph, QEMU `aio=native`), which fall back to synchronous or thread-pool I/O at a performance cost. Check what uses libaio before disabling it, and note that `io_uring` is not a drop-in replacement for these paths.")
     .with_fix(&fix_disabled("CONFIG_AIO"))
     .register();
 
@@ -3027,7 +3029,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the AF_ALG socket interface, which exposes the kernel crypto implementations to any unprivileged process and has been the source of several use-after-free and race bugs. Breaks applications doing crypto through AF_ALG instead of a userspace library, which is rare: `cryptsetup` and `openssl` use it only when built with the engine enabled.")
+    .with_description("Remove the `AF_ALG` socket interface, which exposes the kernel crypto implementations to any unprivileged process and has been the source of several use-after-free and race bugs. Breaks applications doing crypto through `AF_ALG` instead of a userspace library, which is rare: `cryptsetup` and `openssl` use it only when built with the engine enabled.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API"))
     .register();
 
@@ -3040,7 +3042,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the AEAD part of the AF_ALG socket interface (`CRYPTO_USER_API`), which lets unprivileged processes drive kernel AEAD ciphers and has carried its share of memory safety bugs. Breaks applications that use AF_ALG for authenticated encryption.")
+    .with_description("Remove the AEAD part of the `AF_ALG` socket interface (`CRYPTO_USER_API`), which lets unprivileged processes drive kernel AEAD ciphers and has carried its share of memory safety bugs. Breaks applications that use `AF_ALG` for authenticated encryption.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API_AEAD"))
     .register();
 
@@ -3053,7 +3055,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the hash part of the AF_ALG socket interface (`CRYPTO_USER_API`), the path used by `openssl`'s AF_ALG engine and by some integrity measurement tools. Breaks those applications, which fall back to userspace implementations.")
+    .with_description("Remove the hash part of the `AF_ALG` socket interface (`CRYPTO_USER_API`), the path used by `openssl`'s `AF_ALG` engine and by some integrity measurement tools. Breaks those applications, which fall back to userspace implementations.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API_HASH"))
     .register();
 
@@ -3066,7 +3068,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the random number generator part of the AF_ALG socket interface (`CRYPTO_USER_API`), reachable by any unprivileged process. Breaks applications drawing kernel random numbers through a socket instead of `getrandom()`.")
+    .with_description("Remove the random number generator part of the `AF_ALG` socket interface (`CRYPTO_USER_API`), reachable by any unprivileged process. Breaks applications drawing kernel random numbers through a socket instead of `getrandom()`.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API_RNG"))
     .register();
 
@@ -3080,7 +3082,7 @@ pub fn add_checks() {
     )
     .skip_when(kconfig::skip_no_kbuild_config)
     .skip_when(|| kernel::skip_kernel_before((5, 10, 0)))
-    .with_description("Remove the CAVP testing interface of the AF_ALG random number generator, which exists only for FIPS certification testing and adds options to a socket any process can open. Breaks the CAVP validation test runs and nothing else.")
+    .with_description("Remove the CAVP testing interface of the `AF_ALG` random number generator, which exists only for FIPS certification testing and adds options to a socket any process can open. Breaks the CAVP validation test runs and nothing else.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API_RNG_CAVP"))
     .register();
 
@@ -3093,7 +3095,7 @@ pub fn add_checks() {
         vec![kconfig::init_kernel_build_config],
     )
     .skip_when(kconfig::skip_no_kbuild_config)
-    .with_description("Remove the symmetric cipher part of the AF_ALG socket interface (`CRYPTO_USER_API`), which lets unprivileged processes drive kernel ciphers and has had several reference counting bugs. Breaks applications using AF_ALG for encryption.")
+    .with_description("Remove the symmetric cipher part of the `AF_ALG` socket interface (`CRYPTO_USER_API`), which lets unprivileged processes drive kernel ciphers and has had several reference counting bugs. Breaks applications using `AF_ALG` for encryption.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API_SKCIPHER"))
     .register();
 
@@ -3107,7 +3109,7 @@ pub fn add_checks() {
     )
     .skip_when(kconfig::skip_no_kbuild_config)
     .skip_when(|| kernel::skip_kernel_before((5, 10, 0)))
-    .with_description("Keep the obsolete crypto algorithms out of the AF_ALG socket interface, so an unprivileged process cannot reach implementations that are only kept for compatibility and are no longer maintained against side channels or memory bugs. Breaks users of those legacy ciphers through AF_ALG.")
+    .with_description("Keep the obsolete crypto algorithms out of the `AF_ALG` socket interface, so an unprivileged process cannot reach implementations that are only kept for compatibility and are no longer maintained against side channels or memory bugs. Breaks users of those legacy ciphers through `AF_ALG`.")
     .with_fix(&fix_disabled("CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE"))
     .register();
 

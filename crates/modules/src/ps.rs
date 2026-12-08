@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
-use std::fs;
 
 use raudit_core::check::{self, State};
 
@@ -33,11 +34,11 @@ static PROCESSES: State<Proc> = State::new("processes");
 fn get_proc() -> Result<Proc, String> {
     let mut output = Proc::new();
 
-    let entries =
-        fs::read_dir(PROC_PATH).map_err(|err| format!("failed to open {}: {}", PROC_PATH, err))?;
+    let entries = rootfs::read_dir(PROC_PATH)
+        .map_err(|err| format!("failed to open {}: {}", PROC_PATH, err))?;
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.is_dir() {
+        if !path.rooted().is_dir() {
             continue;
         }
 
@@ -50,7 +51,7 @@ fn get_proc() -> Result<Proc, String> {
             continue;
         }
         let mut name: String = String::new();
-        match fs::read_to_string(format!("/proc/{pid}/status")) {
+        match rootfs::read_to_string(format!("/proc/{pid}/status")) {
             Ok(status) => {
                 for line in status.lines() {
                     if line.starts_with("Name:") {
@@ -97,13 +98,19 @@ pub fn check_is_running(name: &str) -> check::CheckReturn {
     };
 
     match get_pids(procs, name) {
-        Some(pids) => (check::CheckState::Pass, Some(pids.join(", "))),
-        None => (check::CheckState::Fail, None),
+        Some(pids) => (
+            check::CheckState::Pass,
+            Some(format!("`{name}` pid {}", pids.join(", "))),
+        ),
+        None => (
+            check::CheckState::Fail,
+            Some(format!("no `{name}` process")),
+        ),
     }
 }
 
-// get process flags
-fn get_proc_flags(name: &str) -> Result<Vec<String>, check::CheckReturn> {
+/// Get the command line arguments of the single process named `name`.
+pub fn get_proc_flags(name: &str) -> Result<Vec<String>, check::CheckReturn> {
     let procs = PROCESSES.get()?;
 
     let pids = match get_pids(procs, name) {
@@ -128,7 +135,7 @@ fn get_proc_flags(name: &str) -> Result<Vec<String>, check::CheckReturn> {
     }
 
     let path = format!("/proc/{}/cmdline", pids[0]);
-    let content = match fs::read_to_string(path) {
+    let content = match rootfs::read_to_string(path) {
         Ok(content) => content,
         Err(err) => {
             return Err((
@@ -150,7 +157,7 @@ fn get_proc_flag_value(cmd: Vec<String>, flag: &str) -> Result<String, check::Ch
         if item.starts_with(&format!("{}=", flag)) {
             return Ok(item.trim_start_matches(&format!("{}=", flag)).to_string());
         } else if item == flag {
-            if cmd.len() < index + 2 {
+            if index + 1 < cmd.len() {
                 return Ok(cmd[index + 1].clone());
             } else {
                 return Err((

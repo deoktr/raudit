@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
 
 use raudit_core::check;
 use raudit_core::check::State;
@@ -78,7 +78,7 @@ fn parse_group(content: String) -> Groups {
 
 /// Get groups from `/etc/group`.
 fn get_group() -> Result<Groups, String> {
-    let content = fs::read_to_string(GROUP_PATH)
+    let content = rootfs::read_to_string(GROUP_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", GROUP_PATH, err))?;
     Ok(parse_group(content))
 }
@@ -95,7 +95,7 @@ pub fn init_group() {
 /// empty (no password). Only a real password hash is an attack vector, it
 /// lets anyone holding it switch into the group via `newgrp`.
 pub fn no_usable_gshadow_passwords() -> check::CheckReturn {
-    let content = match fs::read_to_string(SHADOW_PATH) {
+    let content = match rootfs::read_to_string(SHADOW_PATH) {
         Ok(content) => content,
         Err(err) => {
             return match err.kind() {

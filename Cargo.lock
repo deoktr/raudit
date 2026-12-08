@@ -242,16 +242,17 @@ dependencies = [
 
 [[package]]
 name = "raudit-cli"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "clap",
  "raudit-core",
  "raudit-rules",
+ "serde_json",
 ]
 
 [[package]]
 name = "raudit-core"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "clap",
  "once_cell",
@@ -262,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "raudit-modules"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "flate2",
  "libc",
@@ -273,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "raudit-rules"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "raudit-core",
  "raudit-modules",
@@ -420,6 +421,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link",
+]
+
+[[package]]
+name = "xtask"
+version = "0.43.0"
+dependencies = [
+ "raudit-core",
+ "raudit-rules",
 ]
 
 [[package]]

@@ -1,0 +1,15 @@
+# RHEL/authselect layout: `include` / `substack` controls, `-type` rules
+PAM_001 Pass
+# no minlen on the rule: pwquality.conf.d/50-cis.conf (15) wins over
+# 10-base.conf, the `.conf.bak` drop-in is not read
+PAM_002 Pass
+# `sufficient pam_unix yescrypt`
+PAM_003 Pass
+PAM_004 Pass
+# no `remember` flag: the module keeps 10
+PAM_005 Pass
+PAM_015 Pass
+# deny from the module default (3), unlock_time = 0 from faillock.conf
+PAM_024 Pass
+# no delay on the rule, FAIL_DELAY 4 (seconds) in /etc/login.defs
+PAM_030 Pass

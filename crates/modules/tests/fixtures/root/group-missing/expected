@@ -1,0 +1,8 @@
+# no /etc/gshadow is fine (not every distro ships one)
+GRP_001 Pass
+# no /etc/group: unreadable data is a warning
+GRP_002 Warning
+GRP_003 Warning
+GRP_004 Warning
+GRP_005 Warning
+GRP_006 Warning

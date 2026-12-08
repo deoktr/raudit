@@ -1,0 +1,7 @@
+# Debian-like groups: locked gshadow passwords (`*`, `!`, `!*`), empty shadow group
+GRP_001 Pass
+GRP_002 Pass
+GRP_003 Pass
+GRP_004 Pass
+GRP_005 Pass
+GRP_006 Pass

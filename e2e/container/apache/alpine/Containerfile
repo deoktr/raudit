@@ -1,0 +1,27 @@
+# Alpine image running Apache httpd with one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# The profiles replace /etc/apache2/httpd.conf with a self-contained
+# configuration loading only the modules they need (the stock conf.d snippets
+# are not included). The Alpine release is pinned so the Apache and OpenSSL
+# versions stay stable for baselines. A self-signed certificate is generated at
+# build time for the TLS virtual hosts.
+#
+# APA_005 (User not root) passes in the weak profile too: Apache refuses to
+# serve requests as root, so the service could not start.
+FROM docker.io/alpine:3.22
+
+RUN apk add --no-cache apache2 apache2-ssl openssl \
+    && mkdir -p /etc/apache2/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/apache2/tls/e2e.key \
+        -out /etc/apache2/tls/e2e.crt \
+    && chmod 600 /etc/apache2/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

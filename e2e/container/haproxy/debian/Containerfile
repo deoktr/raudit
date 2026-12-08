@@ -1,0 +1,29 @@
+# Debian image running HAProxy with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# The Debian release is pinned (trixie, 13, HAProxy 3.0). Trixie ships
+# OpenSSL 3.5, which implements ML-KEM, so the hardened profile lists
+# X25519MLKEM768 in `ssl-default-bind-curves` (as on Alpine) and the
+# post-quantum checks (HAP_004, HAP_006) pass. A self-signed certificate is
+# generated at build time for the TLS listeners.
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        haproxy \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/haproxy/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/haproxy/tls/e2e.key \
+        -out /etc/haproxy/tls/e2e.crt \
+    && cat /etc/haproxy/tls/e2e.crt /etc/haproxy/tls/e2e.key > /etc/haproxy/tls/e2e.pem \
+    && chmod 600 /etc/haproxy/tls/e2e.key /etc/haproxy/tls/e2e.pem
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

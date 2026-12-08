@@ -18,6 +18,7 @@
 
 //! Host data collection, one module per subsystem inspected by the checks.
 
+pub mod apache;
 pub mod apparmor;
 pub mod apt;
 pub mod arch;
@@ -30,6 +31,7 @@ pub mod docker;
 pub mod gdm;
 pub mod group;
 pub mod grub;
+pub mod haproxy;
 pub mod hosts;
 pub mod kconfig;
 pub mod kernel;
@@ -37,17 +39,21 @@ pub mod login_defs;
 pub mod malloc;
 pub mod modprobe;
 pub mod mount;
+pub mod mysql;
 pub mod nginx;
 pub mod ntp;
 pub mod openssh_client;
 pub mod openssh_server;
+pub mod openvpn;
 pub mod os;
 pub mod pam;
 pub mod podman;
+pub mod postgresql;
 pub mod ps;
 pub mod redis;
 pub mod secureboot;
 pub mod shell;
+pub mod squid;
 pub mod sudo;
 pub mod sysctl;
 pub mod systemd;

@@ -10,9 +10,47 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-08
+
+### Added
+
+- Add `--root DIR` (env `ROOT`) to audit the filesystem under `DIR` instead of the running host: every file read by the modules is resolved under `DIR`, sysctl values are read from `DIR/proc/sys`, and checks needing the running host (commands such as `sshd -T`, `systemctl`, `docker`, and `adjtimex`) report an error
+- Add fixture tests of `--root` in `crates/modules/tests/fixtures/root/`: each fixture tree lists the expected state of its checks in an `expected` file. 81 fixtures cover 1855 checks; the modprobe, kconfig and sysctl ones are generated from the rules with `just gen_root_fixtures`
+- Add Apache checks `APA_001` to `APA_016`: information disclosure, directory listing, security headers, HTTPS redirection, TLS settings, backend certificate verification, and configuration and private key file permissions
+- Add HAProxy checks `HAP_001` to `HAP_013`: client side (`bind`) and backend side (`server`) TLS including post-quantum key exchange, statistics page and runtime API exposure, HTTPS headers, and configuration and private key file permissions
+- Add MySQL and MariaDB checks `MYS_001` to `MYS_011`: authentication bypass, file access, TLS, password hashing, and option file permissions
+- Add PostgreSQL checks `PGS_001` to `PGS_012`: TLS, post-quantum key exchange, password hashing, `pg_hba.conf` authentication methods, connection settings, and file permissions
+- Add OpenVPN checks `OVP_001` to `OVP_019`: control and data channel cryptography, certificate verification, post-quantum key exchange, privileges, compression, management interface exposure, and configuration and key file permissions
+- Add APT checks `APT_012` to `APT_017` (`Check-Valid-Until`, `Check-Date`, `AllowWeakRepositories`, HTTPS peer and host verification, sources disabling authentication or freshness checks) and `APT_108` to `APT_117` (keyring directories and files permissions and ownership)
+- Add Docker checks `DCK_033` to `DCK_043` (TCP socket TLS, mounted Docker socket, unconfined AppArmor and seccomp, published port address, memory, CPU and PIDs limits, host cgroup namespace, user namespace remapping, rootless daemon) and audit rule checks `DCK_104` to `DCK_106` and `DCK_116`
+- Add Nginx checks `NGX_010` (configuration file ownership and permissions) and `NGX_011` (TLS private key permissions)
+- Add Redis checks `RDS_012` to `RDS_016`: configuration file and TLS private key permissions, protected mode, listening on every interface, authentication
+- Add Squid checks `SQD_001` to `SQD_016`: `http_access` rules (open proxy, final `deny all`, `CONNECT` and unsafe ports, cache manager), version and client address leaks, configuration file permissions, and TLS (minimum protocol of listeners and origin connections, certificate verification, weak ciphers, post-quantum key exchange)
+
 ### Changed
 
+- Move the linked TLS library detection (`ldd`) from the Redis module to the shared `tls` module
 - Removed `Ensure ` from every check titles
+- `SYK_041` passes when the kernel has no `kernel.hotplug` key (built without `CONFIG_UEVENT_HELPER`)
+- `PDM_003` fails for containers without `--user` (empty user, the image default root) and with user `root`, not only `0`
+- Binary lookups in `$PATH` skip files without an execute bit, so checks relying on a missing tool are skipped instead of reporting an error
+- Renumber `APT_010` and `APT_011` (unattended-upgrade cleanup of unused dependencies and kernel packages) to `APT_018` and `APT_019`: update any ignore list using the old IDs
+- `AUD_001` messages name the process (`` `auditd` pid 1234 ``, `` no `auditd` process ``) instead of a bare pid list
+- Nginx checks name the catch-all `server_name _` server `default`, and `NGX_009` reports each server with the reason, like the other post-quantum group checks
+- Lower the post-quantum key exchange version requirement of `SSH_201` and `SSC_201` (and the skips of the post-quantum checks) from OpenSSH 10.0 to 9.9, which adds `mlkem768x25519-sha256`
+- `CRN_009`, `CRN_013`, `CRN_017`, `CRN_021` and `CRN_025` (`/etc/cron.{hourly,daily,weekly,monthly,yearly}/` files) accept executable files: they fail only on group or world writable files, and pass when the directory is missing
+- `DCK_004` and `PDM_004` check that the Docker root directory and the Podman storage are separate mount points, located with `docker info` (`DockerRootDir`) and `podman info` (`GraphRoot`) instead of assuming `/var/lib/docker` and `/var/lib/containers`
+- Docker daemon option checks read both the `dockerd` command line and `daemon.json`
+- `LDF_001` warns instead of failing on `ENCRYPT_METHOD SHA512` when shadow-utils has no yescrypt support
+- `PAM_024` accepts a `deny` between 1 and 5, `PAM_030` checks the `pam_faildelay` delay, and `PAM_003` accepts any control for the `pam_unix` yescrypt rule
+- `SYK_015` (`kernel.unprivileged_userns_clone`) is skipped on kernels without the Debian patch, `SYK_029` only runs on Ubuntu kernels 6.6 or later, and `SYK_029` and `SYK_030` are skipped without AppArmor
+- Sysctl checks on keys newer than the running kernel (such as `kernel.warn_limit`, 6.2) fail with a message naming the missing kernel feature instead of a read error
+- `PAM_024` and `PAM_030` passing messages quote the setting like the failing ones (`` `pam_faillock` rule: `unlock_time=900` ``)
+- Build, test and lint the whole workspace in CI, and fail when `docs/rules` is out of date; rules documentation is generated with `cargo xtask gen-docs` (`just docs`)
+
+### Removed
+
+- Removed rule `EXP_001` (CopyFail): the vulnerable kernel range cannot be checked reliably with distribution backports
 
 ## [0.42.0] - 2026-12-07
 
@@ -283,6 +321,7 @@ Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.43.0]: https://github.com/deoktr/raudit/releases/tag/v0.43.0
 [0.42.0]: https://github.com/deoktr/raudit/releases/tag/v0.42.0
 [0.41.0]: https://github.com/deoktr/raudit/releases/tag/v0.41.0
 [0.40.1]: https://github.com/deoktr/raudit/releases/tag/v0.40.1

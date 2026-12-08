@@ -1,0 +1,8 @@
+# out of range values
+LDF_002 Fail
+LDF_003 Fail
+# non numeric values
+LDF_004 Warning
+LDF_005 Warning
+LDF_009 Warning
+LDF_010 Warning

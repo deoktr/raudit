@@ -1,0 +1,26 @@
+# AlmaLinux image running Redis with one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` or `weak`.
+#
+# The AlmaLinux release is pinned (9, the RHEL 9 rebuild, Redis 6.2 from
+# AppStream, configuration in /etc/redis/redis.conf). EL 9.6+ ships OpenSSL
+# 3.5, which implements the ML-KEM hybrid key exchange groups checked by
+# RDS_009 and RDS_011. A self-signed certificate is generated at build time
+# for the TLS listener.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y redis openssl util-linux procps-ng \
+    && dnf clean all \
+    && mkdir -p /etc/redis/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /etc/redis/tls/e2e.key \
+        -out /etc/redis/tls/e2e.crt \
+    && chown -R redis:redis /etc/redis/tls \
+    && chmod 600 /etc/redis/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

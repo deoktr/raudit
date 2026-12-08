@@ -1,0 +1,14 @@
+# no /etc/login.defs: unreadable data is a warning
+LDF_001 Warning
+LDF_002 Warning
+LDF_003 Warning
+LDF_004 Warning
+LDF_005 Warning
+LDF_006 Warning
+LDF_007 Warning
+LDF_008 Warning
+LDF_009 Warning
+LDF_010 Warning
+LDF_011 Warning
+LDF_012 Warning
+LDF_013 Warning

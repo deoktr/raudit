@@ -16,7 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -124,7 +125,7 @@ fn parse_passwd(content: String) -> PasswdConfig {
 
 /// Get the system's users from `/etc/passwd`.
 fn get_passwd() -> Result<PasswdConfig, String> {
-    let content = fs::read_to_string(PASSWD_PATH)
+    let content = rootfs::read_to_string(PASSWD_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", PASSWD_PATH, err))?;
     Ok(parse_passwd(content))
 }
@@ -227,7 +228,7 @@ pub fn shadow_files_mode() -> u32 {
 
 /// Get the system's users from `/etc/shadow`.
 fn get_shadow() -> Result<ShadowConfig, String> {
-    let content = fs::read_to_string(SHADOW_PATH)
+    let content = rootfs::read_to_string(SHADOW_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", SHADOW_PATH, err))?;
     Ok(parse_shadow(content))
 }
@@ -288,11 +289,26 @@ pub fn yescrypt_hashes() -> check::CheckReturn {
             .map(|entry| entry.username.clone())
             .collect();
 
-        if !usernames.is_empty() {
-            (check::CheckState::Fail, Some(usernames.join(", ")))
-        } else {
-            (check::CheckState::Pass, None)
+        if usernames.is_empty() {
+            return (check::CheckState::Pass, None);
         }
+
+        // the strongest hash a shadow-utils without yescrypt can produce
+        let all_sha512 = shadow
+            .iter()
+            .filter(|entry| usernames.contains(&entry.username))
+            .all(|entry| entry.password.starts_with("$6$"));
+        if all_sha512 && crate::login_defs::shadow_supports_yescrypt() == Some(false) {
+            return (
+                check::CheckState::Warning,
+                Some(format!(
+                    "SHA512 hashes, shadow-utils has no yescrypt support: {}",
+                    usernames.join(", ")
+                )),
+            );
+        }
+
+        (check::CheckState::Fail, Some(usernames.join(", ")))
     })
 }
 
@@ -351,7 +367,7 @@ pub fn no_missing_home() -> check::CheckReturn {
             }
 
             let p = Path::new(&user.home);
-            if !p.exists() || !p.is_dir() {
+            if !p.rooted().exists() || !p.rooted().is_dir() {
                 usernames.push(user.username.clone());
             }
         }
@@ -535,10 +551,10 @@ pub fn no_rhosts_files() -> check::CheckReturn {
             }
             let rhosts = Path::new(&user.home).join(".rhosts");
             let shosts = Path::new(&user.home).join(".shosts");
-            if rhosts.exists() {
+            if rhosts.rooted().exists() {
                 found.push(format!("{}:{}", user.username, rhosts.display()));
             }
-            if shosts.exists() {
+            if shosts.rooted().exists() {
                 found.push(format!("{}:{}", user.username, shosts.display()));
             }
         }
@@ -559,10 +575,10 @@ pub fn home_dirs_correct_ownership() -> check::CheckReturn {
                 continue;
             }
             let home = Path::new(&user.home);
-            if !home.exists() {
+            if !home.rooted().exists() {
                 continue;
             }
-            if let Ok(meta) = fs::metadata(home) {
+            if let Ok(meta) = rootfs::metadata(home) {
                 use std::os::unix::fs::MetadataExt;
                 if meta.uid() != user.uid {
                     wrong.push(format!("`{}`: uid {}", user.username, meta.uid()));
@@ -587,10 +603,10 @@ pub fn home_dirs_permissions() -> check::CheckReturn {
                 continue;
             }
             let home = Path::new(&user.home);
-            if !home.exists() {
+            if !home.rooted().exists() {
                 continue;
             }
-            if let Ok(meta) = fs::metadata(home) {
+            if let Ok(meta) = rootfs::metadata(home) {
                 use std::os::unix::fs::MetadataExt;
                 let mode = meta.mode() & 0o777;
                 if mode & 0o022 != 0 {
@@ -615,7 +631,7 @@ pub fn no_world_writable_in_homes() -> check::CheckReturn {
                 continue;
             }
             let home = Path::new(&user.home);
-            if !home.exists() {
+            if !home.rooted().exists() {
                 continue;
             }
             walk_dir_world_writable(home, &mut found, 3);
@@ -643,13 +659,13 @@ fn walk_dir_world_writable(dir: &Path, found: &mut Vec<String>, depth: u32) {
     if depth == 0 {
         return;
     }
-    let entries = match fs::read_dir(dir) {
+    let entries = match rootfs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if let Ok(meta) = fs::metadata(&path) {
+        if let Ok(meta) = rootfs::metadata(&path) {
             use std::os::unix::fs::MetadataExt;
             let mode = meta.mode() & 0o777;
             if meta.is_file() && mode & 0o002 != 0 {
@@ -664,7 +680,7 @@ fn walk_dir_world_writable(dir: &Path, found: &mut Vec<String>, depth: u32) {
 
 /// Get the useradd configuration from `/etc/default/useradd`.
 fn get_useradd() -> Result<String, String> {
-    fs::read_to_string(USERADD_PATH)
+    rootfs::read_to_string(USERADD_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", USERADD_PATH, err))
 }
 

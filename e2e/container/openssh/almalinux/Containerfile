@@ -1,0 +1,38 @@
+# AlmaLinux image running OpenSSH with one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# AlmaLinux 9 is a RHEL 9 rebuild: openssh 9.9p1 (9.6+ point releases) built with PAM, Kerberos and
+# GSSAPI support, so like Ubuntu `sshd -T` reports the seven build-dependent
+# options (SSH_016..SSH_020, SSH_036, SSH_044) and the profiles configure
+# them. Differences from the Debian family:
+#
+# - the stock sshd_config includes sshd_config.d/50-redhat.conf, which pulls
+#   the system-wide crypto-policies back end; the entrypoint replaces both,
+#   so the profile is the whole configuration and crypto-policies play no
+#   part in the result;
+# - the sftp-server lives in /usr/libexec/openssh/, no symlink is needed
+#   (SSH_042 only checks the flags);
+# - there is no `nogroup` group, the weak profile uses `nobody`;
+# - procps-ng is installed for `pidof` (readiness probe).
+#
+# openssh 9.9p1 implements `mlkem768x25519-sha256` (the default only from
+# 10.0): the hardened profile pins the modern list with it and SSH_038 and
+# SSH_201 (>= 9.9) pass. With `--variant pqc` SSH_038 fails, the classical key
+# exchanges are kept. SSH_202 (>= 10.6) fails even in hardened.
+#
+# The release is pinned to AlmaLinux 9, package revisions still float inside
+# it, see e2e/findings.md (baseline stability).
+FROM docker.io/almalinux:9
+
+RUN dnf install -y openssh-server procps-ng \
+    && dnf clean all \
+    && ssh-keygen -A \
+    && mkdir -p /run/sshd \
+    && chmod 755 /run/sshd
+
+COPY hardened /etc/ssh/profiles/hardened
+COPY weak /etc/ssh/profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

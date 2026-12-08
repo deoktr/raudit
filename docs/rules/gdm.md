@@ -17,4 +17,4 @@ Automatic GUI login bypasses authentication, allowing anyone with physical
 access to gain immediate access to the system.
 
 **Fix:** Set `AutomaticLoginEnable=false` (and remove `AutomaticLogin=`) in
-/etc/gdm3/custom.conf or /etc/gdm/custom.conf, then restart gdm.
+`/etc/gdm3/custom.conf` or `/etc/gdm/custom.conf`, then restart gdm.

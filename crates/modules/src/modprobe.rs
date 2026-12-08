@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use std::collections::HashSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use raudit_core::check::State;
@@ -97,7 +98,7 @@ fn get_modprobe_config_paths() -> Vec<PathBuf> {
     let mut files: Vec<(String, usize, PathBuf)> = Vec::new();
 
     for (precedence, dir) in MODPROBE_DIRS.iter().enumerate() {
-        let Ok(entries) = fs::read_dir(dir) else {
+        let Ok(entries) = rootfs::read_dir(dir) else {
             continue;
         };
 
@@ -110,7 +111,7 @@ fn get_modprobe_config_paths() -> Vec<PathBuf> {
             }
 
             let path = entry.path();
-            if path.is_dir() {
+            if path.rooted().is_dir() {
                 continue;
             }
 
@@ -166,7 +167,7 @@ fn parse_modprobe(content: &str) -> ModprobeConfig {
 fn get_modprobe_config() -> Result<ModprobeConfig, String> {
     Ok(get_modprobe_config_paths()
         .into_iter()
-        .flat_map(fs::read_to_string)
+        .flat_map(rootfs::read_to_string)
         .flat_map(|content| parse_modprobe(&content))
         .collect())
 }
@@ -220,7 +221,7 @@ fn parse_proc_modules(proc_modules: &str) -> LoadedModules {
 
 /// Init currently loaded kernel modules by reading `/proc/modules`.
 fn get_loaded_modules() -> Result<LoadedModules, String> {
-    let content = fs::read_to_string("/proc/modules")
+    let content = rootfs::read_to_string("/proc/modules")
         .map_err(|err| format!("failed to open /proc/modules: {}", err))?;
     Ok(parse_proc_modules(&content))
 }
@@ -256,12 +257,12 @@ fn parse_available_modules(content: &str) -> Vec<String> {
 /// Get available kernel modules for the running kernel by reading
 /// `/lib/modules/$(uname -r)/modules.dep`.
 fn get_available_modules() -> Result<AvailableModules, String> {
-    let kernel_release = fs::read_to_string(OSRELEASE_PATH)
+    let kernel_release = rootfs::read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to open {}: {}", OSRELEASE_PATH, err))?
         .trim()
         .to_string();
 
-    let content = fs::read_to_string(
+    let content = rootfs::read_to_string(
         PathBuf::from("/lib/modules")
             .join(&kernel_release)
             .join("modules.dep"),
@@ -283,12 +284,12 @@ fn init_available_modules() {
 
 /// Get compiled-in kernel modules by reading `modules.builtin`.
 fn get_compiled_in_modules() -> Result<CompiledInModules, String> {
-    let kernel_release = fs::read_to_string(OSRELEASE_PATH)
+    let kernel_release = rootfs::read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to open {}: {}", OSRELEASE_PATH, err))?
         .trim()
         .to_string();
 
-    let content = fs::read_to_string(
+    let content = rootfs::read_to_string(
         PathBuf::from("/lib/modules")
             .join(&kernel_release)
             .join("modules.builtin"),

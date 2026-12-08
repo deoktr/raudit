@@ -1,0 +1,30 @@
+# AlmaLinux (RHEL rebuild) image with a sudo configuration for one of two
+# profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`.
+#
+# sudo has no daemon to wait for, the entrypoint installs the profile sudoers
+# files, validates them with `visudo -c` and keeps the container alive.
+#
+# The hardened profile keeps a dot-file drop-in in /etc/sudoers.d, ignored by
+# sudo and by raudit's sudoers parser: it is the regression guard for the
+# SUD_202/SUD_203 file filter and the SUD_015 parser, see e2e/findings.md.
+# RHEL ships an empty /etc/sudoers.d (no README), so the profile has none.
+# Admin rights go through the `wheel` group, as in the stock RHEL sudoers;
+# the weak profile chowns to `nobody:nobody` (RHEL has no `nogroup`).
+#
+# The profile sudoers use `@includedir`; the stock RHEL 9 sudoers still uses
+# the legacy `#includedir` spelling, both are accepted by sudo 1.9.x.
+#
+# The AlmaLinux release is pinned to 9 (sudo 1.9.17 from dnf), so the sudo
+# version stays stable for baselines.
+FROM docker.io/almalinux:9
+
+RUN dnf -y install sudo \
+    && dnf clean all
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::fs;
+use raudit_core::rootfs;
 
 use raudit_core::check::{self, State};
 
@@ -26,7 +26,7 @@ static UPTIME: State<u64> = State::new("uptime");
 
 /// Get system uptime by reading `/proc/uptime`.
 fn get_uptime() -> Result<u64, String> {
-    let content = fs::read_to_string(UPTIME_PATH)
+    let content = rootfs::read_to_string(UPTIME_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", UPTIME_PATH, err))?;
 
     let Some((uptime, _idle)) = content.split_once(" ") else {

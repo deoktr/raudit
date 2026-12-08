@@ -2,23 +2,36 @@
 default:
     @just --choose
 
-ci: test lint audit
+ci: test lint check_lint audit
 
 test:
-    cargo test --all
+    cargo test --workspace
 
-format:
+fmt:
     cargo fmt
+    rumdl fmt .
 
 lint:
-    cargo clippy
+    cargo clippy --workspace
 
 audit:
     cargo audit
 
+# lint the checks: unique IDs, description and fix present
+check_lint:
+    cargo xtask check-lint
+
+# same as check_lint, and also test that every link answers
+check_links:
+    cargo xtask check-lint --links
+
+# regenerate the bulk `--root` fixtures (modprobe, kconfig, sysctl) from the rules
+gen_root_fixtures:
+    python3 crates/modules/tests/fixtures/generate_root.py
+
 # generate the rules documentation
 docs:
-    cargo run -q -p raudit-rules --example gen_docs -- docs/rules
+    cargo xtask gen-docs docs/rules
 
 # static musl binary uploaded by the VM and container tests
 e2e_build: e2e_build_musl
@@ -49,7 +62,7 @@ e2e_build_musl:
     if command -v rustup >/dev/null 2>&1; then
         rustup target add "${target}"
     fi
-    cargo build --release --target "${target}"
+    cargo build --release --package raudit-cli --target "${target}"
 
 e2e_container_hardened: e2e_build_musl
     python3 e2e/container_test.py openssh hardened --log-level info
@@ -62,6 +75,12 @@ e2e_container_alpine: e2e_build_musl
 
 e2e_container_ubuntu: e2e_build_musl
     python3 e2e/container_test.py all all --distro ubuntu --log-level info
+
+e2e_container_debian: e2e_build_musl
+    python3 e2e/container_test.py all all --distro debian --log-level info
+
+e2e_container_almalinux: e2e_build_musl
+    python3 e2e/container_test.py all all --distro almalinux --log-level info
 
 e2e_container_all: e2e_build_musl
     python3 e2e/container_test.py all all --log-level info

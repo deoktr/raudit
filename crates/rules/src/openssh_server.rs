@@ -7,10 +7,10 @@ use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{base, openssh_server, systemd};
 
-/// Modern key exchanges, with post-quantum hybrids, for OpenSSH 10.0 and newer.
+/// Modern key exchanges, with post-quantum hybrids, for OpenSSH 9.9 and newer.
 const KEX_ALGORITHMS: &str = "mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521";
 
-/// Modern key exchanges for OpenSSH before 10.0 (no mlkem), an "at most" list.
+/// Modern key exchanges for OpenSSH before 9.9 (no mlkem), an "at most" list.
 const KEX_ALGORITHMS_LEGACY: &str = "sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256";
 
 /// Post-quantum hybrid key exchanges only.
@@ -93,7 +93,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("A long LoginGraceTime lets an attacker hold open many half-finished auth attempts that consume sshd connection slots, enabling slow-DoS or password-spray campaigns. 60s is enough for legitimate logins. Increase on very slow connection if you timeout.")
+    .with_description("A long `LoginGraceTime` lets an attacker hold open many half-finished auth attempts that consume sshd connection slots, enabling slow-DoS or password-spray campaigns. 60s is enough for legitimate logins. Increase on very slow connection if you timeout.")
     .with_fix("In `/etc/ssh/sshd_config` add: `LoginGraceTime 60`")
     .register();
 
@@ -119,7 +119,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("StrictModes makes sshd refuse to read authorized_keys/.ssh files that are world- or group-writable. Without it, an attacker who gains any write access to a user's home dir can append a key to authorized_keys and gain persistent SSH login.")
+    .with_description("`StrictModes` makes sshd refuse to read `authorized_keys`/`.ssh` files that are world- or group-writable. Without it, an attacker who gains any write access to a user's home dir can append a key to `authorized_keys` and gain persistent SSH login.")
     .with_fix("In `/etc/ssh/sshd_config` add: `StrictModes yes`")
     .register();
 
@@ -181,7 +181,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("Limiting multiplexed sessions per connection caps the damage from a single stolen socket: an attacker who hijacks one authenticated channel cannot fan out to dozens of shells, exec channels, or port forwards. Users relying on SSH multiplexing (e.g. ControlMaster) to run many parallel sessions (CI/CD pipelines, mass deployments) may hit the limit.")
+    .with_description("Limiting multiplexed sessions per connection caps the damage from a single stolen socket: an attacker who hijacks one authenticated channel cannot fan out to dozens of shells, exec channels, or port forwards. Users relying on SSH multiplexing (e.g. `ControlMaster`) to run many parallel sessions (CI/CD pipelines, mass deployments) may hit the limit.")
     .with_fix("In `/etc/ssh/sshd_config` add: `MaxSessions 5`")
     .register();
 
@@ -194,7 +194,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("HostbasedAuthentication trusts the client host's identity rather than a user credential, an attacker who compromises any trusted client can hop into the server as any user without further authentication.")
+    .with_description("`HostbasedAuthentication` trusts the client host's identity rather than a user credential, an attacker who compromises any trusted client can hop into the server as any user without further authentication.")
     .with_fix("In `/etc/ssh/sshd_config` add: `HostbasedAuthentication no`")
     .register();
 
@@ -217,7 +217,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("IgnoreUserKnownHosts forces sshd to trust only the system-wide known_hosts during host-based authentication, preventing a user from whitelisting a rogue host and bypassing the admin's trust anchors. Even if host-based authentication is disable this is a better default in case it ever is.")
+    .with_description("`IgnoreUserKnownHosts` forces sshd to trust only the system-wide `known_hosts` during host-based authentication, preventing a user from whitelisting a rogue host and bypassing the admin's trust anchors. Even if host-based authentication is disable this is a better default in case it ever is.")
     .with_fix("In `/etc/ssh/sshd_config` add: `IgnoreUserKnownHosts yes`")
     .register();
 
@@ -269,7 +269,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("PermitEmptyPasswords yes lets accounts with empty password fields log in over SSH with no password. Use as security in depth if password authentication must be enabled.")
+    .with_description("`PermitEmptyPasswords` yes lets accounts with empty password fields log in over SSH with no password. Use as security in depth if password authentication must be enabled.")
     .with_fix("In `/etc/ssh/sshd_config` remove: `PermitEmptyPasswords yes`")
     .register();
 
@@ -282,7 +282,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("Unless the host is on a Kerberos realm, KerberosAuthentication just adds attack surface and a parser exposed to network input. Disabling it removes that surface entirely.")
+    .with_description("Unless the host is on a Kerberos realm, `KerberosAuthentication` just adds attack surface and a parser exposed to network input. Disabling it removes that surface entirely.")
     .with_fix("In `/etc/ssh/sshd_config` remove: `KerberosAuthentication yes`")
     .register();
 
@@ -295,7 +295,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("KerberosOrLocalPasswd yes lets sshd silently fall back to `/etc/passwd-style` authentication when Kerberos fails, defeating the intent to require Kerberos and re-exposing local password attacks. Defence-in-depth in case Kerberos is used.")
+    .with_description("`KerberosOrLocalPasswd` yes lets sshd silently fall back to `/etc/passwd-style` authentication when Kerberos fails, defeating the intent to require Kerberos and re-exposing local password attacks. Defence-in-depth in case Kerberos is used.")
     .with_fix("In `/etc/ssh/sshd_config` add: `KerberosOrLocalPasswd no`")
     .register();
 
@@ -360,7 +360,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("DisableForwarding blocks all forwarding types (tunnel, agent, X11) in one switch. An attacker with a shell cannot pivot through the SSH session to reach internal services or expose the agent socket.")
+    .with_description("`DisableForwarding` blocks all forwarding types (tunnel, agent, X11) in one switch. An attacker with a shell cannot pivot through the SSH session to reach internal services or expose the agent socket.")
     .with_fix("In `/etc/ssh/sshd_config` add: `DisableForwarding yes`")
     .register();
 
@@ -386,7 +386,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("GatewayPorts allows remote hosts to connect to ports forwarded for the user, turning the SSH server into an open relay. Attackers can expose internal services to the network.")
+    .with_description("`GatewayPorts` allows remote hosts to connect to ports forwarded for the user, turning the SSH server into an open relay. Attackers can expose internal services to the network.")
     .with_fix("In `/etc/ssh/sshd_config` remove: `GatewayPorts yes`")
     .register();
 
@@ -425,7 +425,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("PermitUserEnvironment lets users set arbitrary environment variables via ~/.ssh/environment, including LD_PRELOAD to hijack libraries loaded by sshd child processes. This bypasses env_reset and other sshd security controls.")
+    .with_description("`PermitUserEnvironment` lets users set arbitrary environment variables via `~/.ssh/environment`, including `LD_PRELOAD` to hijack libraries loaded by sshd child processes. This bypasses `env_reset` and other sshd security controls.")
     .with_fix("In `/etc/ssh/sshd_config` remove: `PermitUserEnvironment yes`")
     .register();
 
@@ -456,7 +456,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("ClientAliveInterval sends encrypted keep-alives at this interval. Setting it to 15s or less ensures dead or hijacked sessions are reaped quickly, reducing the window for session hijacking.")
+    .with_description("`ClientAliveInterval` sends encrypted keep-alives at this interval. Setting it to 15s or less ensures dead or hijacked sessions are reaped quickly, reducing the window for session hijacking.")
     .with_fix("In `/etc/ssh/sshd_config` add: `ClientAliveInterval 15`")
     .register();
 
@@ -469,7 +469,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("Together with ClientAliveInterval, this caps how many missed keepalives a session can survive before sshd terminates it, closing dead sessions denies attackers a parked authenticated channel to reuse.")
+    .with_description("Together with `ClientAliveInterval`, this caps how many missed keepalives a session can survive before sshd terminates it, closing dead sessions denies attackers a parked authenticated channel to reuse.")
     .with_fix("In `/etc/ssh/sshd_config` set: `ClientAliveCountMax 3`")
     .register();
 
@@ -482,7 +482,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("TCPKeepAlive sends unencrypted keep-alives that can be spoofed, making sshd believe a dead connection is still alive. Disable it and rely on ClientAliveInterval for encrypted keep-alives instead.")
+    .with_description("TCPKeepAlive sends unencrypted keep-alives that can be spoofed, making sshd believe a dead connection is still alive. Disable it and rely on `ClientAliveInterval` for encrypted keep-alives instead.")
     .with_fix("In `/etc/ssh/sshd_config` add: `TCPKeepAlive no`")
     .register();
 
@@ -495,7 +495,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("UseDNS triggers reverse-DNS lookups on every connection, leaking client IPs to the configured resolver and adding latency. Disable it unless hostnames are required in logs.")
+    .with_description("`UseDNS` triggers reverse-DNS lookups on every connection, leaking client IPs to the configured resolver and adding latency. Disable it unless hostnames are required in logs.")
     .with_fix("In `/etc/ssh/sshd_config` remove: `UseDNS yes`")
     .register();
 
@@ -521,7 +521,7 @@ pub fn add_checks() {
         vec![openssh_server::init_sshd_config],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("MaxStartups rate-limits unauthenticated connections: after 10 pending, new connections are dropped with 30% probability, rising to 100% at 60 pending. This thwarts connection-slurping DoS and slows password-spray campaigns. Legitimate bulk SSH connections (CI/CD, mass deployments) may be dropped during peak auth times; increase the threshold on busy bastion hosts.")
+    .with_description("`MaxStartups` rate-limits unauthenticated connections: after 10 pending, new connections are dropped with 30% probability, rising to 100% at 60 pending. This thwarts connection-slurping DoS and slows password-spray campaigns. Legitimate bulk SSH connections (CI/CD, mass deployments) may be dropped during peak auth times; increase the threshold on busy bastion hosts.")
     .with_fix("In `/etc/ssh/sshd_config` add: `MaxStartups 10:30:60`")
     .register();
 
@@ -557,13 +557,13 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_038",
-        &format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 10.0) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"),
+        &format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 9.9) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"),
         Severity::High,
         vec!["openssh-server", "mozilla", "server", "crypto"],
         || {
             // the default variant must cover every version: pick the allowed
-            // list from the running sshd, OpenSSH < 10.0 has no mlkem
-            let allowed = match openssh_server::is_sshd_version_before((10, 0, 0)) {
+            // list from the running sshd, OpenSSH < 9.9 has no mlkem
+            let allowed = match openssh_server::is_sshd_version_before((9, 9, 0)) {
                 Ok(true) => KEX_ALGORITHMS_LEGACY,
                 Ok(false) => KEX_ALGORITHMS,
                 Err(err) => return (check::CheckState::Warning, Some(err)),
@@ -575,8 +575,8 @@ pub fn add_checks() {
     .variant("standard")
     .skip_when(openssh_server::skip_no_sshd)
     .skip_when(|| openssh_server::skip_sshd_before((6, 7, 0)))
-    .with_description("Pinning key-exchange algorithms to a vetted modern set blocks downgrade to weak/legacy KEX (e.g. SHA-1-based DH groups) and includes post-quantum hybrids (mlkem, sntrup) so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Before OpenSSH 10.0, which has no mlkem, the set is curve25519/ECDH, sntrup and the SHA-256 group exchange. Older SSH clients that only support legacy algorithms will be unable to connect.")
-    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 10.0) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"))
+    .with_description("Pinning key-exchange algorithms to a vetted modern set blocks downgrade to weak/legacy KEX (e.g. SHA-1-based DH groups) and includes post-quantum hybrids (mlkem, sntrup) so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Before OpenSSH 9.9, which has no mlkem, the set is curve25519/ECDH, sntrup and the SHA-256 group exchange. Older SSH clients that only support legacy algorithms will be unable to connect.")
+    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 9.9) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"))
     .register();
 
     check::Check::new(
@@ -594,7 +594,7 @@ pub fn add_checks() {
     )
     .variant("pqc")
     .skip_when(openssh_server::skip_no_sshd)
-    .skip_when(|| openssh_server::skip_sshd_before((10, 0, 0)))
+    .skip_when(|| openssh_server::skip_sshd_before((9, 9, 0)))
     .with_description("Pinning key-exchange algorithms to a vetted post-quantum cryptography modern set blocks downgrade to non-quantum safe algorithms so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Older SSH clients that only support legacy algorithms will be unable to connect.")
     .with_fix(&format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS_PQC}`"))
     .register();
@@ -693,7 +693,7 @@ pub fn add_checks() {
     .skip_when(openssh_server::skip_no_sshd)
     .skip_when(systemd::skip_no_systemd)
     .with_description("If a non-root user owns the sshd systemd unit file, they can edit it and have that wrapper run as root the next time sshd is started, would allow for full local privilege escalation.")
-    .with_fix("chown root:root /etc/systemd/system/sshd.service")
+    .with_fix("`chown root:root /etc/systemd/system/sshd.service`")
     .register();
 
     check::Check::new(
@@ -713,7 +713,7 @@ pub fn add_checks() {
     .skip_when(openssh_server::skip_no_sshd)
     .skip_when(systemd::skip_no_systemd)
     .with_description("If a non-root user as permissions on the sshd systemd unit file, they can edit it and have that wrapper run as root the next time sshd is started, would allow for full local privilege escalation.")
-    .with_fix("chmod 644 /etc/systemd/system/sshd.service")
+    .with_fix("`chmod 644 /etc/systemd/system/sshd.service`")
     .register();
 
     check::Check::new(
@@ -725,8 +725,8 @@ pub fn add_checks() {
         vec![],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("/etc/ssh holds host private keys and sshd_config, non-root ownership lets that user steal host keys or rewrite sshd_config to weaken the security policy.")
-    .with_fix("chown root:root /etc/ssh")
+    .with_description("`/etc/ssh` holds host private keys and `sshd_config`, non-root ownership lets that user steal host keys or rewrite `sshd_config` to weaken the security policy.")
+    .with_fix("`chown root:root /etc/ssh`")
     .register();
 
     check::Check::new(
@@ -738,8 +738,8 @@ pub fn add_checks() {
         vec![],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("/etc/ssh holds host private keys and sshd_config, open permissions lets users steal host keys or rewrite sshd_config to weaken the security policy.")
-    .with_fix("chmod 755 /etc/ssh")
+    .with_description("`/etc/ssh` holds host private keys and `sshd_config`, open permissions lets users steal host keys or rewrite `sshd_config` to weaken the security policy.")
+    .with_fix("`chmod 755 /etc/ssh`")
     .register();
 
     check::Check::new(
@@ -752,7 +752,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Could allow an attacker to reconfigure sshd.")
-    .with_fix("chown root:root /etc/ssh/sshd_config")
+    .with_fix("`chown root:root /etc/ssh/sshd_config`")
     .register();
 
     check::Check::new(
@@ -765,7 +765,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Could allow an attacker to reconfigure sshd.")
-    .with_fix("chmod 644 /etc/ssh/sshd_config")
+    .with_fix("`chmod 644 /etc/ssh/sshd_config`")
     .register();
 
     check::Check::new(
@@ -778,7 +778,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Could allow an attacker to reconfigure sshd.")
-    .with_fix("chown root:root /etc/ssh/sshd_config.d")
+    .with_fix("`chown root:root /etc/ssh/sshd_config.d`")
     .register();
 
     check::Check::new(
@@ -791,7 +791,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Could allow an attacker to reconfigure sshd.")
-    .with_fix("chown -R root:root /etc/ssh/sshd_config.d/*")
+    .with_fix("`chown -R root:root /etc/ssh/sshd_config.d/*`")
     .register();
 
     check::Check::new(
@@ -804,7 +804,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Could allow an attacker to reconfigure sshd.")
-    .with_fix("chmod -R 644 /etc/ssh/sshd_config.d/*")
+    .with_fix("`chmod -R 644 /etc/ssh/sshd_config.d/*`")
     .register();
 
     // TODO: get the path of server's keys from the configuration
@@ -818,7 +818,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("SSH private host keys must have restrictive permissions. If they are world-readable, an attacker can steal them and impersonate the server, enabling man-in-the-middle attacks.")
-    .with_fix("chmod 600 /etc/ssh/ssh_host_*_key")
+    .with_fix("`chmod 600 /etc/ssh/ssh_host_*_key`")
     .register();
 
     // TODO: get the path of server's keys from the configuration
@@ -847,7 +847,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("SSH public host keys should have correct permissions. Overly permissive public keys could be tampered with, leading to trust-on-first-use poisoning.")
-    .with_fix("chmod 644 /etc/ssh/ssh_host_*_key.pub")
+    .with_fix("`chmod 644 /etc/ssh/ssh_host_*_key.pub`")
     .register();
 
     // TODO: get the path of server's keys from the configuration
@@ -873,20 +873,20 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("SSH host key files must be owned by root to prevent unauthorized users from modifying them. Non-root ownership could allow an attacker to replace host keys and impersonate the server.")
-    .with_fix("chown root:root /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub")
+    .with_fix("`chown root:root /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub`")
     .register();
 
     check::Check::new(
         "SSH_201",
-        "sshd version supports post-quantum key exchange (OpenSSH >= 10.0)",
+        "sshd version supports post-quantum key exchange (OpenSSH >= 9.9)",
         Severity::High,
         vec!["openssh-server", "server", "crypto", "pqc"],
-        || openssh_server::check_sshd_version_since((10, 0, 0)),
+        || openssh_server::check_sshd_version_since((9, 9, 0)),
         vec![],
     )
     .skip_when(openssh_server::skip_no_sshd)
-    .with_description("OpenSSH 10.0 makes the post-quantum hybrid `mlkem768x25519-sha256` key exchange the default. Older servers cannot negotiate it, and the post-quantum `KexAlgorithms` check is skipped on them, so sessions recorded today could be decrypted by a future quantum-capable adversary (harvest now, decrypt later) without any other check failing.")
-    .with_fix("Upgrade the OpenSSH server to version 10.0 or newer.")
+    .with_description("OpenSSH 9.9 adds the post-quantum hybrid `mlkem768x25519-sha256` key exchange, the default since 10.0. Older servers cannot negotiate it, and the post-quantum `KexAlgorithms` check is skipped on them, so sessions recorded today could be decrypted by a future quantum-capable adversary (harvest now, decrypt later) without any other check failing.")
+    .with_fix("Upgrade the OpenSSH server to version 9.9 or newer.")
     .register();
 
     check::Check::new(

@@ -1,0 +1,21 @@
+# AlmaLinux image running ClamAV with one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` (installed, clamd running) or `weak`
+# (not installed at all, CAV_001 only probes `clamscan` in PATH).
+#
+# ClamAV comes from EPEL: `clamd` owns the daemon and its /etc/clamd.d/scan.conf
+# (a template with an `Example` line and no socket, replaced at runtime by a
+# minimal one), `clamav` owns clamscan. The daemon runs as `clamscan`, not
+# `clamav` as on the Debian family.
+#
+# The AlmaLinux release is pinned (9, the RHEL 9 rebuild) so the ClamAV
+# version (1.4) stays stable for baselines.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y epel-release \
+    && dnf install -y clamav clamd \
+    && dnf clean all
+
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

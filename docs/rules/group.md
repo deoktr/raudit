@@ -14,7 +14,7 @@ and the permissions of its files.
 - Severity: High
 - Tags: `group`, `server`, `workstation`
 
-A group password stored in /etc/gshadow lets any holder switch into the group
+A group password stored in `/etc/gshadow` lets any holder switch into the group
 via `newgrp`, expanding lateral movement. Every entry must have its password
 field locked (`!`/`*`, what `gpasswd -r` produces) or empty, the file may also
 be absent, so this attack vector does not exist.
@@ -27,7 +27,7 @@ be absent, so this attack vector does not exist.
 - Severity: High
 - Tags: `group`, `server`, `workstation`
 
-A password in /etc/group lets any user with that password assume the group's
+A password in `/etc/group` lets any user with that password assume the group's
 privileges via `newgrp`, bypassing the membership list, turning the group hash
 into a shared lateral-movement credential as soon as it leaks.
 
@@ -42,8 +42,8 @@ A second group with GID 0 is privilege-equivalent to `root` for filesystem and
 IPC ACLs. An attacker who creates one or who pivots into membership gains
 root-level group access without ever being root.
 
-**Fix:** Remove or renumber any non-`root` group with GID 0 via `groupmod -g
-<new-gid> <name>`, investigate how it was created.
+**Fix:** Remove or renumber any non-`root` group with GID 0 via
+`groupmod -g <new-gid> <name>`, investigate how it was created.
 
 ## GRP_004: No duplicate GIDs exist
 
@@ -75,8 +75,8 @@ Members of the `shadow` group can read `/etc/shadow` and crack account's
 password hash. Membership should be empty so no non-root account holds that
 capability.
 
-**Fix:** Remove all members from the `shadow` group via `gpasswd -d <user>
-shadow`.
+**Fix:** Remove all members from the `shadow` group via
+`gpasswd -d <user> shadow`.
 
 ## GRP_100: `/etc/group` file owner is `root:root`
 

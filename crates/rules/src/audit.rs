@@ -42,6 +42,7 @@ pub fn add_checks() {
         vec![audit::init_audit_rules],
     )
     .with_description("Immutable audit rules prevent attackers from disabling or modifying audit logging to cover their tracks. Once set, audit rules cannot be changed without a system reboot, which may block legitimate rule updates during system maintenance or testing.")
+    .with_fix("Add `-e 2` as the last line of the audit rules in `/etc/audit/rules.d/99-finalize.rules`, then `augenrules --load` and reboot.")
     .register();
 
     check::Check::new(
@@ -53,7 +54,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The auditd configuration file controls audit logging behavior. Non-root ownership could allow an attacker to modify logging settings to evade detection.")
-    .with_fix("chown root:root /etc/audit/auditd.conf")
+    .with_fix("`chown root:root /etc/audit/auditd.conf`")
     .register();
 
     check::Check::new(
@@ -65,7 +66,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The auditd configuration should have restrictive permissions to prevent unauthorized modification of audit logging settings.")
-    .with_fix("chmod 640 /etc/audit/auditd.conf")
+    .with_fix("`chmod 640 /etc/audit/auditd.conf`")
     .register();
 
     check::Check::new(
@@ -77,7 +78,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The audit rules file defines what events are logged. Non-root ownership could allow an attacker to disable audit rules to cover their tracks.")
-    .with_fix("chown root:root /etc/audit/audit.rules")
+    .with_fix("`chown root:root /etc/audit/audit.rules`")
     .register();
 
     check::Check::new(
@@ -89,7 +90,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The audit rules file should have restrictive permissions to prevent unauthorized modification of audit rules.")
-    .with_fix("chmod 640 /etc/audit/audit.rules")
+    .with_fix("`chmod 640 /etc/audit/audit.rules`")
     .register();
 
     check::Check::new(
@@ -101,7 +102,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The audit log directory contains security-critical logs. Non-root ownership could allow an attacker to delete or modify audit logs to cover their tracks.")
-    .with_fix("chown root:root /var/log/audit")
+    .with_fix("`chown root:root /var/log/audit`")
     .register();
 
     check::Check::new(
@@ -113,7 +114,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("The audit log directory should have restrictive permissions to prevent unauthorized access to security logs that may contain sensitive information.")
-    .with_fix("chmod 700 /var/log/audit")
+    .with_fix("`chmod 700 /var/log/audit`")
     .register();
 
     check::Check::new(
@@ -125,7 +126,7 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("Audit log files should be owned by root to prevent unauthorized modification or deletion of security-critical logs.")
-    .with_fix("chown root:root /var/log/audit/*")
+    .with_fix("`chown root:root /var/log/audit/*`")
     .register();
 
     check::Check::new(
@@ -137,6 +138,6 @@ pub fn add_checks() {
         vec![],
     )
     .with_description("Audit log files should have restrictive permissions to prevent unauthorized users from reading or modifying security logs.")
-    .with_fix("chmod 600 /var/log/audit/*")
+    .with_fix("`chmod 600 /var/log/audit/*`")
     .register();
 }

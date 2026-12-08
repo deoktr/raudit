@@ -1,0 +1,27 @@
+# AlmaLinux image running cron with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# raudit cron checks inspect the Debian-style cron directories (/etc/cron.d,
+# /etc/cron.{hourly,daily,weekly,monthly,yearly}) and /etc/crontab ownership
+# and permissions, the entrypoint populates them around the cronie daemon
+# shipped by AlmaLinux 9 (RHEL rebuild), binary `crond` run with `-n`. cronie
+# ships no /etc/cron.yearly, the entrypoint creates it. RHEL has no `nogroup`
+# group: the weak profile uses `nobody` for group ownership. cronie-anacron
+# ships /etc/anacrontab (CRN_202, CRN_203), sabotaged too by the weak profile.
+#
+# The distro periodic scripts (/etc/cron.hourly/0anacron, /etc/cron.d/0hourly)
+# are kept at their stock modes in the hardened profile: `run-parts` skips
+# non-executable files, and CRN_009/013/017/021/025 only require them not to be
+# group or world writable, see e2e/findings.md. The weak profile sabotages them
+# along with the rest.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y cronie procps-ng \
+    && dnf clean all
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

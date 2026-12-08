@@ -16,8 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use raudit_core::rootfs;
 use std::collections::HashMap;
-use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::process;
 use std::process::Stdio;
@@ -91,6 +91,7 @@ fn parse_sshd_config(sshd_t: String) -> SshdConfig {
 
 /// Get the sshd (OpenSSH) configuration by running `sshd -T`.
 fn get_sshd_config() -> Result<SshdConfig, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("sshd");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["-T"]);
@@ -154,6 +155,7 @@ pub(crate) fn parse_sshd_version(version_string: &str) -> Option<SshdVersion> {
 
 /// Get the sshd (OpenSSH) version by running `sshd -V`.
 fn get_sshd_version() -> Result<SshdVersion, String> {
+    rootfs::live()?;
     let mut cmd = process::Command::new("sshd");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["-V"]);
@@ -413,7 +415,7 @@ fn check_sftp_subsystem_value(val: &str, facility: &str, level: &str) -> check::
 /// Gid of the `ssh_keys` group, which RHEL before 10 gives the private host
 /// keys so `ssh-keysign` can read them.
 fn ssh_keys_gid() -> Option<u32> {
-    let group = fs::read_to_string("/etc/group").ok()?;
+    let group = rootfs::read_to_string("/etc/group").ok()?;
     parse_group_gid(&group, "ssh_keys")
 }
 
@@ -469,7 +471,7 @@ fn host_key_verdict(
 pub fn check_host_private_keys(check_mode: bool) -> check::CheckReturn {
     let ssh_keys = ssh_keys_gid();
     for key in HOST_PRIVATE_KEYS {
-        let metadata = match fs::metadata(key) {
+        let metadata = match rootfs::metadata(key) {
             Ok(metadata) => metadata,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
             Err(err) => return (check::CheckState::Warning, Some(format!("{key}: {err}"))),

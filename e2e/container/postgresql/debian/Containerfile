@@ -1,0 +1,29 @@
+# Debian image running PostgreSQL with one of two profiles, selected at runtime
+# by the entrypoint argument: `hardened` or `weak`.
+#
+# The Debian release is pinned (trixie, PostgreSQL 17). The package creates the
+# Debian `17/main` cluster at install time, configuration in
+# /etc/postgresql/17/main. A self-signed certificate is generated at build time
+# for the TLS listener. PGS_005 fails even in the hardened profile: before
+# PostgreSQL 18 `ssl_ecdh_curve` takes a single EC curve, so the ML-KEM hybrid
+# groups of trixie's OpenSSL 3.5 cannot be listed.
+FROM docker.io/debian:13
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        postgresql \
+        openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /var/lib/postgresql/tls \
+    && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=localhost" \
+        -keyout /var/lib/postgresql/tls/e2e.key \
+        -out /var/lib/postgresql/tls/e2e.crt \
+    && chown -R postgres:postgres /var/lib/postgresql/tls \
+    && chmod 600 /var/lib/postgresql/tls/e2e.key
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

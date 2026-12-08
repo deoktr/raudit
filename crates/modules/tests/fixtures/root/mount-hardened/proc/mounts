@@ -1,0 +1,16 @@
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime,hidepid=invisible 0 0
+udev /dev devtmpfs rw,nosuid,noexec,relatime,size=4008220k,nr_inodes=1002055,mode=755,inode64 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=809132k,mode=755,inode64 0 0
+/dev/mapper/vg0-root / ext4 rw,relatime,errors=remount-ro 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev,noexec,inode64 0 0
+/dev/nvme0n1p2 /boot ext4 rw,nosuid,nodev,noexec,noauto,relatime 0 0
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,noexec,size=2097152k,inode64 0 0
+/dev/mapper/vg0-home /home ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/mapper/vg0-var /var ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/mapper/vg0-varlog /var/log ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/mapper/vg0-audit /var/log/audit ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/mapper/vg0-vartmp /var/tmp ext4 rw,nosuid,nodev,noexec,relatime 0 0
+/dev/sdb1 /mnt/backup\040disk ext4 rw,relatime 0 0
