@@ -1,0 +1,10 @@
+table inet filter {
+	chain output {
+		type filter hook output priority filter;
+		oif lo accept
+		ct state established,related accept
+		udp dport { 53, 123 } accept
+		tcp dport { 80, 443 } accept
+		counter reject
+	}
+}

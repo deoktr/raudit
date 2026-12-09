@@ -10,6 +10,12 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.43.1] - 2026-12-09
+
+### Added
+
+- Add nftables checks `NFT_001` to `NFT_008`: service enabled at boot, default deny `input`, `forward` and `output` chains for IPv4 and IPv6, loopback traffic accepted and spoofed loopback addresses dropped, configuration file permissions, and no other firewall service enabled. The loaded ruleset is read with `nft list ruleset`, the boot configuration and its includes with `--root`
+
 ## [0.43.0] - 2026-12-08
 
 ### Added

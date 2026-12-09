@@ -1,0 +1,10 @@
+# service not enabled
+NFT_001 Fail
+# ip table: IPv6 is not filtered
+NFT_002 Fail
+# no forward chain
+NFT_003 Fail
+NFT_005 Fail
+NFT_006 Fail
+# nftables disabled: no conflict
+NFT_008 Pass

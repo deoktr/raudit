@@ -38,6 +38,7 @@ pub mod malloc;
 pub mod modprobe;
 pub mod mount;
 pub mod mysql;
+pub mod nftables;
 pub mod nginx;
 pub mod openssh_client;
 pub mod openssh_server;
@@ -78,6 +79,7 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("modprobe", modprobe::add_checks),
     ("mount", mount::add_checks),
     ("mysql", mysql::add_checks),
+    ("nftables", nftables::add_checks),
     ("nginx", nginx::add_checks),
     ("openssh_client", openssh_client::add_checks),
     ("openssh_server", openssh_server::add_checks),

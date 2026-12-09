@@ -1,0 +1,9 @@
+# Debian stock configuration: empty chains with the accept policy
+NFT_001 Pass
+NFT_002 Fail
+NFT_003 Fail
+NFT_004 Fail
+NFT_005 Fail
+NFT_006 Fail
+# firewalld enabled too
+NFT_008 Fail

@@ -289,9 +289,9 @@ Options:
 > without any value.
 
 > [!NOTE]
-> `--root DIR` audits the files under `DIR` (a mounted disk, an extracted
-> image) instead of the running host. Checks that need the running host, such
-> as `sshd -T` or `systemctl`, report an error; sysctl values are read from
+> `--root DIR` audits the files under `DIR` (a mounted disk, an extracted image)
+> instead of the running host. Checks that need the running host, such as
+> `sshd -T` or `systemctl`, report an error; sysctl values are read from
 > `DIR/proc/sys`.
 
 > [!NOTE]
@@ -333,7 +333,7 @@ What is supported:
 - AppArmor.
 - Bin.
 - Cron service and configuration.
-- Exploits mitigations.
+- nftables.
 - Apache.
 - HAProxy.
 - Nginx.
@@ -346,7 +346,6 @@ What is supported:
 Support planned:
 
 - SELinux.
-- IP and nftables.
 - Systemd units.
 - ProFTPD.
 - Firejail.

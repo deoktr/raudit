@@ -40,6 +40,7 @@ pub mod malloc;
 pub mod modprobe;
 pub mod mount;
 pub mod mysql;
+pub mod nftables;
 pub mod nginx;
 pub mod ntp;
 pub mod openssh_client;

@@ -22,6 +22,7 @@
 - [modprobe](modprobe.md) (1139)
 - [mount](mount.md) (39)
 - [mysql](mysql.md) (11)
+- [nftables](nftables.md) (8)
 - [nginx](nginx.md) (10)
 - [openssh_client](openssh_client.md) (11)
 - [openssh_server](openssh_server.md) (56)
@@ -40,4 +41,4 @@
 - [uptime](uptime.md) (1)
 - [user](user.md) (26)
 
-2223 rules.
+2231 rules.
