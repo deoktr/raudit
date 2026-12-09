@@ -28,6 +28,23 @@ apt-get install -y --no-install-recommends \
     kmod \
     libpam-pwquality \
     nginx
+# packages of the chrony, logging, DNS, ProFTPD and USBGuard block at the
+# end of the script, installed before the package manager is reconfigured
+if command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        rsyslog systemd-coredump systemd-resolved usbguard \
+        proftpd-core proftpd-mod-crypto openssl
+else
+    # systemd-coredump is in systemd-udev, systemd-resolved is in systemd on
+    # EL8 and a package of its own from EL9; ProFTPD comes from EPEL, its
+    # libmemcached dependency from CRB (PowerTools on EL8)
+    dnf install -y --setopt=install_weak_deps=False rsyslog systemd-udev usbguard openssl
+    dnf install -y --setopt=install_weak_deps=False systemd-resolved || true
+    dnf install -y epel-release dnf-plugins-core
+    dnf config-manager --set-enabled crb 2>/dev/null ||
+        dnf config-manager --set-enabled powertools || true
+    dnf install -y --setopt=install_weak_deps=False proftpd || true
+fi
 
 # every module the KM* checks cover (crates/rules/src/modprobe.rs), the
 # ones already loaded are unloaded at the end of the setup
@@ -947,6 +964,194 @@ chmod 0600 /etc/crontab 2>/dev/null || true
 systemctl enable apparmor >/dev/null 2>&1 || true
 systemctl start apparmor >/dev/null 2>&1 || true
 # aa-enforce is not applied: it blocks raudit from running its probe commands
+
+# ------------------------------------------------- chrony, logging, DNS, USB
+# chrony (CHR_*), rsyslog (RSL_*), systemd-coredump (CDM_*),
+# systemd-journald (JRN_*), systemd-resolved (RSV_*), ProFTPD (PFT_*) and
+# USBGuard (USB_*). The same block in every hardened profile, the distro
+# differences keyed on the package manager. On RHEL also the system-wide
+# crypto policy (CRP_*), dnf (DNF_*, above) and SELinux (SEL_*, below).
+if command -v apt-get >/dev/null 2>&1; then
+    CHRONY_CONF=/etc/chrony/chrony.conf
+    CHRONY_KEYS=/etc/chrony/chrony.keys
+    CHRONY_GROUP=_chrony
+    PROFTPD_CONF=/etc/proftpd/proftpd.conf
+    PROFTPD_USER=proftpd
+    PROFTPD_GROUP=nogroup
+    PROFTPD_MODULES='Include /etc/proftpd/modules.conf
+<IfModule !mod_tls.c>
+  LoadModule mod_tls.c
+</IfModule>'
+else
+    CHRONY_CONF=/etc/chrony.conf
+    CHRONY_KEYS=/etc/chrony.keys
+    CHRONY_GROUP=chrony
+    PROFTPD_CONF=/etc/proftpd.conf
+    PROFTPD_USER=nobody
+    PROFTPD_GROUP=nobody
+    PROFTPD_MODULES='# mod_tls is built in
+Include /etc/proftpd/modules.conf'
+fi
+
+# chrony: NTS authenticated sources only, the stock pools and the DHCP
+# provided (`sourcedir`) servers are dropped; command port on loopback (the
+# default) and the default unprivileged user
+cat >"${CHRONY_CONF}" <<EOF
+# rAudit hardened chrony configuration: NTS sources only
+server time.cloudflare.com iburst nts
+server nts.netnod.se iburst nts
+server ptbtime1.ptb.de iburst nts
+keyfile ${CHRONY_KEYS}
+driftfile /var/lib/chrony/chrony.drift
+ntsdumpdir /var/lib/chrony
+makestep 1.0 3
+rtcsync
+leapsectz right/UTC
+bindcmdaddress 127.0.0.1
+bindcmdaddress ::1
+EOF
+chown root:root "${CHRONY_CONF}"
+chmod 0644 "${CHRONY_CONF}"
+touch "${CHRONY_KEYS}"
+chown root:"${CHRONY_GROUP}" "${CHRONY_KEYS}"
+chmod 0640 "${CHRONY_KEYS}"
+# NTS key establishment resolves the servers by name: synchronize before
+# systemd-resolved switches to strict DNS over TLS below. With systemd 255
+# (Ubuntu 24.04) DNS over TLS needs TCP Fast Open, which the hardened
+# net.ipv4.tcp_fastopen = 0 disables, name resolution then fails (RSV_002 warns)
+systemctl restart chronyd 2>/dev/null || systemctl restart chrony
+chronyc waitsync 12 0.1 >/dev/null 2>&1 || true
+
+# rsyslog: log files 0640, every message forwarded to a log server. The
+# stock RHEL imjournal module sets the 0644 mode of its state file with
+# `FileCreateMode`, which is not a log file mode
+cat >/etc/rsyslog.d/50-raudit-hardened.conf <<'EOF'
+$FileCreateMode 0640
+action(type="omfwd" target="loghost.invalid" port="514" protocol="tcp"
+       action.resumeRetryCount="-1" queue.type="LinkedList" queue.size="1000")
+EOF
+chmod 0644 /etc/rsyslog.d/50-raudit-hardened.conf
+systemctl enable rsyslog
+systemctl restart rsyslog || true
+
+# systemd-coredump: no core dump stored nor processed
+mkdir -p /etc/systemd/coredump.conf.d
+cat >/etc/systemd/coredump.conf.d/50-raudit-hardened.conf <<'EOF'
+[Coredump]
+Storage=none
+ProcessSizeMax=0
+EOF
+
+# systemd-journald: persistent, compressed, forwarded to rsyslog
+mkdir -p /etc/systemd/journald.conf.d /var/log/journal
+cat >/etc/systemd/journald.conf.d/50-raudit-hardened.conf <<'EOF'
+[Journal]
+Storage=persistent
+Compress=yes
+ForwardToSyslog=yes
+EOF
+systemctl restart systemd-journald || true
+
+# systemd-resolved: DNSSEC and DNS over TLS enforced against a resolver
+# supporting both (Quad9 refuses some networks), no LLMNR/mDNS, no compiled-in fallback servers. On RHEL
+# NetworkManager keeps writing /etc/resolv.conf, resolved runs unused
+mkdir -p /etc/systemd/resolved.conf.d
+cat >/etc/systemd/resolved.conf.d/50-raudit-hardened.conf <<'EOF'
+[Resolve]
+DNS=1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com
+DNSSEC=yes
+DNSOverTLS=yes
+LLMNR=no
+MulticastDNS=no
+FallbackDNS=
+# every query to the servers above, not to the DHCP provided link servers
+# (the QEMU resolver has no DNS over TLS)
+Domains=~.
+EOF
+systemctl enable systemd-resolved || true
+systemctl restart systemd-resolved || true
+
+# ProFTPD: TLS 1.2+ required with a self-signed certificate, users jailed,
+# no root login, no version in the banner, all in <Global>
+if command -v proftpd >/dev/null 2>&1; then
+    mkdir -p /etc/proftpd/ssl
+    openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=raudit \
+        -keyout /etc/proftpd/ssl/server.key -out /etc/proftpd/ssl/server.crt \
+        2>/dev/null
+    chmod 0600 /etc/proftpd/ssl/server.key
+    cat >"${PROFTPD_CONF}" <<EOF
+# rAudit hardened ProFTPD configuration
+${PROFTPD_MODULES}
+
+ServerName			"raudit"
+ServerType			standalone
+UseIPv6				off
+Port				21
+User				${PROFTPD_USER}
+Group				${PROFTPD_GROUP}
+MaxInstances			10
+
+<Global>
+  Umask				027
+  AllowOverwrite		on
+  DefaultRoot			~
+  RootLogin			off
+  ServerIdent			on "FTP server ready."
+  Include			/etc/proftpd/raudit-tls.conf
+</Global>
+EOF
+    cat >/etc/proftpd/raudit-tls.conf <<'EOF'
+TLSEngine			on
+TLSRequired			on
+TLSProtocol			TLSv1.2 TLSv1.3
+TLSCipherSuite			HIGH:!aNULL:!MD5:!3DES:!SHA1
+TLSRSACertificateFile		/etc/proftpd/ssl/server.crt
+TLSRSACertificateKeyFile	/etc/proftpd/ssl/server.key
+EOF
+    chown root:root "${PROFTPD_CONF}" /etc/proftpd/raudit-tls.conf
+    chmod 0640 "${PROFTPD_CONF}" /etc/proftpd/raudit-tls.conf
+    systemctl enable proftpd || true
+    systemctl restart proftpd || true
+fi
+
+# USBGuard: the devices present now (QEMU tablet, hubs) are allowed by a
+# generated policy, any other is blocked; IPC restricted to root, files 0600
+# no USB bus at all on some cloud kernels (Debian `cloud-amd64`): empty
+# rule set, every device blocked
+if [ -d /sys/bus/usb/devices ]; then
+    usbguard generate-policy >/etc/usbguard/rules.conf.new
+else
+    echo '# no USB bus' >/etc/usbguard/rules.conf.new
+fi
+mv /etc/usbguard/rules.conf.new /etc/usbguard/rules.conf
+usbguard_set() {
+    if grep -q "^$1=" /etc/usbguard/usbguard-daemon.conf; then
+        sed -i "s|^$1=.*|$1=$2|" /etc/usbguard/usbguard-daemon.conf
+    else
+        echo "$1=$2" >>/etc/usbguard/usbguard-daemon.conf
+    fi
+}
+usbguard_set RuleFile /etc/usbguard/rules.conf
+usbguard_set ImplicitPolicyTarget block
+usbguard_set PresentDevicePolicy apply-policy
+usbguard_set PresentControllerPolicy keep
+usbguard_set InsertedDevicePolicy apply-policy
+usbguard_set IPCAllowedUsers root
+usbguard_set IPCAllowedGroups ''
+chown root:root /etc/usbguard/usbguard-daemon.conf /etc/usbguard/rules.conf
+chmod 0600 /etc/usbguard/usbguard-daemon.conf /etc/usbguard/rules.conf
+systemctl enable usbguard
+systemctl restart usbguard || true
+
+if command -v update-crypto-policies >/dev/null 2>&1; then
+    # no SHA-1 (CRP_001), the ML-KEM hybrids where the PQ sub-policy exists
+    # (EL9.6+, CRP_002/CRP_003), DEFAULT on EL8
+    if [ -e /usr/share/crypto-policies/policies/modules/PQ.pmod ]; then
+        update-crypto-policies --set DEFAULT:PQ
+    else
+        update-crypto-policies --set DEFAULT
+    fi
+fi
 
 # unload the blacklisted and disabled modules that are already loaded (boot
 # time drivers, cloud-init seed CD-ROM...), a module still in use stays loaded

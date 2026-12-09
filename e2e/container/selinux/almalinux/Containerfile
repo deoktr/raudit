@@ -1,0 +1,23 @@
+# AlmaLinux (RHEL rebuild) image with an SELinux configuration for one of two
+# profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`.
+#
+# SEL_001 and SEL_002 read /etc/selinux/config, SEL_003 the kernel command
+# lines of /etc/default/grub and of the BLS entries in /boot/loader/entries.
+# The container cannot load a policy, the entrypoint installs the profile
+# files and keeps the container alive.
+#   - hardened: `enforcing`, `targeted`, clean command lines
+#   - weak: `permissive`, `minimum`, `selinux=0` in GRUB_CMDLINE_LINUX and
+#     `enforcing=0` in the BLS entry
+#
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y selinux-policy-targeted && dnf clean all
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

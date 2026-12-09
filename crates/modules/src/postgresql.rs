@@ -25,7 +25,8 @@ use std::net::IpAddr;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use crate::tls::{self, curve_list_has_mlkem, weak_ciphers};
+use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
+use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
 
@@ -77,6 +78,11 @@ pub struct PgCluster {
 }
 
 static PG_CLUSTERS: State<Vec<PgCluster>> = State::new("postgresql clusters");
+
+static PG_TLS_LIBRARY: State<TlsLibrary> = State::new("postgresql TLS library");
+
+/// Debian server binaries: `/usr/lib/postgresql/<version>/bin/postgres`.
+const DEBIAN_BIN_ROOT: &str = "/usr/lib/postgresql";
 
 /// Sorted subdirectories of `dir`.
 fn subdirs(dir: &Path) -> Vec<PathBuf> {
@@ -600,6 +606,31 @@ pub fn check_ssl_groups_pqc() -> check::CheckReturn {
         (!curve_list_has_mlkem(&groups))
             .then(|| format!("has no ML-KEM hybrid group in `{}`", groups))
     })
+}
+
+/// Get the TLS library of the `postgres` server binary, from `$PATH` or the
+/// newest Debian versioned directory.
+fn get_postgresql_tls_library() -> Result<TlsLibrary, String> {
+    if let Some(binary) = utils::which("postgres") {
+        return tls::linked_tls_library_of(&binary);
+    }
+    let binary = subdirs(Path::new(DEBIAN_BIN_ROOT))
+        .into_iter()
+        .rev()
+        .map(|version| version.join("bin/postgres"))
+        .find(|binary| binary.rooted().is_file())
+        .ok_or_else(|| "postgres binary not found".to_string())?;
+    tls::linked_tls_library_of(&binary.rooted())
+}
+
+/// Init the TLS library PostgreSQL runs with.
+pub fn init_postgresql_tls_library() {
+    PG_TLS_LIBRARY.init(get_postgresql_tls_library);
+}
+
+/// Check that PostgreSQL runs with a TLS library implementing ML-KEM.
+pub fn check_tls_library_pqc() -> check::CheckReturn {
+    PG_TLS_LIBRARY.with(tls::check_library_pqc)
 }
 
 /// Check that passwords are hashed with SCRAM-SHA-256.

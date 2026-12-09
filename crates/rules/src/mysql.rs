@@ -177,4 +177,18 @@ pub fn add_checks() {
     .with_description("Option files set the server behavior, such as `skip-grant-tables`, the plugin directory or the libraries to load: another user able to write them can open the databases or execute code as the server user. They must be owned by root or the `mysql` user, and not writable by group or others. The server ignores world-writable option files but still reads group-writable ones.")
     .with_fix("`chown root:root` and `chmod 644` the files in `/etc/mysql` and `/etc/my.cnf.d`, and `/etc/my.cnf`.")
     .register();
+
+    check::Check::new(
+        "MYS_012",
+        "MySQL TLS library offers post-quantum key exchange",
+        Severity::Medium,
+        vec!["mysql", "server", "tls", "pqc"],
+        mysql::check_tls_library_pqc,
+        vec![mysql::init_mysql_tls_library],
+    )
+    .skip_when(mysql::skip_no_mysql)
+    .with_description("Post-quantum key exchange protects the recorded traffic against decryption by a future quantum computer (harvest now, decrypt later). MySQL and MariaDB have no option selecting the TLS key exchange groups, the defaults of their TLS library apply, and only OpenSSL 3.5+ offers the ML-KEM hybrid group `X25519MLKEM768` by default. The library is found with `ldd` on the server binary, a bundled wolfSSL or a static OpenSSL is reported as unknown.")
+    .with_fix("Upgrade the server to a build linked against the system OpenSSL 3.5 or later.")
+    .with_link("https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/")
+    .register();
 }

@@ -51,11 +51,22 @@ and `Warning` as `Unknown`.
   check (`sshd -T`, `nginx -T`, defaults...), review and regenerate with
   `just e2e_container_update`. Truly pinning would require package versions
   (`apk add openssh-server=10.0_p1-r10`) or image digests. *Handled by
-  documenting; sshd options missing from the build are reported as
-  warnings with clear messages instead of silent failures.* The same applies to the Ubuntu contexts:
-  `ubuntu:24.04` plus `apt-get install` floats inside noble (openssh
+  documenting; sshd options missing from the build are reported as warnings with
+  clear messages instead of silent failures.* The same applies to the Ubuntu
+  contexts: `ubuntu:24.04` plus `apt-get install` floats inside noble (openssh
   `9.6p1-3ubuntu13.20` and nginx `1.24.0-2ubuntu7.19` at the time of writing),
   pinning would need `apt-get install pkg=version` or image digests.
+- **Quad9 refuses queries from some networks**
+  (`Prohibited: Service unavailable due to French legal constraints`), the
+  hardened QEMU profiles use Cloudflare for DNS over TLS.
+- **Host AppArmor profiles attach inside rootless containers.** A host with the
+  extra AppArmor profiles (`apparmor-profiles`, Ubuntu) attaches its `proftpd`
+  profile to any process executing `/usr/sbin/proftpd`, also inside an
+  unconfined rootless podman container. It denies `/etc/proftpd.conf` (the RHEL
+  path) and `/etc/pki/tls/openssl.cnf`, and the signals of `crun`: such a
+  container can no longer be stopped by podman, only by root. The proftpd images
+  run a copy of the binary from `/opt/raudit/proftpd`, which no host profile
+  matches.
 - **Every app has one build context per distro.**
   `e2e/container/<app>/{alpine,ubuntu}/` each hold a `Containerfile`, an
   `entrypoint.sh`, the profile data and their own `expected/` baselines, and

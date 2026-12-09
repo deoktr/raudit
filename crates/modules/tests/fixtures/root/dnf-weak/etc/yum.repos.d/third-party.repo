@@ -1,0 +1,3 @@
+[third-party]
+baseurl=https://repo.example.com/el9
+gpgcheck=0

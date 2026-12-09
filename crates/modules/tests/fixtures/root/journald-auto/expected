@@ -1,0 +1,5 @@
+# no configuration: `Storage=auto` with /var/log/journal, compressed by default
+JRN_001 Pass
+JRN_002 Pass
+# uploaded with systemd-journal-upload
+JRN_003 Pass

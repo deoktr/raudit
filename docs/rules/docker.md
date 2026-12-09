@@ -7,7 +7,7 @@ Docker container engine.
 Checks the Docker daemon configuration and the running containers: privileges,
 capabilities, users, isolation, logging and storage.
 
-60 rules.
+61 rules.
 
 ## DCK_001: Docker containers are not started with the `--privileged` flag
 
@@ -583,6 +583,25 @@ ports below 1024 without extra configuration).
 Links:
 
 - <https://docs.docker.com/engine/security/rootless/>
+
+## DCK_044: Docker daemon TLS socket offers post-quantum key exchange
+
+- Severity: Medium
+- Tags: `container`, `docker`, `ps`, `server`, `tls`, `pqc`
+
+Post-quantum key exchange protects the Docker API traffic recorded today against
+decryption by a future quantum computer (harvest now, decrypt later). The daemon
+uses the Go TLS stack, which offers the ML-KEM hybrid group `X25519MLKEM768` by
+default since Go 1.24, unless `GODEBUG=tlsmlkem=0` is set. The Go release is
+read from the build info of the `dockerd` binary, only daemons listening on TCP
+are checked.
+
+**Fix:** Upgrade Docker to a release built with Go 1.24 or later, and do not set
+`GODEBUG=tlsmlkem=0` in the daemon environment.
+
+Links:
+
+- <https://go.dev/doc/go1.24#cryptotlspkgcryptotls>
 
 ## DCK_100: Audit rule for docker daemon is present
 

@@ -1,0 +1,8 @@
+# installed but not enabled, every policy allows
+USB_001 Pass
+USB_002 Fail
+USB_003 Fail
+USB_004 Fail
+USB_005 Fail
+USB_006 Fail
+USB_007 Fail

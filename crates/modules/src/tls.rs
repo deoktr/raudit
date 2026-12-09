@@ -67,6 +67,22 @@ impl TlsLibrary {
     }
 }
 
+/// Result of the "TLS library supports post-quantum key exchange" checks.
+pub fn check_library_pqc(library: &TlsLibrary) -> raudit_core::check::CheckReturn {
+    use raudit_core::check::CheckState;
+    if library.supports_mlkem() {
+        (CheckState::Pass, Some(library.name()))
+    } else {
+        (
+            CheckState::Fail,
+            Some(format!(
+                "`{}` has no ML-KEM hybrid key exchange support",
+                library.name()
+            )),
+        )
+    }
+}
+
 /// Parse `major.minor` out of a version string such as `3.5.1`.
 pub fn parse_major_minor(version: &str) -> Option<(u32, u32)> {
     let mut parts = version.split('.');
@@ -183,7 +199,26 @@ fn library_version_in(content: &[u8]) -> Option<TlsLibrary> {
 /// from the version string embedded in libssl or libcrypto.
 pub fn linked_tls_library(name: &str) -> Result<TlsLibrary, String> {
     let binary = utils::which(name).ok_or_else(|| format!("{} not found", name))?;
-    let libraries: Vec<String> = linked_libraries(&binary)?
+    linked_tls_library_of(&binary)
+}
+
+/// Get the TLS library linked by the first existing file of `paths`, a
+/// binary out of `$PATH` or a module loaded by the server, such as Apache
+/// `mod_ssl.so`.
+pub fn linked_tls_library_at(paths: &[&str]) -> Result<TlsLibrary, String> {
+    let binary = paths
+        .iter()
+        .map(rootfs::resolve)
+        .find(|path| path.is_file())
+        .ok_or_else(|| format!("none of {} found", paths.join(", ")))?;
+    linked_tls_library_of(&binary)
+}
+
+/// Get the TLS library a binary or shared object is linked against, its
+/// version is read from the version string embedded in libssl or libcrypto.
+pub fn linked_tls_library_of(binary: &Path) -> Result<TlsLibrary, String> {
+    let name = binary.display();
+    let libraries: Vec<String> = linked_libraries(binary)?
         .into_iter()
         .filter(|path| {
             let name = Path::new(path)

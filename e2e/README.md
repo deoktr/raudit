@@ -6,8 +6,12 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
   (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, HAProxy,
-  nginx, PAM, Redis, shell timeout, sudo and users), built once on Alpine,
-  Ubuntu, Debian and AlmaLinux (apt on Ubuntu and Debian only).
+  nginx, PAM, Redis, shell timeout, sudo, users, chrony, rsyslog, ProFTPD,
+  systemd-coredump/journald/resolved, DNF, crypto-policies, SELinux...), built
+  once on Alpine, Ubuntu, Debian and AlmaLinux (apt on Ubuntu and Debian only,
+  the systemd components without Alpine, DNF, crypto-policies and SELinux on
+  AlmaLinux only). USBGuard needs real USB devices, it is only covered by the
+  QEMU VMs.
 
 Bugs and limitations found by these tests are collected in
 [findings.md](findings.md), the ones the Ubuntu container images surfaced in
@@ -73,23 +77,22 @@ Ubuntu) and warnings for the sysctl keys kernel 6.1 does not have (`SYE_002`,
 The AlmaLinux VMs (RHEL rebuild, free cloud images, binary compatible with RHEL)
 cover every supported major release, AlmaLinux has no separate LTS track. Their
 scripts are identical for the three releases and derive from the Debian ones,
-with the RHEL equivalents: `dnf` (and a `dnf.conf` hardening no module audits
-yet), SELinux kept enforcing (permissive in the insecure profile) instead of
-AppArmor, `cronie`, the `nobody` group instead of `nogroup`, root-only shadow
-files. PAM is hardened the RHEL way: `authselect` (`local` profile, or
-`minimal`/`sssd` when missing) with `with-faillock`, `with-pwhistory` and
-`without-nullok`, the values going to `/etc/security/faillock.conf`,
-`pwhistory.conf` and `pwquality.conf`. The kernel command line is set with
-`grubby` (BLS entries) and `/etc/default/grub`, `grub.cfg` is
-`/boot/grub2/grub.cfg`. The stock `nginx.conf` is replaced, it defines its own
-port 80 server. The release differences handled in place: openssh 8.0 on
-AlmaLinux 8 has no `Include`, the hardening is prepended to `sshd_config`, and
-its crypto policy is disabled in `/etc/sysconfig/sshd` (it passes the ciphers as
-`-o` options), `ENCRYPT_METHOD` is `SHA512` on AlmaLinux 8 and 9 (no yescrypt in
-their shadow-utils, the EL9 libxcrypt has it but `chpasswd -c YESCRYPT` is
-rejected). The insecure profile keeps the group of the private host keys
-(`ssh_keys`), sshd refuses them otherwise, and adds `test` to `wheel` as there
-is no `shadow` group.
+with the RHEL equivalents: `dnf` (and a `dnf.conf` hardening, `DNF_*`), SELinux
+kept enforcing (permissive in the insecure profile) instead of AppArmor,
+`cronie`, the `nobody` group instead of `nogroup`, root-only shadow files. PAM
+is hardened the RHEL way: `authselect` (`local` profile, or `minimal`/`sssd`
+when missing) with `with-faillock`, `with-pwhistory` and `without-nullok`, the
+values going to `/etc/security/faillock.conf`, `pwhistory.conf` and
+`pwquality.conf`. The kernel command line is set with `grubby` (BLS entries) and
+`/etc/default/grub`, `grub.cfg` is `/boot/grub2/grub.cfg`. The stock
+`nginx.conf` is replaced, it defines its own port 80 server. The release
+differences handled in place: openssh 8.0 on AlmaLinux 8 has no `Include`, the
+hardening is prepended to `sshd_config`, and its crypto policy is disabled in
+`/etc/sysconfig/sshd` (it passes the ciphers as `-o` options), `ENCRYPT_METHOD`
+is `SHA512` on AlmaLinux 8 and 9 (no yescrypt in their shadow-utils, the EL9
+libxcrypt has it but `chpasswd -c YESCRYPT` is rejected). The insecure profile
+keeps the group of the private host keys (`ssh_keys`), sshd refuses them
+otherwise, and adds `test` to `wheel` as there is no `shadow` group.
 
 ```bash
 python3 e2e/qemu_test.py all --distro debian_12
@@ -109,8 +112,21 @@ hardened profile:
   `~/.ssh/config` and uses the system configuration.
 - blacklists or disables every module the `KM*` checks cover (the lists come
   from `crates/rules/src/modprobe.rs`, plus `algif_aead` for CopyFail,
-  `CVE-2026-31431`), and unloads the ones already loaded at the end
-  of the setup. A module still in use stays loaded and is reported.
+  `CVE-2026-31431`), and unloads the ones already loaded at the end of the
+  setup. A module still in use stays loaded and is reported.
+- configures chrony with NTS sources only, rsyslog (log files `0640`, forwarding
+  to a log server), systemd-coredump (`Storage=none`, `ProcessSizeMax=0`),
+  systemd-journald (persistent, compressed, forwarded), systemd-resolved (DNSSEC
+  and DNS over TLS to Cloudflare, no LLMNR/mDNS, no fallback servers), ProFTPD
+  (TLS 1.2+ required, self-signed certificate, users jailed) and USBGuard
+  (generated policy for the devices present, implicit `block`, IPC restricted to
+  root), installing the missing packages. On AlmaLinux also the `DEFAULT:PQ`
+  crypto policy (`DEFAULT` on EL8, which has no `PQ` sub-policy) and ProFTPD
+  from EPEL (CRB/PowerTools for libmemcached). The insecure profile installs the
+  same components with weak settings (unauthenticated chrony serving NTP to
+  anyone, rsyslog network inputs and disabled, volatile journal, LLMNR/mDNS, an
+  open ProFTPD with anonymous login, a disabled USBGuard allowing everything,
+  the `LEGACY` crypto policy and `selinux=0` on the RHEL kernel command line).
 - writes every sysctl key the `SY*` checks cover to
   `/etc/sysctl.d/zz-hardened-*.conf`, then comments out the keys the running
   kernel does not have (`# not available on kernel <release>`) or refuses
@@ -178,10 +194,10 @@ just e2e_update
 
 Audit a single application running inside a container. Each application has one
 build context per distro, `e2e/container/<app>/<distro>/` (`alpine`, `ubuntu`,
-`debian` and `almalinux`), built as a minimal image that runs the app with one of several
-profiles (`hardened`, `weak`). raudit is uploaded into the container and runs
-only the checks targeting that app (e.g. `--tags openssh-server` for OpenSSH). The
-expected baselines live next to the distro Containerfile, in
+`debian` and `almalinux`), built as a minimal image that runs the app with one
+of several profiles (`hardened`, `weak`). raudit is uploaded into the container
+and runs only the checks targeting that app (e.g. `--tags openssh-server` for
+OpenSSH). The expected baselines live next to the distro Containerfile, in
 `e2e/container/<app>/<distro>/expected/<profile>.json`.
 
 Apps listing `variants` in `APPS` are also audited with `--variant <variant>` in
@@ -219,6 +235,13 @@ rootless podman as outer runtime.
 | `shell`      | `shell`      | hardened, weak | `TMOUT` in `/etc/profile.d/`                                                                                                           |
 | `sudo`       | `sudo`       | hardened, weak | sudoers drop-ins validated with `visudo -c`, hardened keeps a distro-style `README` and a dot-file drop-in as parser regression guards |
 | `user`       | `user`       | hardened, weak | static passwd/shadow databases, home directories and file permissions (`USR_100`..`USR_107`)                                           |
+| `chrony`     | `chrony`     | hardened, weak | configuration only (chronyd needs `CAP_SYS_TIME`); hardened: NTS servers and a key authenticated peer, command port on loopback, keyfile `0640`; weak: plain NTP, `allow all`, `cmdallow all`, `bindcmdaddress 0.0.0.0`, `user root`, world-writable configuration |
+| `rsyslog`    | `rsyslog`    | hardened, weak | configuration only, a drop-in on the stock `rsyslog.conf`; hardened: `$FileCreateMode 0640`, omfwd forwarding, service enabled (OpenRC runlevel link on Alpine, systemd wants link elsewhere); weak: `0644`, UDP and TCP listeners, no forwarding, service not enabled. The stock AlmaLinux `imjournal` `FileCreateMode` (its state file) is not counted by `RSL_002` |
+| `proftpd`    | `proftpd`    | hardened, weak | proftpd in the foreground with a self-signed cert and a `<VirtualHost>`; hardened: TLS 1.2+ required, `DefaultRoot ~`, `RootLogin off`, custom `ServerIdent`, all in `<Global>` with the TLS settings in an included file; weak: optional legacy TLS, weak ciphers, root and anonymous login, the virtual host does not inherit the server config, world-writable configuration. mod_tls from `proftpd-mod-crypto` (Debian, Ubuntu), `proftpd-mod_tls` (Alpine), built in (EPEL, AlmaLinux). PQC checks fail on noble (OpenSSL 3.0) even in hardened. The binary runs from `/opt/raudit/proftpd` (host AppArmor, [24](findings.md#24-test-infrastructure-notes)) |
+| `systemd`    | `coredump,journald,resolved` | hardened, weak | Ubuntu, Debian and AlmaLinux; systemd installed but not running, `coredump.conf.d`, `journald.conf.d` and `resolved.conf.d` drop-ins, systemd-resolved enabled by a wants link. Weak overrides `DNSSEC` in a later drop-in and masks the Debian vendor `journald.conf.d/syslog.conf` by name; on AlmaLinux `CDM_002` reports the stock `ProcessSizeMax=1G` |
+| `dnf`        | `dnf`        | hardened, weak | AlmaLinux only; `dnf.conf` `[main]` and `yum.repos.d` repositories, weak keeps a disabled `gpgcheck=0` repository that `DNF_002` ignores |
+| `crypto_policies` | `crypto+rhel` | hardened, weak | AlmaLinux only; hardened `FUTURE:PQ`, weak `LEGACY:SHA1`, set with `update-crypto-policies` |
+| `selinux`    | `selinux`    | hardened, weak | AlmaLinux only, no policy loaded; `/etc/selinux/config`, `/etc/default/grub` and a BLS entry; weak: `permissive`, `minimum`, `selinux=0` and `enforcing=0` on the command lines |
 | `docker`     | `docker`     | hardened, weak | Docker in Docker, `dockerd` without systemd (`vfs` driver, cgroup v2 nesting as in `docker:dind`); hardened `daemon.json` plus one locked-down container, weak daemon (TCP without TLS, debug, insecure registry) plus a privileged root container with the socket mounted. Hardened runs `"bridge": "none"`: `icc: false` needs `br_netfilter`, not loadable from a rootless container. Unit file checks pass without systemd, audit rule checks (`DCK_1xx`) and the containerd socket checks (`DCK_028`, `DCK_029`, embedded containerd) warn, userns remap and rootless (`DCK_042`, `DCK_043`) and authorization plugin (`DCK_011`) fail in both profiles |
 | `podman`     | `podman`     | hardened, weak | rootful podman (`vfs`, host network, cgroups disabled), hardened: one read-only, non-root container with all capabilities dropped; weak: a privileged root container. AppArmor checks (`PDM_005`, `PDM_006`) fail in both profiles (no AppArmor in the container) |
 
@@ -248,10 +271,10 @@ check paths, which is the point of running both:
 ### Debian and AlmaLinux
 
 `debian` is `debian:13` (trixie, the current stable) and `almalinux` is
-`almalinux:9`, the RHEL 9 rebuild (RHEL 10 replaced Redis with Valkey, which
-the `redis` checks do not detect). ClamAV and OpenVPN come from EPEL on
-AlmaLinux, its images also install `procps-ng` for the `pidof` probes. Each
-Containerfile header lists its distro differences, the main ones:
+`almalinux:9`, the RHEL 9 rebuild (RHEL 10 replaced Redis with Valkey, which the
+`redis` checks do not detect). ClamAV and OpenVPN come from EPEL on AlmaLinux,
+its images also install `procps-ng` for the `pidof` probes. Each Containerfile
+header lists its distro differences, the main ones:
 
 |                         | debian                                                                    | almalinux                                                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -327,7 +350,8 @@ in the baselines (see [findings.md](findings.md) and
   Ubuntu those seven are configured and pass. `SSH_045`/`SSH_046` (systemd unit
   files) are skipped on both.
 - cron: `CRN_001`/`CRN_002` (systemd unit files) and `CRN_200`..`CRN_203`
-  (anacron, not installed) are skipped on every distro (AlmaLinux ships `/etc/anacrontab`, `CRN_202`/`CRN_203` run there).
+  (anacron, not installed) are skipped on every distro (AlmaLinux ships
+  `/etc/anacrontab`, `CRN_202`/`CRN_203` run there).
 - sudo: `SUD_900` warns without auditctl, auditd cannot run in an unprivileged
   container.
 

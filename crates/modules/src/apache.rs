@@ -28,7 +28,7 @@ use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use crate::tls::weak_ciphers;
+use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
@@ -96,6 +96,18 @@ struct Server {
 }
 
 static APACHE_CONFIG: State<ApacheConfig> = State::new("apache configuration");
+
+static APACHE_TLS_LIBRARY: State<TlsLibrary> = State::new("apache TLS library");
+
+/// `mod_ssl` locations of the distribution packages.
+const MOD_SSL_PATHS: [&str; 6] = [
+    "/usr/lib/apache2/modules/mod_ssl.so",
+    "/usr/lib64/httpd/modules/mod_ssl.so",
+    "/usr/lib/httpd/modules/mod_ssl.so",
+    "/usr/lib64/apache2/mod_ssl.so",
+    "/usr/lib64/apache2-prefork/mod_ssl.so",
+    "/usr/lib/apache2/mod_ssl.so",
+];
 
 /// Skip if Apache is not installed.
 pub fn skip_no_apache() -> bool {
@@ -340,8 +352,16 @@ impl ApacheConfig {
     /// Directives named `name` (lowercase) at the server or virtual host
     /// level, out of any `<Directory>`, `<Location>` or `<Files>` section.
     fn server_level(&self, name: &str, vhost: Option<usize>) -> Option<&Directive> {
+        self.server_level_matching(|directive| directive.name == name, vhost)
+    }
+
+    /// Last directive matching `matches` at the server or virtual host level.
+    fn server_level_matching<F>(&self, matches: F, vhost: Option<usize>) -> Option<&Directive>
+    where
+        F: Fn(&Directive) -> bool,
+    {
         self.directives.iter().rev().find(|directive| {
-            directive.name == name
+            matches(directive)
                 && match vhost {
                     None => directive.sections.is_empty(),
                     Some(id) => {
@@ -692,6 +712,54 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
     for_each_tls_server(|config, server| {
         (!server_protocols(config, server).contains(&"TLSv1.3"))
             .then(|| "has TLSv1.3 disabled".to_string())
+    })
+}
+
+/// Key exchange groups of a server, set with `SSLOpenSSLConfCmd Curves` or
+/// `SSLOpenSSLConfCmd Groups`, its own else the main server one.
+fn server_groups(config: &ApacheConfig, server: &Server) -> Option<String> {
+    let matches = |directive: &Directive| {
+        directive.name == "sslopensslconfcmd"
+            && directive.args.first().is_some_and(|command| {
+                command.eq_ignore_ascii_case("curves") || command.eq_ignore_ascii_case("groups")
+            })
+    };
+    server
+        .vhost
+        .and_then(|id| config.server_level_matching(matches, Some(id)))
+        .or_else(|| config.server_level_matching(matches, None))
+        .map(|directive| directive.args[1..].join(" "))
+}
+
+fn get_apache_tls_library() -> Result<TlsLibrary, String> {
+    tls::linked_tls_library_at(&MOD_SSL_PATHS)
+}
+
+/// Init the TLS library `mod_ssl` is linked against.
+pub fn init_apache_tls_library() {
+    APACHE_TLS_LIBRARY.init(get_apache_tls_library);
+}
+
+/// Check that `mod_ssl` is linked against a TLS library implementing ML-KEM.
+pub fn check_tls_library_pqc() -> check::CheckReturn {
+    APACHE_TLS_LIBRARY.with(tls::check_library_pqc)
+}
+
+/// Check that every TLS server offers an ML-KEM hybrid group, an unset
+/// group list uses the TLS library defaults.
+pub fn check_groups_pqc() -> check::CheckReturn {
+    let library = APACHE_TLS_LIBRARY.try_get().ok();
+    for_each_tls_server(|config, server| {
+        match server_groups(config, server) {
+        Some(groups) => (!curve_list_has_mlkem(&groups))
+            .then(|| format!("has no ML-KEM hybrid group in `{}`", groups)),
+        None => (!library.is_some_and(TlsLibrary::mlkem_by_default)).then(|| {
+            format!(
+                "sets no `SSLOpenSSLConfCmd Groups` and `{}` offers no ML-KEM hybrid group by default",
+                library.map_or_else(|| "unknown TLS library".to_string(), TlsLibrary::name)
+            )
+        }),
+    }
     })
 }
 

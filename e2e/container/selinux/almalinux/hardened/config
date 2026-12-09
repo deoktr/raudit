@@ -1,0 +1,3 @@
+# rAudit e2e hardened SELinux profile
+SELINUX=enforcing
+SELINUXTYPE=targeted

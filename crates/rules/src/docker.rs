@@ -649,6 +649,20 @@ pub fn add_checks() {
     .register();
 
     check::Check::new(
+        "DCK_044",
+        "Docker daemon TLS socket offers post-quantum key exchange",
+        Severity::Medium,
+        vec!["container", "docker", "ps", "server", "tls", "pqc"],
+        docker::check_daemon_tls_pqc,
+        vec![ps::init_proc, docker::init_daemon_config],
+    )
+    .skip_when(docker::skip_no_docker)
+    .with_description("Post-quantum key exchange protects the Docker API traffic recorded today against decryption by a future quantum computer (harvest now, decrypt later). The daemon uses the Go TLS stack, which offers the ML-KEM hybrid group `X25519MLKEM768` by default since Go 1.24, unless `GODEBUG=tlsmlkem=0` is set. The Go release is read from the build info of the `dockerd` binary, only daemons listening on TCP are checked.")
+    .with_fix("Upgrade Docker to a release built with Go 1.24 or later, and do not set `GODEBUG=tlsmlkem=0` in the daemon environment.")
+    .with_link("https://go.dev/doc/go1.24#cryptotlspkgcryptotls")
+    .register();
+
+    check::Check::new(
         "DCK_100",
         "Audit rule for docker daemon is present",
         Severity::Medium,

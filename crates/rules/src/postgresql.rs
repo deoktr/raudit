@@ -175,4 +175,18 @@ pub fn add_checks() {
     .with_description("`postgresql.conf` sets the programs PostgreSQL runs (`archive_command`, `ssl_passphrase_command`) and `pg_hba.conf` who may connect: another user able to write them can execute commands as the server user or open the databases. They must be owned by root or the owner of the data directory, and not writable by group or others.")
     .with_fix("`chown postgres:postgres` and `chmod 640` the `postgresql.conf` and `pg_hba.conf` files.")
     .register();
+
+    check::Check::new(
+        "PGS_013",
+        "PostgreSQL TLS library supports post-quantum key exchange",
+        Severity::Medium,
+        vec!["postgresql", "server", "tls", "pqc"],
+        postgresql::check_tls_library_pqc,
+        vec![postgresql::init_postgresql_tls_library],
+    )
+    .skip_when(postgresql::skip_no_postgresql)
+    .with_description("The ML-KEM hybrid groups set with `ssl_groups` only work when PostgreSQL is linked against a TLS library implementing them: OpenSSL 3.5+, LibreSSL 4.1+, BoringSSL or AWS-LC. The library is found with `ldd postgres` and its version read from the library file.")
+    .with_fix("Upgrade PostgreSQL and OpenSSL to a release shipping OpenSSL 3.5 or later.")
+    .with_link("https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/")
+    .register();
 }

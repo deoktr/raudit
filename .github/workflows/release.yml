@@ -13,7 +13,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tests:
+    uses: ./.github/workflows/rust.yml
+
+  security-audit:
+    uses: ./.github/workflows/rust_security.yml
+
   build:
+    needs: [tests, security-audit]
     strategy:
       fail-fast: false
       matrix:

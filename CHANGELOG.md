@@ -10,6 +10,29 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.43.2] - 2026-12-09
+
+### Added
+
+- Add systemd-journald checks `JRN_001` to `JRN_003`: journal stored on disk (`Storage=persistent`, or `auto` with `/var/log/journal`), compression not disabled, and logs forwarded to syslog or uploaded with `systemd-journal-upload`
+- Add rsyslog checks `RSL_001` to `RSL_004`: service enabled, `$FileCreateMode`/`fileCreateMode` 0640 or stricter, logs forwarded to a remote server, and no `imtcp`, `imudp` or `imrelp` network input. The configuration is read from `/etc/rsyslog.conf` and `/etc/rsyslog.d/*.conf`, legacy and RainerScript syntax (statements spanning several lines included). `RSL_002` only counts the `fileCreateMode` of the `builtin:omfile` module and `omfile` actions, not the one of other modules like `imjournal`
+- Add log files checks `LOG_001` and `LOG_002`: files under `/var/log` not readable by other users nor writable by the group (login records excepted), and logrotate configured
+- Add systemd-coredump checks `CDM_001` and `CDM_002`: `Storage=none` and `ProcessSizeMax=0`, read from `coredump.conf` and its drop-ins
+- Add unneeded services checks `SVC_001` to `SVC_015`: Avahi, CUPS, rpcbind, NFS, Samba, SNMP, telnet/rsh/rlogin, TFTP, DHCP, DNS, FTP, LDAP, IMAP/POP3, NIS and Bluetooth not enabled at boot, as a systemd service, a systemd socket or an OpenRC service
+- Add DNF and YUM checks `DNF_001` to `DNF_004`: `gpgcheck=1`, no enabled repository with `gpgcheck=0`, `sslverify` not disabled, and `localpkg_gpgcheck=1`. The configuration is read from `/etc/dnf/dnf.conf` (or `/etc/yum.conf`) and `/etc/yum.repos.d/*.repo`
+- Add SELinux checks `SEL_001` to `SEL_003`: `SELINUX=enforcing`, `SELINUXTYPE` `targeted` or `mls`, and no `selinux=0` or `enforcing=0` in `/etc/default/grub` or the `/boot/loader/entries` boot entries
+- Add crypto-policies check `CRP_001`: the system-wide policy is not `LEGACY` and does not enable the `SHA1` sub-policy
+- Add chrony checks `CHR_001` to `CHR_006`: a time source configured, `server`, `pool` and `peer` authenticated with `nts` or a `key`, no `allow` serving NTP clients, command port not reachable from the network (`bindcmdaddress`, `cmdallow`), not running as `user root`, and configuration files and `keyfile` permissions. The configuration is read from `/etc/chrony.conf` or `/etc/chrony/chrony.conf` with its `include`, `confdir` and `sourcedir` files
+- Add post-quantum key exchange checks: Apache `APA_017` (TLS library of `mod_ssl`) and `APA_018` (`SSLOpenSSLConfCmd Groups` offers an ML-KEM hybrid group), MySQL `MYS_012` (TLS library offering ML-KEM by default), PostgreSQL `PGS_013` (TLS library), ProFTPD `PFT_010` to `PFT_012` (TLS 1.3, TLS library of `mod_tls`, `TLSECDHCurve`), crypto-policies `CRP_002` and `CRP_003` (OpenSSL `Groups` and OpenSSH `KexAlgorithms` back-ends), and Docker `DCK_044` (daemon TLS socket built with Go 1.24+)
+- Add a `modes` file to the `--root` fixtures, setting file modes git does not store
+- Add systemd-resolved checks `RSV_001` to `RSV_006`: `DNSSEC=yes`, `DNSOverTLS=yes`, LLMNR and Multicast DNS disabled, `FallbackDNS` set so the compiled-in public servers are not used, and no `DNSStubListenerExtra` on a non-loopback address. The configuration is read from `resolved.conf` and its `resolved.conf.d` drop-ins, the checks are skipped when the service is not enabled. `RSV_002` warns on systemd 255 and 256 when `net.ipv4.tcp_fastopen` disables client TCP Fast Open, which their DNS over TLS needs
+- Add ProFTPD checks `PFT_001` to `PFT_009`: `TLSEngine on`, `TLSRequired on`, no protocol older than TLS 1.2, no weak cipher in `TLSCipherSuite`, `RootLogin` off, no `<Anonymous>` block, `DefaultRoot` set, `ServerIdent` not showing the version, and configuration files permissions. The configuration is read from `proftpd.conf` and its `Include` files, server settings are checked on the main server and each `<VirtualHost>` with the `<Global>` directives
+- Add USBGuard checks `USB_001` to `USB_008`: installed, service enabled at boot, `ImplicitPolicyTarget`, `PresentDevicePolicy` and `PresentControllerPolicy` not allowing devices, no rule allowing every device, IPC access restricted, and configuration and rule files permissions. The rules are read from `RuleFile` and `RuleFolder`
+
+### Changed
+
+- Read the systemd-resolved configuration with a shared systemd configuration parser, also used by journald and coredump
+
 ## [0.43.1] - 2026-12-09
 
 ### Added
@@ -21,7 +44,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 ### Added
 
 - Add `--root DIR` (env `ROOT`) to audit the filesystem under `DIR` instead of the running host: every file read by the modules is resolved under `DIR`, sysctl values are read from `DIR/proc/sys`, and checks needing the running host (commands such as `sshd -T`, `systemctl`, `docker`, and `adjtimex`) report an error
-- Add fixture tests of `--root` in `crates/modules/tests/fixtures/root/`: each fixture tree lists the expected state of its checks in an `expected` file. 81 fixtures cover 1855 checks; the modprobe, kconfig and sysctl ones are generated from the rules with `just gen_root_fixtures`
+- Add fixture tests of `--root` in `crates/modules/tests/fixtures/root/`: each fixture tree lists the expected state of its checks in an `expected` file. 81 fixtures cover 1855 checks; the modprobe, kconfig and sysctl ones are generated from the rules with `just gen_root_fixtures`. Symlinks are listed in a per-fixture `symlinks` file and created at test time, not stored in git
 - Add Apache checks `APA_001` to `APA_016`: information disclosure, directory listing, security headers, HTTPS redirection, TLS settings, backend certificate verification, and configuration and private key file permissions
 - Add HAProxy checks `HAP_001` to `HAP_013`: client side (`bind`) and backend side (`server`) TLS including post-quantum key exchange, statistics page and runtime API exposure, HTTPS headers, and configuration and private key file permissions
 - Add MySQL and MariaDB checks `MYS_001` to `MYS_011`: authentication bypass, file access, TLS, password hashing, and option file permissions
@@ -327,6 +350,8 @@ Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.43.2]: https://github.com/deoktr/raudit/releases/tag/v0.43.2
+[0.43.1]: https://github.com/deoktr/raudit/releases/tag/v0.43.1
 [0.43.0]: https://github.com/deoktr/raudit/releases/tag/v0.43.0
 [0.42.0]: https://github.com/deoktr/raudit/releases/tag/v0.42.0
 [0.41.0]: https://github.com/deoktr/raudit/releases/tag/v0.41.0

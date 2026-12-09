@@ -1,0 +1,21 @@
+# AlmaLinux (RHEL rebuild) image with a system-wide crypto policy for one of
+# two profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`.
+#
+# CRP_001 reads /etc/crypto-policies/config, CRP_002 and CRP_003 the OpenSSL
+# and OpenSSH back-ends update-crypto-policies generates in
+# /etc/crypto-policies/back-ends. There is no daemon, the entrypoint sets the
+# policy and keeps the container alive.
+#   - hardened: `FUTURE:PQ` (the post-quantum sub-policy, shipped
+#     by the AlmaLinux 9 crypto-policies since 9.6)
+#   - weak: `LEGACY:SHA1`
+#
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y crypto-policies-scripts && dnf clean all
+
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

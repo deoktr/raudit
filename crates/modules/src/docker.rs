@@ -389,18 +389,22 @@ pub fn check_daemon_option_not(
     }
 }
 
+/// TCP addresses the daemon listens on.
+fn daemon_tcp_hosts() -> Result<Vec<String>, check::CheckReturn> {
+    Ok(daemon_option_values(&["-H", "--host"], false, "hosts")?
+        .into_iter()
+        .filter(|h| h.starts_with("tcp://"))
+        .collect())
+}
+
 /// Ensure TLS client verification is enabled when the daemon listens on TCP.
 ///
 /// Requires `ps::init_proc` and `init_daemon_config`.
 pub fn check_daemon_tcp_tls() -> check::CheckReturn {
-    let hosts = match daemon_option_values(&["-H", "--host"], false, "hosts") {
+    let tcp = match daemon_tcp_hosts() {
         Ok(v) => v,
         Err(err) => return err,
     };
-    let tcp: Vec<String> = hosts
-        .into_iter()
-        .filter(|h| h.starts_with("tcp://"))
-        .collect();
     if tcp.is_empty() {
         return (
             check::CheckState::Pass,
@@ -414,6 +418,68 @@ pub fn check_daemon_tcp_tls() -> check::CheckReturn {
             Some(format!("listening on {} without tlsverify", tcp.join(", "))),
         ),
         Err(err) => err,
+    }
+}
+
+/// Go `major.minor` release a binary was built with, from its build info:
+/// the `\xff Go buildinf:` header followed, since Go 1.18, by the inline
+/// version string such as `go1.24.3`.
+pub fn go_build_version(content: &[u8]) -> Option<(u32, u32)> {
+    const MAGIC: &[u8] = b"\xff Go buildinf:";
+    let start = content.windows(MAGIC.len()).position(|w| w == MAGIC)?;
+    let header = &content[start..content.len().min(start + 96)];
+    let pattern = regex::bytes::Regex::new(r"go(\d+)\.(\d+)").ok()?;
+    let found = pattern.captures(header)?;
+    let number = |i: usize| std::str::from_utf8(&found[i]).ok()?.parse().ok();
+    Some((number(1)?, number(2)?))
+}
+
+/// Ensure the daemon TLS socket offers the post-quantum `X25519MLKEM768`
+/// key exchange: Go enables it by default since 1.24.
+///
+/// Requires `ps::init_proc` and `init_daemon_config`.
+pub fn check_daemon_tls_pqc() -> check::CheckReturn {
+    let tcp = match daemon_tcp_hosts() {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    if tcp.is_empty() {
+        return (
+            check::CheckState::Pass,
+            Some("not listening on TCP".to_string()),
+        );
+    }
+    let Some(dockerd) = utils::which("dockerd") else {
+        return (
+            check::CheckState::Warning,
+            Some("dockerd not found".to_string()),
+        );
+    };
+    let content = match rootfs::read(&dockerd) {
+        Ok(c) => c,
+        Err(e) => {
+            return (
+                check::CheckState::Warning,
+                Some(format!("failed to read `{}`: {}", dockerd.display(), e)),
+            );
+        }
+    };
+    match go_build_version(&content) {
+        Some(version) if version >= (1, 24) => (
+            check::CheckState::Pass,
+            Some(format!("built with go{}.{}", version.0, version.1)),
+        ),
+        Some(version) => (
+            check::CheckState::Fail,
+            Some(format!(
+                "built with go{}.{}, no ML-KEM key exchange before Go 1.24",
+                version.0, version.1
+            )),
+        ),
+        None => (
+            check::CheckState::Warning,
+            Some("Go version of dockerd not found".to_string()),
+        ),
     }
 }
 
@@ -604,6 +670,16 @@ pub fn docker_cgroupns_private() -> check::CheckReturn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_go_build_version() {
+        let mut binary = b"\x7fELF....".to_vec();
+        binary.extend_from_slice(b"\xff Go buildinf:\x08\x02");
+        binary.extend_from_slice(&[0u8; 16]);
+        binary.extend_from_slice(b"\x09go1.24.3\x00");
+        assert_eq!(go_build_version(&binary), Some((1, 24)));
+        assert_eq!(go_build_version(b"no build info go1.24"), None);
+    }
 
     fn args(s: &str) -> Vec<String> {
         s.split_whitespace().map(String::from).collect()

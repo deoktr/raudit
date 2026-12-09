@@ -23,16 +23,22 @@ pub mod apparmor;
 pub mod apt;
 pub mod audit;
 pub mod bin;
+pub mod chrony;
 pub mod clamav;
+pub mod coredump;
 pub mod cron;
+pub mod crypto_policies;
+pub mod dnf;
 pub mod docker;
 pub mod gdm;
 pub mod group;
 pub mod grub;
 pub mod haproxy;
 pub mod hosts;
+pub mod journald;
 pub mod kconfig;
 pub mod kernel;
+pub mod logfiles;
 pub mod login_defs;
 pub mod malloc;
 pub mod modprobe;
@@ -46,8 +52,13 @@ pub mod openvpn;
 pub mod pam;
 pub mod podman;
 pub mod postgresql;
+pub mod proftpd;
 pub mod redis;
+pub mod resolved;
+pub mod rsyslog;
 pub mod secureboot;
+pub mod selinux;
+pub mod services;
 pub mod shell;
 pub mod squid;
 pub mod sudo;
@@ -55,6 +66,7 @@ pub mod sysctl;
 pub mod system;
 pub mod systemd;
 pub mod uptime;
+pub mod usbguard;
 pub mod user;
 
 /// Every category of checks, by module name, with its registration function.
@@ -64,16 +76,22 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("apt", apt::add_checks),
     ("audit", audit::add_checks),
     ("bin", bin::add_checks),
+    ("chrony", chrony::add_checks),
     ("clamav", clamav::add_checks),
+    ("coredump", coredump::add_checks),
     ("cron", cron::add_checks),
+    ("crypto_policies", crypto_policies::add_checks),
+    ("dnf", dnf::add_checks),
     ("docker", docker::add_checks),
     ("gdm", gdm::add_checks),
     ("group", group::add_checks),
     ("grub", grub::add_checks),
     ("haproxy", haproxy::add_checks),
     ("hosts", hosts::add_checks),
+    ("journald", journald::add_checks),
     ("kconfig", kconfig::add_checks),
     ("kernel", kernel::add_checks),
+    ("logfiles", logfiles::add_checks),
     ("login_defs", login_defs::add_checks),
     ("malloc", malloc::add_checks),
     ("modprobe", modprobe::add_checks),
@@ -87,8 +105,13 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("pam", pam::add_checks),
     ("podman", podman::add_checks),
     ("postgresql", postgresql::add_checks),
+    ("proftpd", proftpd::add_checks),
     ("redis", redis::add_checks),
+    ("resolved", resolved::add_checks),
+    ("rsyslog", rsyslog::add_checks),
     ("secureboot", secureboot::add_checks),
+    ("selinux", selinux::add_checks),
+    ("services", services::add_checks),
     ("shell", shell::add_checks),
     ("squid", squid::add_checks),
     ("sudo", sudo::add_checks),
@@ -96,6 +119,7 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("system", system::add_checks),
     ("systemd", systemd::add_checks),
     ("uptime", uptime::add_checks),
+    ("usbguard", usbguard::add_checks),
     ("user", user::add_checks),
 ];
 

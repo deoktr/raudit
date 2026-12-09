@@ -599,31 +599,16 @@ fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn
     }
 }
 
-/// Whether a service is enabled at boot: a systemd `*.wants/` link or an
-/// OpenRC runlevel link.
-fn service_enabled(name: &str) -> bool {
-    let unit = format!("{}.service", name);
-    let enabled_in = |dir: &str, file: &str| {
-        rootfs::read_dir(dir).is_ok_and(|entries| {
-            entries.filter_map(Result::ok).any(|entry| {
-                // the link target may be absolute, outside `--root`
-                rootfs::symlink_metadata(entry.path().join(file)).is_ok()
-            })
-        })
-    };
-    enabled_in("/etc/systemd/system", &unit) || enabled_in("/etc/runlevels", name)
-}
-
 /// Check that the nftables service loads the ruleset at boot.
 pub fn check_service_enabled() -> check::CheckReturn {
-    result(service_enabled("nftables"), || {
+    result(utils::service_enabled("nftables"), || {
         "`nftables` service is not enabled".to_string()
     })
 }
 
 /// Check that no other firewall service is enabled with nftables.
 pub fn check_single_firewall() -> check::CheckReturn {
-    if !service_enabled("nftables") {
+    if !utils::service_enabled("nftables") {
         return (
             check::CheckState::Pass,
             Some("`nftables` service is not enabled".to_string()),
@@ -631,7 +616,7 @@ pub fn check_single_firewall() -> check::CheckReturn {
     }
     let others: Vec<String> = OTHER_FIREWALLS
         .iter()
-        .filter(|name| service_enabled(name))
+        .filter(|name| utils::service_enabled(name))
         .map(|name| format!("`{}`", name))
         .collect();
     result(others.is_empty(), || {

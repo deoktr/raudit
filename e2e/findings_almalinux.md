@@ -33,8 +33,8 @@ as-is, not as findings:
 - Sysctl keys added in a newer kernel than the running one fail with
   `missing key ..., requires kernel >= X.Y` (`SYK_017`, `SYK_020`, `SYK_021`,
   `SYK_036`, `SYV_001`, `SYV_008`, `SYE_001`, `SYE_002`, `SYN_005`, `SYN_206`,
-  `SYN_223`, `SYN_224`, `SYN_248` on AlmaLinux 8): the protection does not
-  exist there. Keys whose absence removes the risk pass (`SYF_007`,
+  `SYN_223`, `SYN_224`, `SYN_248` on AlmaLinux 8): the protection does not exist
+  there. Keys whose absence removes the risk pass (`SYF_007`,
   `SYN_233`/`SYN_234`, `SYN_257`..`SYN_260`, `SYN_351`, `SYN_355`), and
   `SYK_015` (Debian patch) and `SYK_030` (AppArmor) are skipped.
 - Kernel build config checks (`KNC_*`) and compiled-in modules (`KMT_022`,

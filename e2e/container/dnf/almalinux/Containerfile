@@ -1,0 +1,25 @@
+# AlmaLinux (RHEL rebuild) image with a DNF configuration for one of two
+# profiles, selected at runtime by the entrypoint argument: `hardened` or
+# `weak`.
+#
+# DNF_001..DNF_004 read the [main] section of /etc/dnf/dnf.conf
+# (/etc/yum.conf is a symlink to it) and the /etc/yum.repos.d/*.repo
+# repositories. There is no daemon, the entrypoint installs the profile and
+# keeps the container alive. The stock AlmaLinux repositories are kept
+# (gpgcheck=1).
+#   - hardened: `gpgcheck=1`, `localpkg_gpgcheck=True`, `sslverify=1`, an
+#     extra signed repository with `sslverify=yes`
+#   - weak: `gpgcheck=0`, `localpkg_gpgcheck` unset (default off),
+#     `sslverify=false`, one repository with `gpgcheck=0` over plain HTTP and
+#     one with `gpgcheck=no` and `sslverify=0`, a disabled `gpgcheck=0`
+#     repository DNF_002 ignores
+#
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

@@ -1,0 +1,9 @@
+# Debian layout with a server drop-in
+CHR_001 Pass
+# pool and sources.d server without nts
+CHR_002 Fail
+CHR_003 Fail
+CHR_004 Fail
+CHR_005 Fail
+# keyfile world readable, fixture files not owned by root
+CHR_006 Fail

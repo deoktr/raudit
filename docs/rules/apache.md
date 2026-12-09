@@ -8,7 +8,7 @@ Checks the Apache configuration: information disclosure, directory listing,
 security headers, HTTPS redirection, TLS settings, backend certificate
 verification and the configuration and private key file permissions.
 
-16 rules.
+18 rules.
 
 ## APA_001: Apache ServerTokens is set to Prod
 
@@ -263,3 +263,41 @@ checked.
 
 **Fix:** `chmod 640` the key files with a dedicated group (`ssl-cert` on
 Debian), or `chmod 600`, and `chown root` them.
+
+## APA_017: Apache TLS library supports post-quantum key exchange
+
+- Severity: Medium
+- Tags: `apache`, `server`, `tls`, `pqc`
+
+Post-quantum key exchange protects TLS sessions recorded today against
+decryption by a future quantum computer (harvest now, decrypt later). Apache
+delegates the key exchange to the TLS library `mod_ssl` is linked against, which
+must implement the ML-KEM hybrid groups (`X25519MLKEM768`): OpenSSL 3.5+,
+LibreSSL 4.1+, BoringSSL or AWS-LC. The library is found with `ldd mod_ssl.so`
+and its version read from the library file.
+
+**Fix:** Upgrade Apache and OpenSSL to a release shipping OpenSSL 3.5 or later.
+
+Links:
+
+- <https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/>
+
+## APA_018: Apache TLS key exchange offers a post-quantum hybrid group
+
+- Severity: Medium
+- Tags: `apache`, `server`, `tls`, `pqc`
+
+`SSLOpenSSLConfCmd Groups` (or `Curves`) selects the key exchange groups offered
+by the server, an ML-KEM hybrid group (`X25519MLKEM768`, `SecP256r1MLKEM768`,
+`SecP384r1MLKEM1024`) must be in it for post-quantum clients to negotiate it.
+Every virtual host with `SSLEngine on` is checked with its effective value. An
+unset value uses the TLS library defaults, which only offer `X25519MLKEM768`
+with OpenSSL 3.5+.
+
+**Fix:** Set
+`SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1:secp384r1` in the
+server configuration, with `mod_ssl` linked against OpenSSL 3.5 or later.
+
+Links:
+
+- <https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslopensslconfcmd>

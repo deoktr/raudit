@@ -1,0 +1,15 @@
+etc/systemd/system/multi-user.target.wants/avahi-daemon.service /usr/lib/systemd/system/avahi-daemon.service
+etc/systemd/system/sockets.target.wants/cups.socket /usr/lib/systemd/system/cups.socket
+etc/systemd/system/sockets.target.wants/rpcbind.socket /usr/lib/systemd/system/rpcbind.socket
+etc/systemd/system/multi-user.target.wants/nfs-server.service /usr/lib/systemd/system/nfs-server.service
+etc/systemd/system/multi-user.target.wants/smbd.service /usr/lib/systemd/system/smbd.service
+etc/systemd/system/multi-user.target.wants/snmpd.service /usr/lib/systemd/system/snmpd.service
+etc/systemd/system/sockets.target.wants/telnet.socket /usr/lib/systemd/system/telnet.socket
+etc/systemd/system/multi-user.target.wants/tftpd-hpa.service /usr/lib/systemd/system/tftpd-hpa.service
+etc/systemd/system/multi-user.target.wants/isc-dhcp-server.service /usr/lib/systemd/system/isc-dhcp-server.service
+etc/systemd/system/multi-user.target.wants/named.service /usr/lib/systemd/system/named.service
+etc/systemd/system/multi-user.target.wants/vsftpd.service /usr/lib/systemd/system/vsftpd.service
+etc/systemd/system/multi-user.target.wants/slapd.service /usr/lib/systemd/system/slapd.service
+etc/systemd/system/multi-user.target.wants/dovecot.service /usr/lib/systemd/system/dovecot.service
+etc/runlevels/default/ypbind /etc/init.d/ypbind
+etc/systemd/system/bluetooth.target.wants/bluetooth.service /usr/lib/systemd/system/bluetooth.service

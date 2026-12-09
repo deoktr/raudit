@@ -1,0 +1,16 @@
+# one unit of each enabled, systemd services and sockets, and an OpenRC service
+SVC_001 Fail
+SVC_002 Fail
+SVC_003 Fail
+SVC_004 Fail
+SVC_005 Fail
+SVC_006 Fail
+SVC_007 Fail
+SVC_008 Fail
+SVC_009 Fail
+SVC_010 Fail
+SVC_011 Fail
+SVC_012 Fail
+SVC_013 Fail
+SVC_014 Fail
+SVC_015 Fail

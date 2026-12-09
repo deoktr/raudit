@@ -1,0 +1,4 @@
+# syslog world-readable, auth.log group writable, btmp world-readable, lastlog world-writable
+LOG_001 Fail
+# no logrotate.conf
+LOG_002 Fail

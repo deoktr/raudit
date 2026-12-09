@@ -1,0 +1,6 @@
+var/log/syslog 640
+var/log/auth.log 600
+var/log/wtmp 664
+var/log/btmp 660
+var/log/lastlog 664
+var/log/apt/history.log 640

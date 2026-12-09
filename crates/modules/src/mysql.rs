@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use crate::tls::{self, weak_ciphers};
+use crate::tls::{self, TlsLibrary, weak_ciphers};
 use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
@@ -67,12 +67,41 @@ pub struct MysqlConfig {
 
 static MYSQL_CONFIG: State<MysqlConfig> = State::new("mysql configuration");
 
+static MYSQL_TLS_LIBRARY: State<TlsLibrary> = State::new("mysql TLS library");
+
 fn server_binary(name: &str) -> Option<PathBuf> {
     utils::which(name).or_else(|| {
         SERVER_DIRS
             .iter()
             .map(|dir| Path::new(dir).join(name))
             .find(|path| path.rooted().is_file())
+    })
+}
+
+/// Get the TLS library of the server binary.
+fn get_mysql_tls_library() -> Result<TlsLibrary, String> {
+    let binary = SERVER_BINARIES
+        .iter()
+        .find_map(|name| server_binary(name))
+        .ok_or_else(|| "mysqld not found".to_string())?;
+    tls::linked_tls_library_of(&binary.rooted())
+}
+
+/// Init the TLS library the server runs with.
+pub fn init_mysql_tls_library() {
+    MYSQL_TLS_LIBRARY.init(get_mysql_tls_library);
+}
+
+/// Check that the server runs with a TLS library offering ML-KEM by default,
+/// MySQL and MariaDB have no option to select the key exchange groups.
+pub fn check_tls_library_pqc() -> check::CheckReturn {
+    MYSQL_TLS_LIBRARY.with(|library| {
+        utils::pass_or_fail(library.mlkem_by_default(), || {
+            format!(
+                "`{}` offers no ML-KEM hybrid key exchange group by default",
+                library.name()
+            )
+        })
     })
 }
 

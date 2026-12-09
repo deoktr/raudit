@@ -1,0 +1,32 @@
+# AlmaLinux (RHEL rebuild) image with systemd-coredump, systemd-journald and systemd-resolved
+# configurations for one of two profiles, selected at runtime by the
+# entrypoint argument: `hardened` or `weak`.
+#
+# CDM_*, JRN_* and RSV_* read coredump.conf, journald.conf and resolved.conf
+# and their drop-ins (/etc, /run, /usr/local/lib and /usr/lib), JRN_003 and
+# the RSV_* skip condition the unit links of /etc/systemd/system. systemd is
+# installed but does not run, the entrypoint installs the profile drop-ins,
+# enables systemd-resolved and keeps the container alive.
+#   - hardened: `Storage=none` and `ProcessSizeMax=0`; `Storage=persistent`,
+#     `Compress=yes`, `ForwardToSyslog=yes`; DNSSEC and DNS over TLS
+#     enforced, LLMNR and mDNS off, `FallbackDNS=` emptied, extra stub
+#     listeners on loopback after a list reset
+#   - weak: `Storage=external`, `ProcessSizeMax` unset; `Storage=volatile`,
+#     `Compress=no`, `ForwardToSyslog=no` (also in a `syslog.conf` masking
+#     the Debian vendor drop-in of the same name); DNSSEC downgraded by a later
+#     drop-in, opportunistic DNS over TLS, LLMNR and mDNS on, no
+#     `FallbackDNS`, stub listeners on every address
+#
+# systemd-journald is part of the systemd package, systemd-coredump of
+# systemd-udev, systemd-resolved is a separate one.
+# The AlmaLinux release is pinned to 9, so baselines stay stable.
+FROM docker.io/almalinux:9
+
+RUN dnf install -y systemd systemd-udev systemd-resolved && dnf clean all
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

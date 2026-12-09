@@ -329,26 +329,46 @@ What is supported:
 - GDM configuration.
 - Shell configuration.
 - APT package manager configuration.
+- DNF and YUM package manager configuration.
+- SELinux.
+- System-wide crypto policies.
 - Hosts configuration.
 - AppArmor.
 - Bin.
 - Cron service and configuration.
 - nftables.
+- USBGuard.
+- systemd-resolved.
+- systemd-journald.
+- systemd-coredump.
+- chrony.
+- rsyslog.
+- Log files permissions and logrotate.
+- Unneeded services (Avahi, CUPS, rpcbind, NFS, Samba, SNMP, telnet...).
 - Apache.
 - HAProxy.
 - Nginx.
 - OpenVPN.
 - PostgreSQL.
+- ProFTPD.
 - MySQL and MariaDB.
 - Redis.
 - Squid.
 
 Support planned:
 
-- SELinux.
 - Systemd units.
-- ProFTPD.
 - Firejail.
+- Dovecot
+- Containerd kube
+- Fail2ban
+- Wireguard
+- firewalld
+- ufw
+- iptables
+- vsftpd
+- samba
+- timesyncd
 
 ## Build Locally
 
@@ -459,30 +479,19 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 - Add configurations for whitelist on some rules, for example whitelist trusted
   users in a docker group, instead of failing the check that would force admins
   to create config
-- Add check to avoid check name or ID collision
 - Fix all TODO and FIXME in code
 - Improve documentation
 - Add a language/prose/grammar linter
 
 Rules:
 
-- Add git checks
 - Add runas checks
 - Add OpenRC checks
 - Run `systemd-analyze security ...` on all systemd services and raise errors
   based on results
-- Ensure DNS supports DNSSEC and is secured with DoT DoH or DNSCRYPT
-- Ensure NTP is configured by running `timedatectl`
-- Ensure NTP is configured with NTS
-- Ensure logrotate is used
-- Ensure rsyslog is used
 - Ensure LSM is configured at boot with either AppArmor or SELinux
 - Ensure AppArmor profiles are used for some processes
-- Ensure firejail is used for some processes
-- Ensure `/tmp` is managed by systemd `tmp.mount` unit, and is cleaned on
-  shutdown
 - Ensure systemd services are hardened (with sandboxing options) `systemctl cat`
-- Ensure USBguard is installed and configured
 
 ## License
 

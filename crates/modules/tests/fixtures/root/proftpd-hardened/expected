@@ -1,0 +1,11 @@
+# Global TLS settings apply to the virtual host
+PFT_001 Pass
+PFT_002 Pass
+PFT_003 Pass
+PFT_004 Pass
+PFT_005 Pass
+PFT_006 Pass
+PFT_007 Pass
+PFT_008 Pass
+PFT_010 Pass
+PFT_012 Pass

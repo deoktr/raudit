@@ -1,0 +1,15 @@
+# stock-like Debian install: TLS include weak, anonymous, root login
+PFT_001 Fail
+# TLSRequired auth leaves data in plaintext
+PFT_002 Fail
+PFT_003 Fail
+PFT_004 Fail
+PFT_005 Fail
+PFT_006 Fail
+PFT_007 Fail
+PFT_008 Fail
+# fixture files are not owned by root
+PFT_009 Fail
+# TLS disabled
+PFT_010 Fail
+PFT_012 Fail

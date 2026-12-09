@@ -1,0 +1,4 @@
+SEL_001 Fail
+SEL_002 Fail
+# enforcing=0 in a BLS entry
+SEL_003 Fail

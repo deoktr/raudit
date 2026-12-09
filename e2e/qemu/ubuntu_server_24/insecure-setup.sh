@@ -7,6 +7,20 @@ apt-get update
 apt-get install -y --no-install-recommends \
     openssh-server \
     sudo
+# packages of the chrony, logging, DNS, ProFTPD and USBGuard block at the
+# end of the script, installed before the package manager is reconfigured
+if command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        chrony rsyslog systemd-coredump systemd-resolved usbguard \
+        proftpd-core
+else
+    dnf install -y rsyslog systemd-udev usbguard
+    dnf install -y systemd-resolved || true
+    dnf install -y epel-release dnf-plugins-core
+    dnf config-manager --set-enabled crb 2>/dev/null ||
+        dnf config-manager --set-enabled powertools || true
+    dnf install -y proftpd || true
+fi
 
 cat >/etc/sysctl.d/99-insecure.conf <<'SYSCTL_EOF'
 kernel.randomize_va_space = 0
@@ -261,5 +275,145 @@ chown nobody:nogroup /etc/apt/keyrings /etc/apt/keyrings/raudit.asc \
 chmod 0777 /etc/apt/keyrings /etc/apt/trusted.gpg.d
 chmod 0666 /etc/apt/keyrings/raudit.asc /etc/apt/trusted.gpg.d/raudit.asc \
     /etc/apt/trusted.gpg
+
+# ------------------------------------------------- chrony, logging, DNS, USB
+# chrony (CHR_*), rsyslog (RSL_*), systemd-coredump (CDM_*),
+# systemd-journald (JRN_*), systemd-resolved (RSV_*), ProFTPD (PFT_*) and
+# USBGuard (USB_*) installed with weak settings, the same block in every
+# insecure profile. On RHEL also the system-wide crypto policy (CRP_*) and
+# SELinux (SEL_*); dnf (DNF_*) is weakened above.
+if command -v apt-get >/dev/null 2>&1; then
+    CHRONY_CONF=/etc/chrony/chrony.conf
+    PROFTPD_CONF=/etc/proftpd/proftpd.conf
+    PROFTPD_INCLUDE='Include /etc/proftpd/modules.conf'
+    PROFTPD_GROUP=nogroup
+    # the stock Debian TLS-less proftpd.conf runs as `proftpd`
+    PROFTPD_USER=proftpd
+else
+    CHRONY_CONF=/etc/chrony.conf
+    PROFTPD_CONF=/etc/proftpd.conf
+    PROFTPD_INCLUDE='Include /etc/proftpd/modules.conf'
+    PROFTPD_GROUP=nobody
+    PROFTPD_USER=nobody
+fi
+
+# chrony: the stock unauthenticated pools kept, NTP served to any network,
+# remote monitoring allowed, root kept, configuration writable by anyone
+cat >>"${CHRONY_CONF}" <<'EOF'
+
+# rAudit insecure profile
+allow all
+cmdallow all
+bindcmdaddress 0.0.0.0
+user root
+EOF
+chmod 0666 "${CHRONY_CONF}"
+systemctl restart chronyd 2>/dev/null || systemctl restart chrony
+
+# rsyslog: world-readable log files, syslog accepted from the network, no
+# forwarding, service disabled at boot
+cat >/etc/rsyslog.d/50-raudit-insecure.conf <<'EOF'
+$FileCreateMode 0644
+module(load="imudp")
+input(type="imudp" port="514")
+$ModLoad imtcp
+$InputTCPServerRun 514
+EOF
+systemctl disable rsyslog
+
+# systemd-coredump: core dumps stored and processed
+mkdir -p /etc/systemd/coredump.conf.d
+cat >/etc/systemd/coredump.conf.d/50-raudit-insecure.conf <<'EOF'
+[Coredump]
+Storage=external
+ProcessSizeMax=32G
+EOF
+
+# systemd-journald: in memory only, not compressed, not forwarded (the name
+# also masks the Debian vendor drop-in /usr/lib/systemd/journald.conf.d/
+# syslog.conf setting ForwardToSyslog=yes)
+mkdir -p /etc/systemd/journald.conf.d
+cat >/etc/systemd/journald.conf.d/syslog.conf <<'EOF'
+[Journal]
+Storage=volatile
+Compress=no
+ForwardToSyslog=no
+EOF
+rm -rf /var/log/journal
+systemctl restart systemd-journald || true
+
+# systemd-resolved: no DNSSEC nor DNS over TLS, LLMNR and mDNS answered, stub
+# listener on every address. DNS is the QEMU user network resolver
+mkdir -p /etc/systemd/resolved.conf.d
+cat >/etc/systemd/resolved.conf.d/50-raudit-insecure.conf <<'EOF'
+[Resolve]
+DNS=10.0.2.3
+DNSSEC=no
+DNSOverTLS=no
+LLMNR=yes
+MulticastDNS=yes
+DNSStubListenerExtra=0.0.0.0
+EOF
+systemctl enable systemd-resolved || true
+systemctl restart systemd-resolved || true
+
+# ProFTPD: no TLS, root login, anonymous access, version in the banner, no
+# chroot, configuration writable by anyone
+if command -v proftpd >/dev/null 2>&1; then
+    mkdir -p /srv/ftp
+    cat >"${PROFTPD_CONF}" <<EOF
+# rAudit insecure ProFTPD configuration
+${PROFTPD_INCLUDE}
+
+ServerName			"raudit"
+ServerType			standalone
+UseIPv6				off
+Port				21
+User				${PROFTPD_USER}
+Group				${PROFTPD_GROUP}
+ServerIdent			on
+RootLogin			on
+Umask				022
+
+<Anonymous /srv/ftp>
+  User				${PROFTPD_USER}
+  Group				${PROFTPD_GROUP}
+  UserAlias			anonymous ${PROFTPD_USER}
+  RequireValidShell		off
+</Anonymous>
+EOF
+    chown nobody:"${PROFTPD_GROUP}" "${PROFTPD_CONF}"
+    chmod 0664 "${PROFTPD_CONF}"
+    systemctl enable proftpd || true
+    systemctl restart proftpd || true
+fi
+
+# USBGuard: installed but disabled, allows every device, any user on IPC,
+# files readable by anyone
+cat >/etc/usbguard/rules.conf <<'EOF'
+allow
+EOF
+cat >/etc/usbguard/usbguard-daemon.conf <<'EOF'
+RuleFile=/etc/usbguard/rules.conf
+ImplicitPolicyTarget=allow
+PresentDevicePolicy=allow
+PresentControllerPolicy=allow
+InsertedDevicePolicy=apply-policy
+IPCAllowedUsers=
+IPCAllowedGroups=
+EOF
+chmod 0644 /etc/usbguard/usbguard-daemon.conf /etc/usbguard/rules.conf
+systemctl disable --now usbguard || true
+
+if command -v update-crypto-policies >/dev/null 2>&1; then
+    # SHA-1 and short keys allowed, no post-quantum key exchange
+    update-crypto-policies --set LEGACY
+fi
+
+if [ -f /etc/selinux/config ]; then
+    # SELinux disabled on the kernel command line too (SEL_003), on disk
+    # only: the VM is not rebooted
+    sed -i -E 's/^(GRUB_CMDLINE_LINUX="[^"]*)"/\1 selinux=0"/' /etc/default/grub
+fi
 
 echo "INSECURE SETUP COMPLETE"

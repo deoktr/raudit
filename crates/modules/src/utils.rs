@@ -111,6 +111,143 @@ pub fn check_algos_value(val: &str, allowed: &str) -> raudit_core::check::CheckR
     }
 }
 
+/// Whether a file exists in a sub directory of `dir`, without following the
+/// link: its target may be absolute, outside `--root`.
+fn linked_in(dir: &str, file: &str) -> bool {
+    rootfs::read_dir(dir).is_ok_and(|entries| {
+        entries
+            .filter_map(Result::ok)
+            .any(|entry| rootfs::symlink_metadata(entry.path().join(file)).is_ok())
+    })
+}
+
+/// Whether a systemd unit (`name.service`, `name.socket`...) is enabled: a
+/// `*.wants/` or `*.requires/` link in `/etc/systemd/system`.
+pub fn unit_enabled(unit: &str) -> bool {
+    linked_in("/etc/systemd/system", unit)
+}
+
+/// Whether a service is enabled at boot: a systemd `*.wants/` link or an
+/// OpenRC runlevel link.
+pub fn service_enabled(name: &str) -> bool {
+    unit_enabled(&format!("{}.service", name)) || linked_in("/etc/runlevels", name)
+}
+
+/// Assignments of a systemd configuration file (`resolved.conf`,
+/// `journald.conf`...) with its drop-ins, in the order they are applied.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct SystemdConf {
+    pub entries: Vec<(String, String)>,
+}
+
+impl SystemdConf {
+    /// Last value assigned to a key.
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.entries
+            .iter()
+            .rev()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// Values of a list setting: an empty assignment resets the list.
+    pub fn list(&self, key: &str) -> Vec<&str> {
+        let mut values = Vec::new();
+        for (_, v) in self.entries.iter().filter(|(k, _)| k == key) {
+            if v.is_empty() {
+                values.clear();
+            } else {
+                values.extend(v.split_whitespace());
+            }
+        }
+        values
+    }
+}
+
+/// Assignments of the `[section]` of a systemd configuration file.
+pub fn parse_systemd_section(content: &str, section: &str) -> Vec<(String, String)> {
+    let header = format!("[{}]", section);
+    let mut in_section = false;
+    let mut entries = Vec::new();
+    for line in content.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
+            continue;
+        }
+        if line.starts_with('[') {
+            in_section = line == header;
+            continue;
+        }
+        if in_section && let Some((k, v)) = line.split_once('=') {
+            entries.push((k.trim().to_string(), v.trim().to_string()));
+        }
+    }
+    entries
+}
+
+/// Read a systemd configuration file `name` (`resolved.conf`) of the
+/// `systemd` folder and its `name.d` drop-ins, in the order systemd applies
+/// them: the first main file found, then the drop-ins sorted by file name
+/// across folders, a name in an earlier folder masking the same name in a
+/// later one.
+pub fn read_systemd_conf(name: &str, section: &str) -> Result<SystemdConf, String> {
+    const BASES: &[&str] = &[
+        "/etc/systemd",
+        "/run/systemd",
+        "/usr/local/lib/systemd",
+        "/usr/lib/systemd",
+    ];
+    let mut files: Vec<PathBuf> = BASES
+        .iter()
+        .map(|b| PathBuf::from(b).join(name))
+        .find(|p| rootfs::metadata(p).is_ok())
+        .into_iter()
+        .collect();
+    let mut dropins: std::collections::BTreeMap<String, PathBuf> = Default::default();
+    for base in BASES {
+        let Ok(entries) = rootfs::read_dir(format!("{}/{}.d", base, name)) else {
+            continue;
+        };
+        for path in entries.filter_map(Result::ok).map(|e| e.path()) {
+            if path.extension().is_some_and(|e| e == "conf")
+                && let Some(file) = path.file_name().and_then(|n| n.to_str())
+            {
+                dropins.entry(file.to_string()).or_insert(path);
+            }
+        }
+    }
+    files.extend(dropins.into_values());
+
+    let mut conf = SystemdConf::default();
+    for file in files {
+        let content = rootfs::read_to_string(&file)
+            .map_err(|err| format!("failed to read `{}`: {}", file.display(), err))?;
+        conf.entries
+            .extend(parse_systemd_section(&content, section));
+    }
+    Ok(conf)
+}
+
+/// Normalize a systemd boolean to `yes` or `no`, other values lowercased.
+pub fn systemd_bool(value: &str) -> String {
+    match value.to_ascii_lowercase().as_str() {
+        "1" | "yes" | "y" | "true" | "t" | "on" => "yes".to_string(),
+        "0" | "no" | "n" | "false" | "f" | "off" => "no".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Pass when `ok`, fail with the message otherwise.
+pub fn pass_or_fail(
+    ok: bool,
+    fail_message: impl FnOnce() -> String,
+) -> raudit_core::check::CheckReturn {
+    if ok {
+        (raudit_core::check::CheckState::Pass, None)
+    } else {
+        (raudit_core::check::CheckState::Fail, Some(fail_message()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

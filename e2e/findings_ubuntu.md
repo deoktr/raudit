@@ -156,8 +156,8 @@ them visible: noble ships the values that trip them.
   ```
 
 - Not Ubuntu-specific: the Alpine user container reports the identical 13 uids.
-  This was fixed for the sshd directives and `USR_018`, these families
-  were not covered.
+  This was fixed for the sshd directives and `USR_018`, these families were not
+  covered.
 
 - Two distinct problems, both worth fixing:
   - a `Fail` without a message leaves the operator nothing to act on (which

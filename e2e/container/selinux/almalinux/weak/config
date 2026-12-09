@@ -1,0 +1,3 @@
+# rAudit e2e weak SELinux profile
+SELINUX=permissive
+SELINUXTYPE=minimum

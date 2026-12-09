@@ -1,0 +1,5 @@
+# not enabled, world-readable files, no forwarding, UDP and TCP inputs
+RSL_001 Fail
+RSL_002 Fail
+RSL_003 Fail
+RSL_004 Fail

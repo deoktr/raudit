@@ -2,6 +2,7 @@
 //!
 //! Usage: `cargo xtask gen-docs [DIR]` (default `docs/rules`)
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::PathBuf;
 
@@ -139,6 +140,8 @@ pub fn run(dir: Option<String>) -> std::io::Result<()> {
     let mut index = format!("# Rules\n\n{header}\n");
     let mut total = 0;
     let mut start = 0;
+    // tag -> (category, check heading)
+    let mut tags: BTreeMap<String, Vec<(&str, String)>> = BTreeMap::new();
 
     for (name, add_checks) in raudit_rules::CATEGORIES {
         // checks are appended in registration order, the new ones belong to
@@ -157,6 +160,16 @@ pub fn run(dir: Option<String>) -> std::io::Result<()> {
             let _ = writeln!(out, "{} rules.", list.len());
             for c in list {
                 render_check(&mut out, c);
+                let variant = c
+                    .variant
+                    .as_deref()
+                    .map(|v| format!(" ({v})"))
+                    .unwrap_or_default();
+                for t in &c.tags {
+                    tags.entry(t.to_string())
+                        .or_default()
+                        .push((*name, format!("{}{variant}: {}", c.id, c.title)));
+                }
             }
             Some((out, list.len()))
         });
@@ -168,6 +181,19 @@ pub fn run(dir: Option<String>) -> std::io::Result<()> {
     }
 
     let _ = writeln!(index, "\n{total} rules.");
+    let _ = writeln!(
+        index,
+        "\nSee [tags](tags.md) for the checks grouped by tag."
+    );
     std::fs::write(dir.join("README.md"), index)?;
+
+    let mut out = format!("# Tags\n\n{header}\n{} tags.\n", tags.len());
+    for (tag, checks) in &tags {
+        let _ = writeln!(out, "\n## `{tag}`\n\n{} rules.\n", checks.len());
+        for (cat, heading) in checks {
+            let _ = writeln!(out, "- [{cat}]({cat}.md) {heading}");
+        }
+    }
+    std::fs::write(dir.join("tags.md"), out)?;
     Ok(())
 }

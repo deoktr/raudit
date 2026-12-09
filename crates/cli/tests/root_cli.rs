@@ -25,6 +25,15 @@
 //!
 //! To cover a new check, add its files to a fixture (or a new fixture
 //! directory) and a line to its `expected` file.
+//!
+//! Symlinks are not stored in git (they break on checkouts with
+//! `core.symlinks=false`): a fixture lists them in a `symlinks` file, one
+//! `<link> <target>` per line, `<link>` relative to the fixture. The fixture is
+//! copied under `CARGO_TARGET_TMPDIR` and the links are created there.
+//!
+//! Git only stores the execute bit: a fixture needing other file modes lists
+//! them in a `modes` file, one `<path> <octal mode>` per line, applied to the
+//! copy the same way.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -85,12 +94,78 @@ fn statuses(output: &Output) -> BTreeMap<String, (String, String)> {
         .collect()
 }
 
-fn parse_expected(path: &Path) -> BTreeMap<String, String> {
+fn copy_dir(src: &Path, dst: &Path) {
+    std::fs::create_dir_all(dst).unwrap();
+    for entry in std::fs::read_dir(src).unwrap() {
+        let entry = entry.unwrap();
+        let to = dst.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &to);
+        } else {
+            std::fs::copy(entry.path(), &to).unwrap();
+        }
+    }
+}
+
+/// Copy `fixture` to a scratch directory and create the links listed in its
+/// `symlinks` file, returning the root to audit.
+fn materialize(fixture: &Path) -> PathBuf {
+    let manifest = fixture.join("symlinks");
+    let modes = fixture.join("modes");
+    if !manifest.exists() && !modes.exists() {
+        return fixture.to_path_buf();
+    }
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("root_fixtures")
+        .join(fixture.file_name().unwrap());
+    if root.exists() {
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+    copy_dir(fixture, &root);
+    let links = if manifest.exists() {
+        parse_lines(&manifest)
+    } else {
+        Vec::new()
+    };
+    for line in links {
+        let (link, target) = line
+            .split_once(char::is_whitespace)
+            .unwrap_or_else(|| panic!("{}: bad line `{}`", manifest.display(), line));
+        let link = root.join(link);
+        std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(target.trim(), &link)
+            .unwrap_or_else(|err| panic!("{}: {}", link.display(), err));
+    }
+    if modes.exists() {
+        use std::os::unix::fs::PermissionsExt;
+        for line in parse_lines(&modes) {
+            let (path, mode) = line
+                .split_once(char::is_whitespace)
+                .unwrap_or_else(|| panic!("{}: bad line `{}`", modes.display(), line));
+            let mode = u32::from_str_radix(mode.trim(), 8)
+                .unwrap_or_else(|_| panic!("{}: bad mode `{}`", modes.display(), mode));
+            let path = root.join(path);
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode))
+                .unwrap_or_else(|err| panic!("{}: {}", path.display(), err));
+        }
+    }
+    root
+}
+
+/// Non-empty, non-comment lines of `path`.
+fn parse_lines(path: &Path) -> Vec<String> {
     std::fs::read_to_string(path)
         .unwrap_or_else(|err| panic!("{}: {}", path.display(), err))
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_string)
+        .collect()
+}
+
+fn parse_expected(path: &Path) -> BTreeMap<String, String> {
+    parse_lines(path)
+        .iter()
         .map(|line| {
             let (id, state) = line
                 .split_once(char::is_whitespace)
@@ -115,7 +190,10 @@ fn fixtures_match_expected_states() {
         let name = fixture.file_name().unwrap().to_string_lossy();
         let expected = parse_expected(&fixture.join("expected"));
         let ids = expected.keys().cloned().collect::<Vec<_>>().join(",");
-        let got = statuses(&raudit(fixture, &["--format", "json", "--filters", &ids]));
+        let got = statuses(&raudit(
+            &materialize(fixture),
+            &["--format", "json", "--filters", &ids],
+        ));
 
         for (id, state) in &expected {
             match got.get(id) {

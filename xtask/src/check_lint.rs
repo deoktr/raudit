@@ -1,4 +1,4 @@
-//! Lint the registered checks: unique IDs, description and fix present, and
+//! Lint the registered checks: unique, well-formed IDs (`AAA_999`), description and fix present, and
 //! optionally that every link still answers.
 //!
 //! Usage: `cargo xtask check-lint [--links]`
@@ -50,6 +50,15 @@ fn load_exempt() -> Result<Exempt, String> {
         }
     }
     Ok(ex)
+}
+
+/// Check IDs look like `AAA_999`: 3 uppercase ASCII letters, `_`, 3 digits.
+fn valid_id(id: &str) -> bool {
+    let b = id.as_bytes();
+    b.len() == 7
+        && b[..3].iter().all(u8::is_ascii_uppercase)
+        && b[3] == b'_'
+        && b[4..].iter().all(u8::is_ascii_digit)
 }
 
 /// Return an error message if the URL does not answer with a success status.
@@ -132,6 +141,12 @@ pub fn run(args: impl Iterator<Item = String>) -> std::io::Result<()> {
         let mut by_id: BTreeMap<&str, Vec<Option<&str>>> = BTreeMap::new();
         let mut links: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for c in checks {
+            if !valid_id(&c.id) {
+                errors.push(format!(
+                    "{}: ID must be 3 uppercase letters, `_`, 3 digits (e.g. AAA_999)",
+                    c.id
+                ));
+            }
             by_id.entry(&c.id).or_default().push(c.variant.as_deref());
             let empty = |s: &Option<String>| s.as_deref().is_none_or(|s| s.trim().is_empty());
             if empty(&c.description) && !exempt.description.contains(&c.id) {

@@ -10,7 +10,7 @@ TLS configuration, password hashing and option file permissions. Defaults differ
 between MySQL and MariaDB, the server is MariaDB when a `mariadbd` binary is
 installed.
 
-11 rules.
+12 rules.
 
 ## MYS_001: MySQL grant tables are enforced
 
@@ -182,3 +182,22 @@ world-writable option files but still reads group-writable ones.
 
 **Fix:** `chown root:root` and `chmod 644` the files in `/etc/mysql` and
 `/etc/my.cnf.d`, and `/etc/my.cnf`.
+
+## MYS_012: MySQL TLS library offers post-quantum key exchange
+
+- Severity: Medium
+- Tags: `mysql`, `server`, `tls`, `pqc`
+
+Post-quantum key exchange protects the recorded traffic against decryption by a
+future quantum computer (harvest now, decrypt later). MySQL and MariaDB have no
+option selecting the TLS key exchange groups, the defaults of their TLS library
+apply, and only OpenSSL 3.5+ offers the ML-KEM hybrid group `X25519MLKEM768` by
+default. The library is found with `ldd` on the server binary, a bundled wolfSSL
+or a static OpenSSL is reported as unknown.
+
+**Fix:** Upgrade the server to a build linked against the system OpenSSL 3.5 or
+later.
+
+Links:
+
+- <https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/>

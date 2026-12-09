@@ -1,0 +1,8 @@
+# third-party repository, signed and verified over TLS
+[raudit]
+name=rAudit test repository
+baseurl=https://repo.example.org/el9/$basearch/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-raudit
+sslverify=yes

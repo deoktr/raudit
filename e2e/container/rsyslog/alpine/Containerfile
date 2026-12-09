@@ -1,0 +1,21 @@
+# Alpine image with an rsyslog configuration for one of two profiles,
+# selected at runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# RSL_001..RSL_004 read /etc/rsyslog.conf and the /etc/rsyslog.d/*.conf
+# drop-ins, and the boot links of the service. There is no daemon, the
+# entrypoint adds the profile drop-in to the stock configuration and keeps the
+# container alive.
+#   - hardened: `$FileCreateMode 0640` and an omfile `fileCreateMode="0600"`,
+#     an omfwd action to a log server, the service enabled (OpenRC runlevel link)
+#   - weak: `$FileCreateMode 0644`, UDP (legacy `$UDPServerRun`) and TCP
+#     (RainerScript `input()`) listeners, no forwarding, the service not enabled
+FROM docker.io/alpine:3.22
+
+RUN apk add --no-cache rsyslog
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

@@ -169,6 +169,49 @@ APPS = {
         "profiles": ["hardened", "weak"],
         "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
     },
+    "chrony": {
+        "tags": "chrony",
+        "profiles": ["hardened", "weak"],
+        # configuration only: chronyd needs CAP_SYS_TIME
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
+    },
+    "rsyslog": {
+        "tags": "rsyslog",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": dict.fromkeys(DISTROS, READY_FILE_CMD),
+    },
+    "proftpd": {
+        "tags": "proftpd",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "proftpd"]),
+    },
+    # systemd-coredump, systemd-journald and systemd-resolved configuration,
+    # systemd is installed but does not run (no init in the container)
+    "systemd": {
+        "tags": "coredump,journald,resolved",
+        "profiles": ["hardened", "weak"],
+        "distros": ["ubuntu", "debian", "almalinux"],
+        "ready_cmd": dict.fromkeys(["ubuntu", "debian", "almalinux"], READY_FILE_CMD),
+    },
+    # RHEL family only
+    "dnf": {
+        "tags": "dnf",
+        "profiles": ["hardened", "weak"],
+        "distros": ["almalinux"],
+        "ready_cmd": {"almalinux": READY_FILE_CMD},
+    },
+    "crypto_policies": {
+        "tags": "crypto+rhel",
+        "profiles": ["hardened", "weak"],
+        "distros": ["almalinux"],
+        "ready_cmd": {"almalinux": READY_FILE_CMD},
+    },
+    "selinux": {
+        "tags": "selinux",
+        "profiles": ["hardened", "weak"],
+        "distros": ["almalinux"],
+        "ready_cmd": {"almalinux": READY_FILE_CMD},
+    },
     # Docker in Docker: dockerd runs nested, without systemd nor auditd (the
     # unit file and audit rule checks fail on both profiles). The volume on
     # the root dir avoids overlay on overlay and makes it a mount point.

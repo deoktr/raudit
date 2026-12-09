@@ -1,0 +1,34 @@
+# Debian image running ProFTPD with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# PFT_001..PFT_012 read the ProFTPD configuration (/etc/proftpd/proftpd.conf and its
+# includes), PFT_011 and PFT_012 the TLS library mod_tls is linked against
+# (/usr/lib/proftpd/mod_tls.so from proftpd-mod-crypto, OpenSSL 3.5). proftpd runs in the foreground, plain FTP on port 21 and a second
+# server, a <VirtualHost 127.0.0.2> on port 2121. A self-signed certificate is
+# generated at build.
+#   - hardened: TLS required (TLSv1.2 and TLSv1.3, strong ciphers), DefaultRoot
+#     ~, RootLogin off and a custom ServerIdent, all in a <Global> block that
+#     the virtual host inherits, TLS settings in an included file
+#   - weak: optional TLS with TLSv1/TLSv1.1 and RC4/3DES/NULL ciphers, root
+#     login, an <Anonymous> section, the version in the banner, no DefaultRoot;
+#     the virtual host does not inherit the server config (no TLS) and sets
+#     `DefaultRoot /`; the configuration is 0666 and owned by nobody
+FROM docker.io/debian:13
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        proftpd-core proftpd-mod-crypto openssl procps \
+    && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /etc/proftpd/ssl \
+    && openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=raudit \
+        -keyout /etc/proftpd/ssl/server.key -out /etc/proftpd/ssl/server.crt \
+    && chmod 600 /etc/proftpd/ssl/server.key
+RUN mkdir -p /opt/raudit && cp "$(command -v proftpd)" /opt/raudit/proftpd
+ENV PROFTPD_CONF=/etc/proftpd/proftpd.conf
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

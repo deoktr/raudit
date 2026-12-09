@@ -1,0 +1,5 @@
+# yum.conf disabling gpgcheck and sslverify, a repository without gpgcheck
+DNF_001 Fail
+DNF_002 Fail
+DNF_003 Fail
+DNF_004 Fail

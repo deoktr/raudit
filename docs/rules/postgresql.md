@@ -10,7 +10,7 @@ includes and `postgresql.auto.conf`: TLS configuration, post-quantum key
 exchange, password hashing, `pg_hba.conf` authentication methods, connection
 logging and configuration file permissions.
 
-12 rules.
+13 rules.
 
 ## PGS_001: PostgreSQL SSL is enabled
 
@@ -191,3 +191,20 @@ by group or others.
 
 **Fix:** `chown postgres:postgres` and `chmod 640` the `postgresql.conf` and
 `pg_hba.conf` files.
+
+## PGS_013: PostgreSQL TLS library supports post-quantum key exchange
+
+- Severity: Medium
+- Tags: `postgresql`, `server`, `tls`, `pqc`
+
+The ML-KEM hybrid groups set with `ssl_groups` only work when PostgreSQL is
+linked against a TLS library implementing them: OpenSSL 3.5+, LibreSSL 4.1+,
+BoringSSL or AWS-LC. The library is found with `ldd postgres` and its version
+read from the library file.
+
+**Fix:** Upgrade PostgreSQL and OpenSSL to a release shipping OpenSSL 3.5 or
+later.
+
+Links:
+
+- <https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/>

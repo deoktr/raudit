@@ -1,0 +1,3 @@
+# This file should contain a single keyword, the crypto policy to
+# be applied by default to applications.
+DEFAULT:NO-SHA1

@@ -1,0 +1,20 @@
+# third-party repositories without signature or TLS verification
+[raudit]
+name=rAudit test repository
+baseurl=http://repo.example.org/el9/$basearch/
+enabled=1
+gpgcheck=0
+
+[raudit-testing]
+name=rAudit testing repository
+baseurl=https://repo.example.org/el9-testing/$basearch/
+enabled=1
+gpgcheck=no
+sslverify=0
+
+# disabled: ignored by DNF_002 (regression guard)
+[raudit-disabled]
+name=rAudit disabled repository
+baseurl=http://repo.example.org/el9-old/$basearch/
+enabled=0
+gpgcheck=0

@@ -13,3 +13,5 @@ APA_009 Fail
 APA_010 Pass
 APA_011 Fail
 APA_012 Fail
+# Curves without an ML-KEM hybrid group
+APA_018 Fail

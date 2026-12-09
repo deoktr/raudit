@@ -1,0 +1,23 @@
+# AlmaLinux image with a chrony configuration for one of two profiles, selected at
+# runtime by the entrypoint argument: `hardened` or `weak`.
+#
+# CHR_001..CHR_006 read the chrony configuration (/etc/chrony.conf), there is
+# no daemon (chronyd needs CAP_SYS_TIME), the entrypoint installs the profile
+# and keeps the container alive.
+#   - hardened: NTS servers and a key authenticated peer, no `allow`, command
+#     port bound to loopback, default unprivileged user, configuration
+#     root:root 0644, keyfile root:chrony 0640
+#   - weak: plain NTP pool and server, `allow all`, `cmdallow all`,
+#     `bindcmdaddress 0.0.0.0`, `user root`, configuration 0666 owned by
+#     nobody, keyfile 0644
+FROM docker.io/almalinux:9
+
+RUN dnf install -y chrony && dnf clean all
+ENV CHRONY_CONF=/etc/chrony.conf CHRONY_GROUP=chrony
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]
