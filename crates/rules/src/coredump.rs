@@ -35,4 +35,16 @@ pub fn add_checks() {
     .with_description("With `Storage=none`, systemd-coredump still reads the dump and logs a stack trace to the journal, which can leak memory content. `ProcessSizeMax=0` disables the processing entirely.")
     .with_fix(&format!("Set `ProcessSizeMax=0` in the `[Coredump]` section of {}.", CONF))
     .register();
+
+    check::Check::new(
+        "CDM_003",
+        "Core dumps are disabled with `* hard core 0`",
+        Severity::Medium,
+        vec!["coredump", "pam", "CIS", "server", "workstation"],
+        coredump::check_core_hard_limit,
+        vec![],
+    )
+    .with_description("The hard `core` limit set by `pam_limits` caps the size of the core dumps of every login session, `0` disables them and the user cannot raise it. It applies even without systemd-coredump, when `kernel.core_pattern` writes the dumps to a file. Core dumps hold the memory of the process: keys, passwords and decrypted data. Read from `/etc/security/limits.conf` then `/etc/security/limits.d/*.conf`, the last `*` domain line winning. Services started by systemd use `LimitCORE=` instead.")
+    .with_fix("Add `* hard core 0` to `/etc/security/limits.d/50-coredump.conf`.")
+    .register();
 }

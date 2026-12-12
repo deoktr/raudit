@@ -1,27 +1,37 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+//! AppArmor.
+//!
+//! The loaded profiles and their mode are read from
+//! `/sys/kernel/security/apparmor/profiles` (securityfs, root only), the
+//! confinement of the processes from `/proc/<pid>/attr`.
 
-// TODO: parse apparmor profiles
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::path::Path;
 
 use raudit_core::check;
+use raudit_core::check::State;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::ps;
+use crate::utils;
+
+const PROFILES_PATH: &str = "/sys/kernel/security/apparmor/profiles";
+
+/// `apparmor_parser`, from the `apparmor` package.
+const PARSER_PATHS: &[&str] = &[
+    "/usr/sbin/apparmor_parser",
+    "/sbin/apparmor_parser",
+    "/usr/bin/apparmor_parser",
+];
+
+/// `aa-enforce`, from the `apparmor-utils` package.
+const UTILS_PATHS: &[&str] = &[
+    "/usr/sbin/aa-enforce",
+    "/sbin/aa-enforce",
+    "/usr/bin/aa-enforce",
+];
+
+/// Loaded profiles: name and mode.
+static PROFILES: State<Vec<(String, String)>> = State::new("AppArmor profiles");
 
 /// Skip when AppArmor LSM is not present in the running kernel.
 pub fn skip_no_apparmor() -> bool {
@@ -39,5 +49,126 @@ pub fn apparmor_enabled() -> check::CheckReturn {
             }
         }
         Err(err) => (check::CheckState::Warning, Some(err.to_string())),
+    }
+}
+
+/// Check that the `apparmor` and `apparmor-utils` packages are installed.
+pub fn check_installed() -> check::CheckReturn {
+    let mut missing = Vec::new();
+    if utils::first_existing(PARSER_PATHS).is_none() {
+        missing.push("`apparmor` (no `apparmor_parser`)");
+    }
+    if utils::first_existing(UTILS_PATHS).is_none() {
+        missing.push("`apparmor-utils` (no `aa-enforce`)");
+    }
+    utils::pass_or_fail(missing.is_empty(), || {
+        format!("not installed: {}", missing.join(", "))
+    })
+}
+
+/// Profiles of the securityfs `profiles` file, one `name (mode)` per line.
+pub fn parse_profiles(content: &str) -> Vec<(String, String)> {
+    content
+        .lines()
+        .filter_map(|l| {
+            let (name, mode) = l.trim().rsplit_once(" (")?;
+            Some((name.to_string(), mode.strip_suffix(')')?.to_string()))
+        })
+        .collect()
+}
+
+/// Init the loaded profiles.
+pub fn init_profiles() {
+    PROFILES.init(|| {
+        rootfs::read_to_string(PROFILES_PATH)
+            .map(|c| parse_profiles(&c))
+            .map_err(|err| format!("failed to read `{}`: {}", PROFILES_PATH, err))
+    });
+}
+
+/// Loaded profiles whose mode is not in `allowed`. Profiles in `unconfined`
+/// mode are ignored: they are declared `flags=(unconfined)` on purpose, to
+/// grant a permission (user namespaces on Ubuntu) without confining.
+pub fn profiles_not_in(profiles: &[(String, String)], allowed: &[&str]) -> Vec<String> {
+    profiles
+        .iter()
+        .filter(|(_, mode)| mode != "unconfined" && !allowed.contains(&mode.as_str()))
+        .map(|(name, mode)| format!("`{}` ({})", name, mode))
+        .collect()
+}
+
+/// Check that profiles are loaded and all in one of the `allowed` modes.
+pub fn check_profiles_mode(allowed: &[&str]) -> check::CheckReturn {
+    PROFILES.with(|profiles| {
+        if profiles.is_empty() {
+            return (
+                check::CheckState::Fail,
+                Some("no profile loaded".to_string()),
+            );
+        }
+        let bad = profiles_not_in(profiles, allowed);
+        utils::pass_or_fail(bad.is_empty(), || {
+            format!("{} profile(s): {}", bad.len(), bad.join(", "))
+        })
+    })
+}
+
+/// AppArmor label of a process, `unconfined` or `<profile> (<mode>)`.
+fn process_label(pid: &str) -> Option<String> {
+    ["attr/apparmor/current", "attr/current"]
+        .iter()
+        .find_map(|f| rootfs::read_to_string(format!("/proc/{}/{}", pid, f)).ok())
+        .map(|l| l.trim_end_matches(['\n', '\0']).to_string())
+}
+
+/// Check that no process runs unconfined while a profile is loaded for its
+/// executable, the `aa-status` "unconfined but have a profile defined".
+pub fn check_no_unconfined_with_profile() -> check::CheckReturn {
+    PROFILES.with(|profiles| {
+        let pids = match ps::pids() {
+            Ok(pids) => pids,
+            Err(err) => return (check::CheckState::Warning, Some(err)),
+        };
+        let found: Vec<String> = pids
+            .iter()
+            .filter(|pid| process_label(pid).as_deref() == Some("unconfined"))
+            .filter_map(|pid| {
+                let exe = rootfs::read_link(format!("/proc/{}/exe", pid)).ok()?;
+                let exe = exe.to_string_lossy();
+                profiles
+                    .iter()
+                    .any(|(name, _)| *name == exe)
+                    .then(|| format!("pid {} `{}`", pid, exe))
+            })
+            .collect();
+        utils::pass_or_fail(found.is_empty(), || found.join(", "))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_profiles() {
+        let p = parse_profiles(
+            "/usr/sbin/cupsd (enforce)\nnvidia_modprobe//kmod (complain)\nfirefox (unconfined)\n",
+        );
+        assert_eq!(
+            p,
+            vec![
+                ("/usr/sbin/cupsd".to_string(), "enforce".to_string()),
+                ("nvidia_modprobe//kmod".to_string(), "complain".to_string()),
+                ("firefox".to_string(), "unconfined".to_string()),
+            ]
+        );
+        assert_eq!(
+            profiles_not_in(&p, &["enforce", "complain"]),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            profiles_not_in(&p, &["enforce"]),
+            vec!["`nvidia_modprobe//kmod` (complain)".to_string()]
+        );
     }
 }

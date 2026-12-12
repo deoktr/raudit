@@ -1,0 +1,15 @@
+# / is LVM (dm-1) on LUKS1 (dm-0, aes-cbc-essiv with a 256-bit key), /home is
+# LUKS2 (dm-2) with argon2i 256 MiB, PBKDF2 and a 256-bit XTS key
+LUK_001 Pass
+# /dev/sda4 is not encrypted, /swapfile is on the encrypted /
+LUK_002 Fail
+# /srv on /dev/sdb1
+LUK_003 Fail
+LUK_004 Fail
+LUK_005 Fail
+LUK_006 Fail
+LUK_007 Fail
+# dm-2 passes discards down
+LUK_008 Fail
+# /etc/keys/home.key mode 644
+LUK_009 Fail

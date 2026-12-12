@@ -1,23 +1,3 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::os::unix::process::CommandExt;
@@ -25,13 +5,15 @@ use std::path::Path;
 use std::process;
 use std::process::Stdio;
 
-use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
 use raudit_core::config;
 use raudit_core::log_debug;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 
 use crate::openssh_server::{format_version, parse_sshd_version};
+use crate::utils;
 
 /// System-wide OpenSSH client configuration file.
 const SSH_CONFIG_PATH: &str = "/etc/ssh/ssh_config";

@@ -1,28 +1,12 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! Helpers shared by the host data collection modules.
 
-use raudit_core::rootfs;
 use std::env;
 use std::ffi::CStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 
 /// Length of a `struct utsname` field, `UTS_LEN` characters plus the null byte.
 const UTS_FIELD_LEN: usize = 65;
@@ -246,6 +230,63 @@ pub fn pass_or_fail(
     } else {
         (raudit_core::check::CheckState::Fail, Some(fail_message()))
     }
+}
+
+/// First path of `paths` that exists (a file installed by a package, at
+/// one of its locations across distributions).
+pub fn first_existing<'a>(paths: &[&'a str]) -> Option<&'a str> {
+    paths.iter().copied().find(|p| rootfs::metadata(p).is_ok())
+}
+
+/// Regular files matching `pattern`, sorted by name: a `*` in the file name
+/// matches any characters. A pattern without `*` is returned as-is, whether
+/// the file exists or not.
+pub fn glob(pattern: &str) -> Vec<PathBuf> {
+    let path = Path::new(pattern);
+    let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+        return Vec::new();
+    };
+    let Some((prefix, suffix)) = name.split_once('*') else {
+        return vec![path.to_path_buf()];
+    };
+    let dir = path.parent().unwrap_or(Path::new("/"));
+    let mut paths: Vec<PathBuf> = rootfs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .filter(|entry| {
+                    let n = entry.file_name().to_string_lossy().into_owned();
+                    n.len() >= prefix.len() + suffix.len()
+                        && n.starts_with(prefix)
+                        && n.ends_with(suffix)
+                })
+                .map(|entry| entry.path())
+                .filter(|path| path.rooted().is_file())
+                .collect()
+        })
+        .unwrap_or_default();
+    paths.sort();
+    paths
+}
+
+/// Files of an `Include` path: a folder includes every regular file in it,
+/// sorted by name, anything else goes through [`glob`].
+pub fn expand_include(pattern: &str) -> Vec<PathBuf> {
+    let path = Path::new(pattern);
+    if !path.rooted().is_dir() {
+        return glob(pattern);
+    }
+    let mut paths: Vec<PathBuf> = rootfs::read_dir(path)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|p| p.rooted().is_file())
+                .collect()
+        })
+        .unwrap_or_default();
+    paths.sort();
+    paths
 }
 
 #[cfg(test)]

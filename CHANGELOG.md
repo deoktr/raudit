@@ -10,6 +10,37 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-12
+
+### Added
+
+- Add IPsec checks `IPS_001` to `IPS_010` for strongSwan and Libreswan: no connection initiating IKEv1 (`keyexchange=ikev1`, Libreswan `ikev2=no|never|permit`, swanctl `version = 1`), no aggressive mode, no weak algorithm (DES, 3DES, Blowfish, CAST, MD5, MODP groups under 2048 bits, NULL encryption) in the IKE and ESP/AH proposals, perfect forward secrecy for IPsec SA rekeying (a key exchange group in every strongSwan ESP proposal, no Libreswan `pfs=no`), no NULL authentication, pre-shared keys of at least 20 bytes, configuration files owned by root and not writable by others, secrets and private keys (`ipsec.secrets`, swanctl `secrets`, `ipsec.d/private`, `swanctl/private`, Libreswan NSS `key4.db`) not accessible to others, and an ML-KEM additional key exchange in the IKE proposals. The configuration is read from `ipsec.conf` (with `include`, `also` and `%default`, templates and shunts skipped) and `swanctl.conf` (with `include` and section references), `/etc/ipsec.conf` belonging to strongSwan when `strongswan.conf` exists
+- Add Dovecot checks `DOV_001` to `DOV_013`: TLS not disabled, no cleartext authentication without TLS (`disable_plaintext_auth` on 2.3, `auth_allow_cleartext` on 2.4), no protocol older than TLS 1.2, no weak cipher in `ssl_cipher_list`, no `anonymous` nor legacy (`CRAM-MD5`, `DIGEST-MD5`, `NTLM`...) mechanism, `auth_failure_delay` not 0, `auth_verbose=yes`, `first_valid_uid` not 0, configuration and private key permissions, Dovecot linked against a TLS library with ML-KEM, and an ML-KEM hybrid group offered. The configuration is read from `/etc/dovecot/dovecot.conf` and its `!include` files
+- Add BIND checks `BND_001` to `BND_010`: `version` and `hostname` hidden, no recursion nor cache access open to any client (`any`, `0.0.0.0/0`, `::/0`, directly or through an `acl`) where recursion is enabled, `allow-transfer` set and not open for every primary and secondary zone (the default is `any` before BIND 9.20), no `allow-update` nor `allow-update-forwarding` open to any client, `dnssec-validation` not disabled, configuration files owned by root and not writable by group or others, files holding a TSIG or `rndc` secret not accessible to others, no running `named` process with UID 0, and `rate-limit` set in `options` or every view. The configuration is read from `/etc/bind/named.conf` or `/etc/named.conf` and its `include` files, settings resolved per zone, view and `options`
+- Add vsftpd checks `VSF_001` to `VSF_015`: `ssl_enable=YES`, TLS forced for local users, no protocol older than TLS 1.2, `ssl_ciphers` set with no weak cipher (the default is `DES-CBC3-SHA`), no anonymous login nor anonymous write, `root` denied by `userlist_file` or `pam_listfile`, `chroot_local_user=YES`, a banner not showing the version, `xferlog_enable=YES`, no `pasv_promiscuous` or `port_promiscuous`, `local_umask` with the `022` bits, configuration file permissions, TLS 1.3 not disabled, and vsftpd linked against a TLS library offering an ML-KEM hybrid group by default. The configuration is read from `/etc/vsftpd.conf` or `/etc/vsftpd/vsftpd.conf`
+- Add LUKS checks `LUK_002` to `LUK_009`: swap encrypted (dm-crypt, zram, or a swap file on an encrypted filesystem), every disk filesystem on LUKS except `/boot` and the EFI partition, LUKS2 format, Argon2id keyslots, an Argon2 memory cost of at least 1 GiB, a strong cipher (AES, Serpent or Twofish in `xts-plain64` with a 512-bit key) for the data and the keyslots, no discards passed through dm-crypt, and `/etc/crypttab` key files only accessible by their owner. The LUKS1 and LUKS2 headers are read from the block device, `cryptsetup` is not needed. Keyslots unlocked by a token (TPM2, FIDO2, PKCS#11) are not required to use Argon2id
+- Add kernel module checks `KMF_113` to `KMF_116`: `overlay`, `fuse`, `fscache` and `smbfs_common` disabled, tagged `conditional` as they break containers, sshfs, Flatpak or the SMB client
+- Add GRUB checks `GRB_002` and `GRB_003`: `grub.cfg` and `user.cfg`, plus `grubenv` in `/boot/grub2` (RHEL), have permissions 600 or stricter and are owned by root
+- Add APT checks `APT_020` to `APT_022`: every enabled source restricted to existing keyrings with `signed-by` (one-line and deb822 sources, inline keys and fingerprints accepted), no pending update from a `*-security` archive (`apt-get --simulate dist-upgrade`, running host only), and unattended-upgrades installed, enabled with `APT::Periodic::Update-Package-Lists` and `APT::Periodic::Unattended-Upgrade`, and scheduled by `apt-daily-upgrade.timer` or `/etc/cron.daily/apt-compat`
+- Add DNF checks `DNF_005` to `DNF_008`: `gpgkey` set on every enabled repository with its local `file://` keys present, `repo_gpgcheck` enabled for every enabled repository (the repository value, else the `[main]` one), no pending security update (`dnf check-update --security`, running host only), and `dnf-automatic` installing updates (`dnf-automatic-install.timer`, or `dnf-automatic.timer`/`dnf5-automatic.timer` with `apply_updates = yes`)
+- Add AppArmor checks `AAR_002` to `AAR_005`: `apparmor` and `apparmor-utils` installed, profiles loaded in enforce or complain mode, all profiles in enforce mode, and no process running unconfined while a profile is loaded for its executable. The profiles are read from `/sys/kernel/security/apparmor/profiles`, the ones declared `flags=(unconfined)` are ignored
+- Add SELinux checks `SEL_004` to `SEL_007`: no process in the `unconfined_service_t` domain, `setroubleshoot` and `mcstrans` not installed, and `libselinux` installed (RHEL family only)
+- Add GDM checks `GDM_002` to `GDM_011`: GDM not installed (server), login banner configured, user list disabled, screen locked after at most 15 minutes idle with a lock delay of at most 5 seconds, automount and autorun of removable media disabled, each of these GNOME settings locked against user override, and XDMCP disabled. The GNOME settings are read from the dconf system databases keyfiles `/etc/dconf/db/<db>.d/*` and their `locks/`
+- Add login banner checks `BNR_001` to `BNR_003` and `BNR_101` to `BNR_103`: `/etc/issue`, `/etc/issue.net` and `/etc/motd` do not contain the `\m`, `\r`, `\s`, `\v` agetty escapes nor the OS name (`ID` of `/etc/os-release`), and are owned by `root:root` with permissions 644 or stricter, a missing file passing
+- Add sshd checks `SSH_057` and `SSH_058`: `IgnoreRhosts yes`, and `Banner` set to a file
+- Add auditd checks `AUD_011` to `AUD_015`: `max_log_file_action = keep_logs`, `space_left_action` set to `email`, `exec`, `single` or `halt`, `admin_space_left_action` set to `single` or `halt` (tagged `paranoid`), `action_mail_acct = root`, and `disk_error_action` set to `syslog`, `single` or `halt`. An unset key is evaluated with the auditd default. These checks and `AUD_010` are skipped when auditd is not installed (no `auditd` binary nor `auditd.conf`)
+- Add kernel boot parameter checks `KNP_070` and `KNP_071`: `audit=1`, and `audit_backlog_limit` at least 8192 (the last occurrence winning)
+- Add user checks `USR_019` to `USR_023` and `USR_108`, `USR_109`: only root (and the historical `sync`, `shutdown`, `halt`, `operator` accounts) has GID 0, every account with a usable password has a maximum age of at most 365 days, a minimum age of at least 1 day, a warning period of at least 7 days and a last change date in the past (read from `/etc/shadow`, unlike the `login.defs` defaults), and `/etc/passwd-` owned by `root:root` with permissions 644 or stricter
+- Add group checks `GRP_106` and `GRP_107`: `/etc/group-` permissions 644 or stricter, owned by `root:root`
+- Add shell checks `SHL_002` and `SHL_003`: `nologin` not listed in `/etc/shells`, and `/etc/shells` owned by `root:root` with permissions 644 or stricter
+- Add systemd-journald check `JRN_004`: `systemd-journal-remote` socket and service not enabled
+- Add core dump check `CDM_003`: `* hard core 0` set by `pam_limits` in `/etc/security/limits.conf` or `limits.d/*.conf`, the last line winning
+
+### Changed
+
+- `GDM_001` reads `/etc/gdm3/custom.conf` (Ubuntu) and `/etc/gdm3/daemon.conf` (Debian) besides `/etc/gdm/custom.conf`, and only accepts `AutomaticLoginEnable` in the `[daemon]` section, as any boolean spelling
+- Rename the LUKS root check `MNT_100` to `LUK_001`, in the new `luks` category with the `luks` tag instead of `mount`
+
 ## [0.43.2] - 2026-12-09
 
 ### Added
@@ -350,6 +381,7 @@ Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.44.0]: https://github.com/deoktr/raudit/releases/tag/v0.44.0
 [0.43.2]: https://github.com/deoktr/raudit/releases/tag/v0.43.2
 [0.43.1]: https://github.com/deoktr/raudit/releases/tag/v0.43.1
 [0.43.0]: https://github.com/deoktr/raudit/releases/tag/v0.43.0

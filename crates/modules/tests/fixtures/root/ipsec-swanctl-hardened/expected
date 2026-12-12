@@ -1,0 +1,12 @@
+# swanctl.conf with an include, section references, a one-line section and
+# a pass child; IPS_008 and IPS_009 omitted: fixture files are not owned by root
+IPS_001 Pass
+IPS_002 Pass
+IPS_003 Pass
+IPS_004 Pass
+# both proposals of the inherited child name a key exchange group
+IPS_005 Pass
+IPS_006 Pass
+# 32-byte base64 key
+IPS_007 Pass
+IPS_010 Pass

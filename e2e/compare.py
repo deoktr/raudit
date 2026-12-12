@@ -8,9 +8,9 @@ import sys
 
 logger = logging.getLogger(__name__)
 
-# MNT_100 names the root device, `sda` or `sdb` depending on the order QEMU
+# LUK_001 to LUK_003 name devices, `sda` or `sdb` depending on the order QEMU
 # enumerates the disks.
-SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001", "SYT_010", "MNT_100"]
+SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001", "SYT_010", "LUK_001", "LUK_002", "LUK_003"]
 
 # Findings whose messages list container ids (short or full), random on every
 # run: the ids are replaced by a placeholder.

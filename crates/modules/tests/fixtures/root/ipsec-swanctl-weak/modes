@@ -1,0 +1,3 @@
+etc/swanctl/swanctl.conf 666
+etc/swanctl/conf.d/secrets.conf 644
+etc/swanctl/private/gw.key 644

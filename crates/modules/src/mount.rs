@@ -1,34 +1,7 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use std::path::Path;
-
 use raudit_core::check::{self, State};
-use raudit_core::log_trace;
+use raudit_core::rootfs;
 
 const PROC_MOUNTS_PATH: &str = "/proc/mounts";
-
-const SYS_BLOCK_PATH: &str = "/sys/block";
-
-/// Maximum recursion depth while walking the block device stack, prevents
-/// infinite loops on unexpected sysfs layouts.
-const MAX_DEVICE_DEPTH: usize = 16;
 
 static MOUNT_CONFIG: State<MountConfig> = State::new("mounts");
 
@@ -39,18 +12,17 @@ type MountConfig = Vec<Mount>;
 type MountOptions = Vec<String>;
 
 /// A single mount configuration.
-struct Mount {
-    source: String,
-    target: String,
-    #[allow(dead_code)]
-    fs_type: String,
-    options: MountOptions,
+pub(crate) struct Mount {
+    pub(crate) source: String,
+    pub(crate) target: String,
+    pub(crate) fs_type: String,
+    pub(crate) options: MountOptions,
 }
 
 /// Unescape the octal sequences (`\ooo`) used by the kernel in the device,
 /// mount point and filesystem type fields of `/proc/mounts`, e.g. a space is
 /// reported as `\040`.
-fn unescape_octal(value: &str) -> String {
+pub(crate) fn unescape_octal(value: &str) -> String {
     if !value.contains('\\') {
         return value.to_string();
     }
@@ -130,6 +102,14 @@ pub fn init_mounts() {
     MOUNT_CONFIG.init(get_mounts);
 }
 
+/// Run `check` on the mounts collected by [`init_mounts`].
+pub(crate) fn with_mounts<F>(check: F) -> check::CheckReturn
+where
+    F: FnOnce(&[Mount]) -> check::CheckReturn,
+{
+    MOUNT_CONFIG.with(|mounts| check(mounts))
+}
+
 /// Get mount from a collected configuration.
 fn get_mount<'a>(mounts: &'a MountConfig, target: &str) -> Option<&'a Mount> {
     mounts.iter().find(|mount| mount.target == target)
@@ -162,91 +142,6 @@ pub fn check_mount_option(target: &str, option: &str) -> check::CheckReturn {
             check::CheckState::Fail,
             Some("not a mount point".to_string()),
         ),
-    })
-}
-
-/// Resolve a device path to its `/sys/block` name, following symlinks like
-/// `/dev/mapper/foo` to `/dev/dm-0`.
-fn resolve_device_name(source: &str) -> Option<String> {
-    let path = rootfs::canonicalize(source).ok()?;
-    path.file_name()?.to_str().map(|name| name.to_string())
-}
-
-/// Check if the content of a device-mapper `uuid` sysfs file belongs to a LUKS
-/// device opened by cryptsetup, e.g. `CRYPT-LUKS2-<digest>-<name>`.
-fn dm_uuid_is_luks(content: &str) -> bool {
-    content.trim().starts_with("CRYPT-LUKS")
-}
-
-/// Check if a block device is a LUKS device opened by cryptsetup.
-fn dev_is_luks(dev: &str) -> Option<bool> {
-    let path = Path::new(SYS_BLOCK_PATH).join(dev).join("dm/uuid");
-    let content = rootfs::read_to_string(path).ok()?;
-    Some(dm_uuid_is_luks(&content))
-}
-
-/// Check if a block device, or any device underneath it in the stack (e.g. LVM
-/// on top of LUKS), is a LUKS device.
-/// Find the LUKS device backing `dev`, walking its slaves recursively.
-fn find_luks_device(dev: &str, depth: usize) -> Option<String> {
-    if depth > MAX_DEVICE_DEPTH {
-        return None;
-    }
-
-    if let Some(is_luks) = dev_is_luks(dev) {
-        log_trace!("device {} is luks: {}", dev, is_luks);
-        if is_luks {
-            return Some(dev.to_string());
-        }
-    }
-
-    let slaves_path = Path::new(SYS_BLOCK_PATH).join(dev).join("slaves");
-    if let Ok(entries) = rootfs::read_dir(slaves_path) {
-        for entry in entries.flatten() {
-            if let Some(name) = entry.file_name().to_str()
-                && let Some(luks) = find_luks_device(name, depth + 1)
-            {
-                return Some(luks);
-            }
-        }
-    }
-
-    None
-}
-
-/// Ensure the block device backing a mount target is encrypted with LUKS.
-pub fn check_luks_mount(target: &str) -> check::CheckReturn {
-    MOUNT_CONFIG.with(|mounts| {
-        let source = match get_mount(mounts, target) {
-            Some(mount) => &mount.source,
-            None => {
-                return (
-                    check::CheckState::Warning,
-                    Some(format!("target {} is not a mount", target)),
-                );
-            }
-        };
-
-        let dev = match resolve_device_name(source) {
-            Some(dev) => dev,
-            None => {
-                return (
-                    check::CheckState::Warning,
-                    Some(format!("failed to resolve device {}", source)),
-                );
-            }
-        };
-
-        match find_luks_device(&dev, 0) {
-            Some(luks) => (
-                check::CheckState::Pass,
-                Some(format!("{} encrypted by /dev/{}", source, luks)),
-            ),
-            None => (
-                check::CheckState::Fail,
-                Some(format!("{} is not encrypted", source)),
-            ),
-        }
     })
 }
 

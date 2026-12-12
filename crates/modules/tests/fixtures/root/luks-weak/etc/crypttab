@@ -1,0 +1,2 @@
+sda2_crypt UUID=0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9 none luks,discard
+home UUID=99887766-5544-3322-1100-ffeeddccbbaa /etc/keys/home.key luks,discard

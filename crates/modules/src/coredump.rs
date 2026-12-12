@@ -1,21 +1,3 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! systemd-coredump configuration.
 //!
 //! Reads `coredump.conf` and its `coredump.conf.d` drop-ins, keeping the
@@ -24,9 +6,13 @@
 use raudit_core::check;
 use raudit_core::check::State;
 use raudit_core::rootfs;
+use std::path::PathBuf;
 
 use crate::utils;
 use crate::utils::SystemdConf;
+
+const LIMITS_CONF_PATH: &str = "/etc/security/limits.conf";
+const LIMITS_D_PATH: &str = "/etc/security/limits.d";
 
 static COREDUMP_CONFIG: State<SystemdConf> = State::new("systemd-coredump configuration");
 
@@ -70,4 +56,68 @@ pub fn check_process_size_max() -> check::CheckReturn {
             None => utils::pass_or_fail(false, || "`ProcessSizeMax` is not set".to_string()),
         },
     )
+}
+
+/// Value of the last hard `core` limit of the `*` domain in a `limits.conf`
+/// content: `<domain> <type> <item> <value>` lines, type `hard` or `-` (both).
+fn parse_core_hard_limit(content: &str) -> Option<String> {
+    content
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default())
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            match fields.as_slice() {
+                ["*", "hard" | "-", "core", value] => Some(value.to_string()),
+                _ => None,
+            }
+        })
+        .next_back()
+}
+
+/// Check that core dumps are disabled for every user by `pam_limits`: a
+/// `* hard core 0` line in `/etc/security/limits.conf` or a
+/// `limits.d/*.conf` file, the files read in that order, the last value
+/// winning.
+pub fn check_core_hard_limit() -> check::CheckReturn {
+    let mut files = vec![PathBuf::from(LIMITS_CONF_PATH)];
+    let mut drop_ins: Vec<PathBuf> = rootfs::read_dir(LIMITS_D_PATH)
+        .map(|entries| {
+            entries
+                .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+                .filter(|path| path.extension().is_some_and(|ext| ext == "conf"))
+                .collect()
+        })
+        .unwrap_or_default();
+    drop_ins.sort();
+    files.extend(drop_ins);
+
+    let last = files
+        .iter()
+        .filter_map(|path| {
+            let content = rootfs::read_to_string(path).ok()?;
+            parse_core_hard_limit(&content).map(|value| (path.display().to_string(), value))
+        })
+        .next_back();
+    match last {
+        Some((path, value)) => utils::pass_or_fail(value == "0", || {
+            format!("`{}`: `* hard core {}`", path, value)
+        }),
+        None => utils::pass_or_fail(false, || "no `* hard core` limit set".to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_core_hard_limit() {
+        assert_eq!(parse_core_hard_limit("# * hard core 0\n"), None);
+        assert_eq!(parse_core_hard_limit("* soft core 0\n"), None);
+        assert_eq!(
+            parse_core_hard_limit("*  hard  core  0\n* - core unlimited # later\n"),
+            Some("unlimited".to_string())
+        );
+        assert_eq!(parse_core_hard_limit("@users hard core 0\n"), None);
+    }
 }

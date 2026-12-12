@@ -7,7 +7,7 @@ Kernel modules loading (`modprobe`).
 Checks that unused or risky kernel modules are blacklisted, to reduce the kernel
 attack surface, and that the modprobe configuration is protected.
 
-1139 rules.
+1143 rules.
 
 ## KMD_001: `/etc/modprobe.d` directory is owned by root
 
@@ -5132,6 +5132,64 @@ shared fs, VM guests.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install virtiofs /bin/true`
+
+## KMF_113: Kernel module `overlay` is disabled
+
+- Severity: Medium
+- Tags: `module`, `CIS`, `server`, `conditional`
+
+Prohibits the kernel module `overlay` from loading, reducing the attack surface
+from unused modules that could contain exploitable vulnerabilities. Note that as
+root it's still possible to update the configuration and load the module.
+OverlayFS stacks filesystems and is reachable by unprivileged users through user
+namespaces, it has been the entry point of several local privilege escalations
+(CVE-2021-3493, CVE-2023-0386, CVE-2023-2640). Breaks the `overlay2` storage
+driver of Docker and Podman, containerd and live images.
+
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install overlay /bin/true`
+
+## KMF_114: Kernel module `fuse` is disabled
+
+- Severity: Medium
+- Tags: `module`, `CIS`, `server`, `conditional`
+
+Prohibits the kernel module `fuse` from loading, reducing the attack surface
+from unused modules that could contain exploitable vulnerabilities. Note that as
+root it's still possible to update the configuration and load the module.
+Filesystems in userspace, mountable by unprivileged users through `fusermount`.
+Breaks sshfs, AppImage, Flatpak document portal, rootless containers with
+`fuse-overlayfs` and GVfs.
+
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fuse /bin/true`
+
+## KMF_115: Kernel module `fscache` is disabled
+
+- Severity: Medium
+- Tags: `module`, `CIS`, `server`, `conditional`
+
+Prohibits the kernel module `fscache` from loading, reducing the attack surface
+from unused modules that could contain exploitable vulnerabilities. Note that as
+root it's still possible to update the configuration and load the module. Local
+cache of network filesystems (NFS, CIFS, AFS, Ceph) used with `cachefilesd`.
+
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install fscache /bin/true`
+
+## KMF_116: Kernel module `smbfs_common` is disabled
+
+- Severity: Medium
+- Tags: `module`, `CIS`, `server`, `conditional`
+
+Prohibits the kernel module `smbfs_common` from loading, reducing the attack
+surface from unused modules that could contain exploitable vulnerabilities. Note
+that as root it's still possible to update the configuration and load the
+module. Code shared by the SMB client (`cifs`) and the in-kernel SMB server
+(`ksmbd`).
+
+**Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
+`install smbfs_common /bin/true`
 
 ## KMO_001: Kernel module `ath3k` is disabled
 

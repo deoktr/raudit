@@ -4,9 +4,10 @@
 
 GNOME Display Manager (GDM).
 
-Checks the graphical login configuration.
+Checks the graphical login configuration of GDM and the GNOME settings of the
+dconf system databases.
 
-1 rules.
+11 rules.
 
 ## GDM_001: Automatic GUI login is disabled
 
@@ -16,5 +17,187 @@ Checks the graphical login configuration.
 Automatic GUI login bypasses authentication, allowing anyone with physical
 access to gain immediate access to the system.
 
-**Fix:** Set `AutomaticLoginEnable=false` (and remove `AutomaticLogin=`) in
-`/etc/gdm3/custom.conf` or `/etc/gdm/custom.conf`, then restart gdm.
+**Fix:** Set `AutomaticLoginEnable=false` (and remove `AutomaticLogin=`) in the
+`[daemon]` section of `/etc/gdm3/custom.conf` (Ubuntu), `/etc/gdm3/daemon.conf`
+(Debian) or `/etc/gdm/custom.conf` (RHEL), then restart gdm.
+
+## GDM_002: GDM is not installed
+
+- Severity: Low
+- Tags: `gdm`, `CIS`, `server`
+
+A server has no use for a graphical login: GDM and the graphical stack it pulls
+in are a large attack surface running as root.
+
+**Fix:** On Debian and Ubuntu: `apt purge gdm3` On RHEL: `dnf remove gdm`
+
+## GDM_003: GDM login banner is configured
+
+- Severity: Low
+- Tags: `gdm`, `CIS`, `workstation`
+
+A warning banner on the login screen informs users of the authorized use of the
+system and of the monitoring, a prerequisite to prosecute an intrusion in some
+jurisdictions.
+
+**Fix:** In `/etc/dconf/db/gdm.d/01-banner-message` (with `system-db:gdm` in
+`/etc/dconf/profile/gdm`): ``
+
+```text
+[org/gnome/login-screen]
+banner-message-enable=true
+banner-message-text='Authorized uses only. All activity may be monitored and reported.'
+```
+
+`` then `dconf update`.
+
+Links:
+
+- <https://help.gnome.org/admin/system-admin-guide/stable/login-banner.html.en>
+
+## GDM_004: GDM user list is disabled
+
+- Severity: Low
+- Tags: `gdm`, `CIS`, `workstation`
+
+The login screen lists the user accounts by default, giving half of the
+credentials to anyone in front of the screen.
+
+**Fix:** In `/etc/dconf/db/gdm.d/00-login-screen`: ``
+
+```text
+[org/gnome/login-screen]
+disable-user-list=true
+```
+
+`` then `dconf update`.
+
+Links:
+
+- <https://help.gnome.org/admin/system-admin-guide/stable/login-userlist-disable.html.en>
+
+## GDM_005: GNOME screen locks when the session is idle
+
+- Severity: Medium
+- Tags: `gdm`, `CIS`, `workstation`
+
+An unattended session stays open to anyone with physical access. The screen
+saver must start after at most 15 minutes idle (`idle-delay` 1 to 900 seconds)
+and lock at most 5 seconds later (`lock-delay`).
+
+**Fix:** In `/etc/dconf/db/local.d/00-screensaver` (with `system-db:local` in
+`/etc/dconf/profile/user`): ``
+
+```text
+[org/gnome/desktop/session]
+idle-delay=uint32 900
+
+[org/gnome/desktop/screensaver]
+lock-delay=uint32 5
+```
+
+`` then `dconf update`.
+
+Links:
+
+- <https://help.gnome.org/admin/system-admin-guide/stable/desktop-lockscreen.html.en>
+
+## GDM_006: GNOME screen lock settings cannot be overridden
+
+- Severity: Medium
+- Tags: `gdm`, `CIS`, `workstation`
+
+Without a lock, every user can change the idle and lock delays of their session,
+and disable the screen lock.
+
+**Fix:** In `/etc/dconf/db/local.d/locks/00-screensaver`: ``
+
+```text
+/org/gnome/desktop/session/idle-delay
+/org/gnome/desktop/screensaver/lock-delay
+```
+
+`` then `dconf update`.
+
+Links:
+
+- <https://help.gnome.org/admin/system-admin-guide/stable/dconf-lockdown.html.en>
+
+## GDM_007: GNOME automatic mounting of removable media is disabled
+
+- Severity: Medium
+- Tags: `gdm`, `CIS`, `workstation`
+
+Mounting a plugged USB drive automatically exposes the kernel filesystem drivers
+to a crafted image without any user action, and makes copying data out easier.
+
+**Fix:** In `/etc/dconf/db/local.d/00-media-automount`: ``
+
+```text
+[org/gnome/desktop/media-handling]
+automount=false
+automount-open=false
+```
+
+`` then `dconf update`.
+
+## GDM_008: GNOME automatic mounting settings cannot be overridden
+
+- Severity: Medium
+- Tags: `gdm`, `CIS`, `workstation`
+
+Without a lock, every user can enable the automatic mounting of removable media
+again.
+
+**Fix:** In `/etc/dconf/db/local.d/locks/00-media-automount`: ``
+
+```text
+/org/gnome/desktop/media-handling/automount
+/org/gnome/desktop/media-handling/automount-open
+```
+
+`` then `dconf update`.
+
+## GDM_009: GNOME autorun of removable media is disabled
+
+- Severity: Medium
+- Tags: `gdm`, `CIS`, `workstation`
+
+Autorun opens or runs the software of an inserted medium, a way to run code from
+a malicious USB drive.
+
+**Fix:** In `/etc/dconf/db/local.d/00-media-autorun`: ``
+
+```text
+[org/gnome/desktop/media-handling]
+autorun-never=true
+```
+
+`` then `dconf update`.
+
+## GDM_010: GNOME autorun setting cannot be overridden
+
+- Severity: Medium
+- Tags: `gdm`, `CIS`, `workstation`
+
+Without a lock, every user can enable autorun again.
+
+**Fix:** In `/etc/dconf/db/local.d/locks/00-media-autorun`: ``
+
+```text
+/org/gnome/desktop/media-handling/autorun-never
+```
+
+`` then `dconf update`.
+
+## GDM_011: GDM XDMCP is disabled
+
+- Severity: High
+- Tags: `gdm`, `CIS`, `workstation`
+
+XDMCP serves graphical logins over the network in clear text: the session,
+keystrokes and passwords included, can be sniffed and hijacked.
+
+**Fix:** Remove `Enable=true` from the `[xdmcp]` section of
+`/etc/gdm3/custom.conf` (Ubuntu), `/etc/gdm3/daemon.conf` (Debian) or
+`/etc/gdm/custom.conf` (RHEL), then restart gdm.

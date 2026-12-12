@@ -1,2 +1,4 @@
 # not readonly, zero value, commented
 SHL_001 Fail
+# /usr/sbin/nologin listed
+SHL_002 Fail

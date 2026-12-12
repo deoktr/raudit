@@ -1,0 +1,12 @@
+# /etc/ipsec.d includes, `also` template, passthrough shunt skipped
+IPS_001 Fail
+IPS_002 Fail
+IPS_003 Fail
+# 3des-md5 in phase2alg, the `null` integrity of aes_gcm is not weak
+IPS_004 Fail
+# pfs=no
+IPS_005 Fail
+IPS_006 Fail
+IPS_007 Fail
+IPS_009 Fail
+IPS_010 Fail

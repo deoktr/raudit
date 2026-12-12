@@ -5444,6 +5444,66 @@ pub fn add_checks() {
     .with_fix(&fix_disabled("virtiofs"))
     .register();
 
+    check::Check::new(
+        "KMF_113",
+        "Kernel module `overlay` is disabled",
+        Severity::Medium,
+        vec!["module", "CIS", "server", "conditional"],
+        || modprobe::check_module_disabled("overlay"),
+        vec![modprobe::init_modprobe],
+    )
+    .with_description(&description_disabled(
+        "overlay",
+        "OverlayFS stacks filesystems and is reachable by unprivileged users through user namespaces, it has been the entry point of several local privilege escalations (CVE-2021-3493, CVE-2023-0386, CVE-2023-2640). Breaks the `overlay2` storage driver of Docker and Podman, containerd and live images.",
+    ))
+    .with_fix(&fix_disabled("overlay"))
+    .register();
+
+    check::Check::new(
+        "KMF_114",
+        "Kernel module `fuse` is disabled",
+        Severity::Medium,
+        vec!["module", "CIS", "server", "conditional"],
+        || modprobe::check_module_disabled("fuse"),
+        vec![modprobe::init_modprobe],
+    )
+    .with_description(&description_disabled(
+        "fuse",
+        "Filesystems in userspace, mountable by unprivileged users through `fusermount`. Breaks sshfs, AppImage, Flatpak document portal, rootless containers with `fuse-overlayfs` and GVfs.",
+    ))
+    .with_fix(&fix_disabled("fuse"))
+    .register();
+
+    check::Check::new(
+        "KMF_115",
+        "Kernel module `fscache` is disabled",
+        Severity::Medium,
+        vec!["module", "CIS", "server", "conditional"],
+        || modprobe::check_module_disabled("fscache"),
+        vec![modprobe::init_modprobe],
+    )
+    .with_description(&description_disabled(
+        "fscache",
+        "Local cache of network filesystems (NFS, CIFS, AFS, Ceph) used with `cachefilesd`.",
+    ))
+    .with_fix(&fix_disabled("fscache"))
+    .register();
+
+    check::Check::new(
+        "KMF_116",
+        "Kernel module `smbfs_common` is disabled",
+        Severity::Medium,
+        vec!["module", "CIS", "server", "conditional"],
+        || modprobe::check_module_disabled("smbfs_common"),
+        vec![modprobe::init_modprobe],
+    )
+    .with_description(&description_disabled(
+        "smbfs_common",
+        "Code shared by the SMB client (`cifs`) and the in-kernel SMB server (`ksmbd`).",
+    ))
+    .with_fix(&fix_disabled("smbfs_common"))
+    .register();
+
     // bluetooth (KMO_)
     check::Check::new(
         "KMO_001",

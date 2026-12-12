@@ -1,5 +1,9 @@
-# yum.conf disabling gpgcheck and sslverify, a repository without gpgcheck
+# yum.conf disabling gpgcheck and sslverify, a repository without gpgcheck nor
+# gpgkey, one with a missing key file, dnf-automatic only downloading
 DNF_001 Fail
 DNF_002 Fail
 DNF_003 Fail
 DNF_004 Fail
+DNF_005 Fail
+DNF_006 Fail
+DNF_008 Fail

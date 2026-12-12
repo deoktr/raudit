@@ -340,7 +340,8 @@ What is supported:
 - USBGuard.
 - systemd-resolved.
 - systemd-journald.
-- systemd-coredump.
+- systemd-coredump and core dump limits.
+- Login banners (`/etc/issue`, `/etc/issue.net`, `/etc/motd`).
 - chrony.
 - rsyslog.
 - Log files permissions and logrotate.
@@ -351,6 +352,10 @@ What is supported:
 - OpenVPN.
 - PostgreSQL.
 - ProFTPD.
+- Dovecot.
+- BIND.
+- IPsec (strongSwan and Libreswan).
+- vsftpd.
 - MySQL and MariaDB.
 - Redis.
 - Squid.
@@ -359,16 +364,19 @@ Support planned:
 
 - Systemd units.
 - Firejail.
-- Dovecot
 - Containerd kube
 - Fail2ban
 - Wireguard
 - firewalld
 - ufw
 - iptables
-- vsftpd
 - samba
 - timesyncd
+- Postfix
+- Exim
+- Unbound
+- Firefox
+- Display manager: LightDM, SDDM, GDM
 
 ## Build Locally
 

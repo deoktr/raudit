@@ -1,28 +1,12 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! Security checks, grouped by the subsystem they verify.
 
 pub mod apache;
 pub mod apparmor;
 pub mod apt;
 pub mod audit;
+pub mod banner;
 pub mod bin;
+pub mod bind;
 pub mod chrony;
 pub mod clamav;
 pub mod coredump;
@@ -30,16 +14,19 @@ pub mod cron;
 pub mod crypto_policies;
 pub mod dnf;
 pub mod docker;
+pub mod dovecot;
 pub mod gdm;
 pub mod group;
 pub mod grub;
 pub mod haproxy;
 pub mod hosts;
+pub mod ipsec;
 pub mod journald;
 pub mod kconfig;
 pub mod kernel;
 pub mod logfiles;
 pub mod login_defs;
+pub mod luks;
 pub mod malloc;
 pub mod modprobe;
 pub mod mount;
@@ -68,6 +55,7 @@ pub mod systemd;
 pub mod uptime;
 pub mod usbguard;
 pub mod user;
+pub mod vsftpd;
 
 /// Every category of checks, by module name, with its registration function.
 pub const CATEGORIES: &[(&str, fn())] = &[
@@ -75,7 +63,9 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("apparmor", apparmor::add_checks),
     ("apt", apt::add_checks),
     ("audit", audit::add_checks),
+    ("banner", banner::add_checks),
     ("bin", bin::add_checks),
+    ("bind", bind::add_checks),
     ("chrony", chrony::add_checks),
     ("clamav", clamav::add_checks),
     ("coredump", coredump::add_checks),
@@ -83,15 +73,18 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("crypto_policies", crypto_policies::add_checks),
     ("dnf", dnf::add_checks),
     ("docker", docker::add_checks),
+    ("dovecot", dovecot::add_checks),
     ("gdm", gdm::add_checks),
     ("group", group::add_checks),
     ("grub", grub::add_checks),
     ("haproxy", haproxy::add_checks),
     ("hosts", hosts::add_checks),
+    ("ipsec", ipsec::add_checks),
     ("journald", journald::add_checks),
     ("kconfig", kconfig::add_checks),
     ("kernel", kernel::add_checks),
     ("logfiles", logfiles::add_checks),
+    ("luks", luks::add_checks),
     ("login_defs", login_defs::add_checks),
     ("malloc", malloc::add_checks),
     ("modprobe", modprobe::add_checks),
@@ -121,6 +114,7 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("uptime", uptime::add_checks),
     ("usbguard", usbguard::add_checks),
     ("user", user::add_checks),
+    ("vsftpd", vsftpd::add_checks),
 ];
 
 /// Register every check of the toolkit.

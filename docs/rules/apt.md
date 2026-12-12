@@ -7,7 +7,7 @@ APT package manager configuration.
 Checks the APT settings that keep package downloads authenticated and the
 installed package set minimal.
 
-35 rules.
+38 rules.
 
 ## APT_001: APT is configured with `Acquire::http::AllowRedirect` = `false`
 
@@ -254,6 +254,73 @@ Automatically removes unused kernel packages, minimizing attack surface.
 
 **Fix:** Install apt unattended-upgrade. In `/etc/apt/apt.conf` add:
 `Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";`
+
+Links:
+
+- <https://wiki.debian.org/PeriodicUpdates>
+
+## APT_020: APT sources are restricted to their signing keys with `signed-by`
+
+- Severity: Medium
+- Tags: `apt`, `CIS`, `server`, `workstation`
+
+Without `signed-by`, a repository is verified against every key of the global
+keyrings (`/etc/apt/trusted.gpg` and `/etc/apt/trusted.gpg.d/`): the key of any
+third-party repository can sign packages that replace the ones of the
+distribution. `signed-by` limits each repository to its own keyring, or key
+fingerprints, and a keyring file that does not exist makes the repository fail
+its verification. Every enabled source of `/etc/apt/sources.list` and
+`/etc/apt/sources.list.d/*.{list,sources}` is checked, an inline key in a deb822
+`Signed-By` field passes.
+
+**Fix:** Store each repository key in its own keyring under `/etc/apt/keyrings/`
+(or `/usr/share/keyrings/` for the distribution packages), then add
+`[signed-by=/etc/apt/keyrings/<name>.gpg]` to the one-line entries, or
+`Signed-By: /etc/apt/keyrings/<name>.gpg` to the deb822 stanzas. Move the
+third-party keys out of `/etc/apt/trusted.gpg.d/`.
+
+Links:
+
+- <https://wiki.debian.org/DebianRepository/UseThirdParty>
+
+## APT_021: No APT security update is pending
+
+- Severity: High
+- Tags: `apt`, `CIS`, `server`, `workstation`
+
+Security updates fix vulnerabilities that are public, often with an exploit
+available. `apt-get --simulate dist-upgrade` lists the upgrades, those coming
+from a security archive (`*-security`) are reported. The result depends on the
+package lists of the last `apt update`, which apt-daily refreshes. Only the
+running host is checked, the check is skipped with `--root`.
+
+**Fix:** `apt update && apt upgrade`, then reboot if the kernel or a core
+library was updated.
+
+Links:
+
+- <https://wiki.debian.org/DebianSecurity>
+
+## APT_022: Unattended upgrades are enabled
+
+- Severity: Medium
+- Tags: `apt`, `CIS`, `server`, `workstation`, `unattended-upgrade`
+
+Without automatic updates, security fixes are only installed when an
+administrator thinks of it, the window of exposure to published vulnerabilities
+grows with every forgotten host. `unattended-upgrades` installs the updates of
+the security archive every day: it must be installed,
+`APT::Periodic::Update-Package-Lists` and `APT::Periodic::Unattended-Upgrade`
+set to a value above 0, and `apt-daily-upgrade.timer` enabled (or
+`/etc/cron.daily/apt-compat` on systems without systemd). Updates can restart
+services.
+
+**Fix:** `apt install unattended-upgrades`, then
+`dpkg-reconfigure -plow unattended-upgrades`, which writes
+`APT::Periodic::Update-Package-Lists "1";` and
+`APT::Periodic::Unattended-Upgrade "1";` to
+`/etc/apt/apt.conf.d/20auto-upgrades`, and
+`systemctl enable --now apt-daily.timer apt-daily-upgrade.timer`.
 
 Links:
 

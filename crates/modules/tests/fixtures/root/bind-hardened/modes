@@ -1,0 +1,2 @@
+etc/bind/named.conf.local 640
+etc/bind/rndc.key 640

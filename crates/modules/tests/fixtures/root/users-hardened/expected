@@ -17,3 +17,10 @@ USR_012 Pass
 USR_016 Pass
 USR_017 Pass
 USR_018 Pass
+# shutdown and halt have GID 0, allowed
+USR_019 Pass
+# alice: 1/365/14, root and system accounts locked
+USR_020 Pass
+USR_021 Pass
+USR_022 Pass
+USR_023 Pass

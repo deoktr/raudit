@@ -1,0 +1,3 @@
+/usr/sbin/cupsd (enforce)
+/usr/sbin/cupsd//third_party (enforce)
+firefox (unconfined)

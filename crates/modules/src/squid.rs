@@ -1,33 +1,15 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! Squid proxy configuration collection.
 
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::collections::{HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
-use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
+use raudit_core::rootfs;
+
+use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
+use crate::utils;
 
 /// Main configuration file, the same path on every distribution package.
 const SQUID_CONF_PATH: &str = "/etc/squid/squid.conf";
@@ -78,35 +60,6 @@ static SQUID_TLS_LIBRARY: State<TlsLibrary> = State::new("squid TLS library");
 /// Skip if Squid is not installed.
 pub fn skip_no_squid() -> bool {
     utils::which("squid").is_none()
-}
-
-/// Expand an `include` path, a `*` in the file name matches any characters.
-fn expand_include(pattern: &str) -> Vec<PathBuf> {
-    let path = Path::new(pattern);
-    let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
-        return Vec::new();
-    };
-    let Some((prefix, suffix)) = name.split_once('*') else {
-        return vec![path.to_path_buf()];
-    };
-    let dir = path.parent().unwrap_or(Path::new("/"));
-    let mut paths: Vec<PathBuf> = rootfs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .filter(|entry| {
-                    let n = entry.file_name().to_string_lossy().into_owned();
-                    n.len() >= prefix.len() + suffix.len()
-                        && n.starts_with(prefix)
-                        && n.ends_with(suffix)
-                })
-                .map(|entry| entry.path())
-                .filter(|path| path.rooted().is_file())
-                .collect()
-        })
-        .unwrap_or_default();
-    paths.sort();
-    paths
 }
 
 /// Parse a configuration file content into `config`. Lines ending with `\`
@@ -165,7 +118,7 @@ fn get_squid_config() -> Result<SquidConfig, String> {
         &content,
         &mut config,
         &|pattern| {
-            expand_include(pattern)
+            utils::glob(pattern)
                 .into_iter()
                 .filter_map(|path| rootfs::read_to_string(&path).ok().map(|c| (path, c)))
                 .collect()
@@ -809,7 +762,7 @@ http_access deny all
     #[test]
     fn test_expand_include_literal() {
         assert_eq!(
-            expand_include("/etc/squid/extra.conf"),
+            utils::glob("/etc/squid/extra.conf"),
             vec![PathBuf::from("/etc/squid/extra.conf")]
         );
     }

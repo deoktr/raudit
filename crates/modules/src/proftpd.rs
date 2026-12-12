@@ -1,21 +1,3 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! ProFTPD server configuration.
 //!
 //! Reads `proftpd.conf` and its `Include` files. Directives are grouped by
@@ -24,15 +6,16 @@
 //! active, directives in `<Anonymous>`, `<Directory>` and `<Limit>` blocks
 //! are not server settings.
 
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use crate::tls::{self, TlsLibrary, WEAK_PROTOCOLS, curve_list_has_mlkem, weak_ciphers};
-use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::tls::{self, TlsLibrary, WEAK_PROTOCOLS, curve_list_has_mlkem, weak_ciphers};
+use crate::utils;
 
 /// Configuration files used by the distribution packages, first found wins.
 const PROFTPD_CONF_PATHS: [&str; 2] = ["/etc/proftpd/proftpd.conf", "/etc/proftpd.conf"];
@@ -129,49 +112,6 @@ fn split_words(line: &str) -> Vec<String> {
         words.push(current);
     }
     words
-}
-
-/// Files of an `Include` path: a folder includes every file in it, a `*` in
-/// the file name matches any characters.
-fn expand_include(pattern: &str) -> Vec<PathBuf> {
-    let path = Path::new(pattern);
-    if path.rooted().is_dir() {
-        let mut paths: Vec<PathBuf> = rootfs::read_dir(path)
-            .map(|entries| {
-                entries
-                    .filter_map(Result::ok)
-                    .map(|e| e.path())
-                    .filter(|p| p.rooted().is_file())
-                    .collect()
-            })
-            .unwrap_or_default();
-        paths.sort();
-        return paths;
-    }
-    let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
-        return Vec::new();
-    };
-    let Some((prefix, suffix)) = name.split_once('*') else {
-        return vec![path.to_path_buf()];
-    };
-    let dir = path.parent().unwrap_or(Path::new("/"));
-    let mut paths: Vec<PathBuf> = rootfs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .filter(|entry| {
-                    let n = entry.file_name().to_string_lossy().into_owned();
-                    n.len() >= prefix.len() + suffix.len()
-                        && n.starts_with(prefix)
-                        && n.ends_with(suffix)
-                })
-                .map(|entry| entry.path())
-                .filter(|path| path.rooted().is_file())
-                .collect()
-        })
-        .unwrap_or_default();
-    paths.sort();
-    paths
 }
 
 /// Block contexts that are not server settings.
@@ -298,7 +238,7 @@ fn read_config() -> Result<Config, String> {
     let content = rootfs::read_to_string(path)
         .map_err(|err| format!("failed to read `{}`: {}", path, err))?;
     let read = |pattern: &str| {
-        expand_include(pattern)
+        utils::expand_include(pattern)
             .into_iter()
             .filter_map(|p| rootfs::read_to_string(&p).ok().map(|c| (p, c)))
             .collect()

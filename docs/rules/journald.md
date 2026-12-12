@@ -7,7 +7,7 @@ systemd-journald.
 Checks that the journal is kept across reboots, compressed, and sent off the
 host.
 
-3 rules.
+4 rules.
 
 ## JRN_001: systemd-journald stores the journal on disk
 
@@ -53,3 +53,16 @@ server, or configure and enable `systemd-journal-upload`.
 Links:
 
 - <https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-upload.service.html>
+
+## JRN_004: systemd-journal-remote does not accept remote logs
+
+- Severity: Low
+- Tags: `journald`, `logging`, `systemd`, `CIS`, `server`
+
+`systemd-journal-remote` listens on the network for journal entries sent by
+other hosts. Unless the host is the log server, it is an exposed service, and
+anyone reaching it can fill the disk or forge log entries.
+
+**Fix:**
+`systemctl disable --now systemd-journal-remote.socket systemd-journal-remote.service`
+(or `systemctl mask`), on hosts that are not a log server.

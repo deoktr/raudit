@@ -1,33 +1,18 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! SELinux configuration.
 //!
 //! Reads `/etc/selinux/config` and the kernel command line of the boot
 //! entries: `GRUB_CMDLINE_LINUX*` in `/etc/default/grub` and the
 //! `options` of the Boot Loader Specification entries in
-//! `/boot/loader/entries`.
+//! `/boot/loader/entries`, the process contexts from `/proc/<pid>/attr`,
+//! and the installed packages from the files they ship.
+
+use std::collections::HashMap;
 
 use raudit_core::check;
 use raudit_core::check::State;
 use raudit_core::rootfs;
-use std::collections::HashMap;
 
+use crate::ps;
 use crate::utils;
 
 const CONFIG: &str = "/etc/selinux/config";
@@ -132,9 +117,100 @@ pub fn check_not_disabled_at_boot() -> check::CheckReturn {
     utils::pass_or_fail(found.is_empty(), || found.join(", "))
 }
 
+/// `setroubleshootd`, from the `setroubleshoot-server` package.
+pub const SETROUBLESHOOT_PATHS: &[&str] = &["/usr/sbin/setroubleshootd", "/sbin/setroubleshootd"];
+
+/// `mcstransd`, from the `mcstrans` package.
+pub const MCSTRANS_PATHS: &[&str] = &["/usr/sbin/mcstransd", "/sbin/mcstransd"];
+
+/// Check that a package is not installed: none of its `paths` exist.
+pub fn check_not_installed(package: &str, paths: &[&str]) -> check::CheckReturn {
+    match utils::first_existing(paths) {
+        Some(path) => (
+            check::CheckState::Fail,
+            Some(format!("`{}` is installed (`{}`)", package, path)),
+        ),
+        None => (check::CheckState::Pass, None),
+    }
+}
+
+/// Library folders holding `libselinux.so.1`: the fixed ones and the
+/// Debian multiarch `*-linux-gnu*` ones.
+fn libselinux_candidates() -> Vec<String> {
+    let mut dirs: Vec<String> = ["/usr/lib64", "/lib64", "/usr/lib", "/lib"]
+        .iter()
+        .map(|d| d.to_string())
+        .collect();
+    for base in ["/usr/lib", "/lib"] {
+        if let Ok(entries) = rootfs::read_dir(base) {
+            let mut multiarch: Vec<String> = entries
+                .filter_map(Result::ok)
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| n.contains("-linux-gnu"))
+                .map(|n| format!("{}/{}", base, n))
+                .collect();
+            multiarch.sort();
+            dirs.extend(multiarch);
+        }
+    }
+    dirs.into_iter()
+        .map(|d| format!("{}/libselinux.so.1", d))
+        .collect()
+}
+
+/// Check that `libselinux` is installed.
+pub fn check_libselinux_installed() -> check::CheckReturn {
+    let candidates = libselinux_candidates();
+    let paths: Vec<&str> = candidates.iter().map(String::as_str).collect();
+    utils::pass_or_fail(utils::first_existing(&paths).is_some(), || {
+        "no `libselinux.so.1` found".to_string()
+    })
+}
+
+/// SELinux type of a context `user:role:type:level`.
+pub fn context_type(context: &str) -> Option<&str> {
+    context.trim_end_matches(['\n', '\0']).split(':').nth(2)
+}
+
+/// Check that no process runs in the `unconfined_service_t` domain: a
+/// service started from a binary without a policy module.
+pub fn check_no_unconfined_services() -> check::CheckReturn {
+    let pids = match ps::pids() {
+        Ok(pids) => pids,
+        Err(err) => return (check::CheckState::Warning, Some(err)),
+    };
+    let found: Vec<String> = pids
+        .iter()
+        .filter(|pid| {
+            rootfs::read_to_string(format!("/proc/{}/attr/current", pid))
+                .is_ok_and(|c| context_type(&c) == Some("unconfined_service_t"))
+        })
+        .map(|pid| match ps::name(pid) {
+            Some(name) => format!("pid {} `{}`", pid, name),
+            None => format!("pid {}", pid),
+        })
+        .collect();
+    utils::pass_or_fail(found.is_empty(), || {
+        format!("unconfined_service_t: {}", found.join(", "))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_context_type() {
+        assert_eq!(
+            context_type("system_u:system_r:unconfined_service_t:s0\0"),
+            Some("unconfined_service_t")
+        );
+        assert_eq!(
+            context_type("system_u:system_r:sshd_t:s0-s0:c0.c1023"),
+            Some("sshd_t")
+        );
+        assert_eq!(context_type("kernel"), None);
+    }
 
     #[test]
     fn test_parse_shell_vars() {

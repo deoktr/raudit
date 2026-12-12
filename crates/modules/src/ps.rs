@@ -1,26 +1,8 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::collections::HashMap;
 
 use raudit_core::check::{self, State};
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 
 const PROC_PATH: &str = "/proc/";
 
@@ -65,6 +47,31 @@ fn get_proc() -> Result<Proc, String> {
         output.insert(pid, name);
     }
     Ok(output)
+}
+
+/// PIDs of the processes in `/proc`, sorted numerically. An error when
+/// `/proc` cannot be read or holds no process (an offline `--root`).
+pub fn pids() -> Result<Vec<String>, String> {
+    let entries = rootfs::read_dir(PROC_PATH)
+        .map_err(|err| format!("failed to open {}: {}", PROC_PATH, err))?;
+    let mut pids: Vec<u32> = entries
+        .filter_map(Result::ok)
+        .filter_map(|e| e.file_name().to_str()?.parse().ok())
+        .collect();
+    if pids.is_empty() {
+        return Err(format!("no process found in {}", PROC_PATH));
+    }
+    pids.sort_unstable();
+    Ok(pids.into_iter().map(|p| p.to_string()).collect())
+}
+
+/// Name of a process, from the `Name:` line of `/proc/<pid>/status`.
+pub fn name(pid: &str) -> Option<String> {
+    rootfs::read_to_string(format!("/proc/{pid}/status"))
+        .ok()?
+        .lines()
+        .find_map(|l| l.strip_prefix("Name:"))
+        .map(|n| n.trim().to_string())
 }
 
 /// Init proc.

@@ -38,4 +38,6 @@ MNT_051 Fail
 MNT_053 Fail
 MNT_054 Fail
 # / is plain LVM, not encrypted
-MNT_100 Fail
+LUK_001 Fail
+# no LUKS device open, run with --no-skip
+LUK_004 Warning

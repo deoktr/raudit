@@ -293,8 +293,10 @@ kernel/fpga_bridge.ko:
 kernel/fpga_mgr.ko:
 kernel/fpga_region.ko:
 kernel/freevxfs.ko:
+kernel/fscache.ko:
 kernel/fsl_mph_dr_of.ko:
 kernel/ftdi_sio.ko:
+kernel/fuse.ko:
 kernel/fwctl.ko:
 kernel/g450_pll.ko:
 kernel/g_acm_ms.ko:
@@ -665,6 +667,7 @@ kernel/opticon.ko:
 kernel/option.ko:
 kernel/orangefs.ko:
 kernel/oti6858.ko:
+kernel/overlay.ko:
 kernel/oxu210hp_hcd.ko:
 kernel/p8022.ko:
 kernel/p8023.ko:
@@ -818,6 +821,7 @@ kernel/slcan.ko:
 kernel/slimbus.ko:
 kernel/sm501fb.ko:
 kernel/sm712fb.ko:
+kernel/smbfs_common.ko:
 kernel/smc.ko:
 kernel/smc_diag.ko:
 kernel/smpro_errmon.ko:

@@ -1,27 +1,11 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use raudit_core::check::{self, State};
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::base;
 
 /// GRUB directories, `/boot/grub` (Debian, ...) then `/boot/grub2` (RHEL,
 /// SUSE, ...).
@@ -66,6 +50,73 @@ fn get_grub_cfg() -> Result<GrubCfg, String> {
             .collect::<Vec<_>>()
             .join(", ")
     ))
+}
+
+/// GRUB files holding the boot configuration or the password hash, of the
+/// first `GRUB_DIRS` directory with a `grub.cfg`: `grub.cfg` and `user.cfg`,
+/// and `grubenv` on RHEL (`/boot/grub2`), where it holds the kernel command
+/// line (`kernelopts` on RHEL 8) and the boot entry. Only the files present
+/// are returned.
+fn grub_files() -> Vec<PathBuf> {
+    let Some(dir) = GRUB_DIRS
+        .iter()
+        .find(|dir| rootfs::metadata(Path::new(dir).join("grub.cfg")).is_ok())
+    else {
+        return Vec::new();
+    };
+    let mut names = vec!["grub.cfg", "user.cfg"];
+    if *dir == "/boot/grub2" {
+        names.push("grubenv");
+    }
+    names
+        .into_iter()
+        .map(|name| Path::new(dir).join(name))
+        .filter(|path| rootfs::metadata(path).is_ok())
+        .collect()
+}
+
+/// Run `check` on every GRUB file of [`grub_files`], the first one that does
+/// not pass is returned.
+fn check_grub_files<F>(check: F) -> check::CheckReturn
+where
+    F: Fn(&str) -> check::CheckReturn,
+{
+    let files = grub_files();
+    if files.is_empty() {
+        return (
+            check::CheckState::Warning,
+            Some(format!(
+                "no grub config found in {}",
+                GRUB_DIRS
+                    .iter()
+                    .map(|dir| format!("`{}/grub.cfg`", dir))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )),
+        );
+    }
+    for file in files {
+        let file = file.display().to_string();
+        let (state, message) = check(&file);
+        if state != check::CheckState::Pass {
+            let message = match message {
+                Some(message) => format!("`{}`: {}", file, message),
+                None => format!("`{}`", file),
+            };
+            return (state, Some(message));
+        }
+    }
+    (check::CheckState::Pass, None)
+}
+
+/// Verify that the GRUB configuration files have permissions 600 or stricter.
+pub fn check_files_permission() -> check::CheckReturn {
+    check_grub_files(|file| base::check_file_permission_or_stricter(file, 0o600))
+}
+
+/// Verify that the GRUB configuration files are owned by root.
+pub fn check_files_owner() -> check::CheckReturn {
+    check_grub_files(|file| base::check_file_owner_id(file, 0, 0))
 }
 
 /// Init the system's grub config.

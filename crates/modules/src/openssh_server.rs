@@ -1,31 +1,14 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::process;
 use std::process::Stdio;
 
+use raudit_core::check::State;
+use raudit_core::rootfs;
+use raudit_core::{check, log_debug, log_error};
+
 use crate::ps;
 use crate::utils;
-use raudit_core::check::State;
-use raudit_core::{check, log_debug, log_error};
 
 /// Private host keys sshd may generate.
 pub const HOST_PRIVATE_KEYS: &[&str] = &[
@@ -310,6 +293,16 @@ pub fn check_sshd_config(key_upper: &str, value: &str) -> check::CheckReturn {
             }
         }
         None => missing_key(key),
+    })
+}
+
+/// Check that sshd shows a pre-authentication banner: `Banner` set to a file,
+/// not `none` (the default).
+pub fn check_sshd_banner() -> check::CheckReturn {
+    SSHD_CONFIG.with(|sshd_config| match sshd_config.get("banner") {
+        Some(val) if val != "none" => (check::CheckState::Pass, Some(format!("`{}`", val))),
+        Some(_) => (check::CheckState::Fail, Some("`Banner none`".to_string())),
+        None => missing_key("banner"),
     })
 }
 

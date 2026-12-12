@@ -1,0 +1,10 @@
+# Dovecot 2.4 settings, ssl_server section
+DOV_001 Pass
+DOV_002 Pass
+DOV_003 Pass
+DOV_004 Pass
+DOV_005 Pass
+DOV_006 Pass
+DOV_007 Pass
+DOV_008 Pass
+DOV_009 Pass

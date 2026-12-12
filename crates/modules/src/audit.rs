@@ -1,32 +1,14 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 // TODO: fix rules collection
 // TODO: parse individual audit rules into struct
 
 use core::str;
-use raudit_core::rootfs;
 use std::collections::HashMap;
 use std::process;
 use std::process::Stdio;
 
 use raudit_core::check;
 use raudit_core::check::State;
+use raudit_core::rootfs;
 
 const AUDIT_CFG_PATH: &str = "/etc/audit/auditd.conf";
 
@@ -76,6 +58,12 @@ fn get_audit_rules() -> Result<AuditRules, String> {
         .lines()
         .map(|x| x.to_string())
         .collect())
+}
+
+/// Skip when auditd is not installed: no `auditd` binary and no
+/// `auditd.conf`.
+pub fn skip_no_auditd() -> bool {
+    crate::utils::which("auditd").is_none() && rootfs::metadata(AUDIT_CFG_PATH).is_err()
 }
 
 /// Init audit rules by running `auditctl -l`.
@@ -145,6 +133,39 @@ fn audit_config_value(audit_config: &AuditConfig, key: &str, value: &str) -> che
     }
 }
 
+/// Check that an auditd.conf value is one of `allowed`, compared
+/// case-insensitively, the key falling back to the auditd `default` when it is
+/// not set.
+pub fn check_audit_config_in(key: &str, allowed: &[&str], default: &str) -> check::CheckReturn {
+    AUDIT_CONFIG.with(|audit_config| audit_config_value_in(audit_config, key, allowed, default))
+}
+
+fn audit_config_value_in(
+    audit_config: &AuditConfig,
+    key: &str,
+    allowed: &[&str],
+    default: &str,
+) -> check::CheckReturn {
+    let (value, origin) = match audit_config.get(&key.to_ascii_lowercase()) {
+        Some(value) => (value.as_str(), ""),
+        None => (default, " (default)"),
+    };
+    if allowed.iter().any(|a| a.eq_ignore_ascii_case(value)) {
+        (
+            check::CheckState::Pass,
+            Some(format!("`{key} = {value}`{origin}")),
+        )
+    } else {
+        (
+            check::CheckState::Fail,
+            Some(format!(
+                "`{key} = {value}`{origin} is not one of {}",
+                allowed.join(", ")
+            )),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,6 +206,38 @@ Space_Left_Action =  email  \n"
         assert_eq!(
             audit_config_value(&config, "admin_space_left_action", "HALT").0,
             check::CheckState::Fail
+        );
+    }
+
+    #[test]
+    fn test_audit_config_value_in() {
+        let config = parse_audit_config(
+            "space_left_action = Email
+"
+            .to_string(),
+        );
+        assert_eq!(
+            audit_config_value_in(&config, "space_left_action", &["email", "halt"], "SYSLOG").0,
+            check::CheckState::Pass
+        );
+        assert_eq!(
+            audit_config_value_in(
+                &config,
+                "admin_space_left_action",
+                &["single", "halt"],
+                "SUSPEND"
+            ),
+            (
+                check::CheckState::Fail,
+                Some(
+                    "`admin_space_left_action = SUSPEND` (default) is not one of single, halt"
+                        .to_string()
+                )
+            )
+        );
+        assert_eq!(
+            audit_config_value_in(&config, "action_mail_acct", &["root"], "root").0,
+            check::CheckState::Pass
         );
     }
 }

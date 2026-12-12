@@ -1,0 +1,23 @@
+acl trusted {
+	localhost;
+	192.0.2.0/24;
+};
+
+options {
+	directory "/var/cache/bind";
+	version "none";
+	hostname none;
+	recursion yes;
+	allow-recursion { trusted; };
+	allow-query-cache { trusted; };
+	allow-transfer { none; };
+	dnssec-validation auto;
+	rate-limit {
+		responses-per-second 10;
+	};
+	listen-on-v6 { any; };
+};
+
+controls {
+	inet 127.0.0.1 port 953 allow { 127.0.0.1; } keys { "rndc-key"; };
+};

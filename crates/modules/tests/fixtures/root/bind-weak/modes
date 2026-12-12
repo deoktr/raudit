@@ -1,0 +1,2 @@
+etc/named.conf 666
+etc/rndc.key 644

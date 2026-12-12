@@ -1,0 +1,17 @@
+# no ftpusers deny, root missing from the user_list
+VSF_001 Pass
+VSF_002 Fail
+VSF_003 Fail
+# ssl_ciphers unset, default DES-CBC3-SHA
+VSF_004 Fail
+VSF_005 Fail
+VSF_006 Fail
+VSF_007 Fail
+VSF_008 Fail
+VSF_009 Fail
+VSF_010 Fail
+VSF_011 Fail
+VSF_012 Fail
+# fixture files are not owned by root
+VSF_013 Fail
+VSF_014 Fail

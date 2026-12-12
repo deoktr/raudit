@@ -1,0 +1,2 @@
+dev/mapper/vg0-root ../dm-1
+dev/mapper/home ../dm-2

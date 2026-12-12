@@ -1,34 +1,17 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! Redis server configuration and TLS library collection.
 
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
-use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
+use crate::utils;
 
 /// Configuration files used by the distribution packages, first found wins.
 const REDIS_CONF_PATHS: [&str; 2] = ["/etc/redis/redis.conf", "/etc/redis.conf"];

@@ -1,0 +1,22 @@
+key "transfer-key" {
+	algorithm hmac-sha256;
+	secret "c2VjcmV0LXRyYW5zZmVyLWtleQ==";
+};
+
+zone "example.com" {
+	type primary;
+	file "/var/lib/bind/db.example.com";
+	allow-transfer { key "transfer-key"; };
+	update-policy { grant transfer-key zonesub ANY; };
+};
+
+zone "example.org" {
+	type secondary;
+	primaries { 192.0.2.1; };
+	file "/var/cache/bind/db.example.org";
+};
+
+zone "." {
+	type hint;
+	file "/usr/share/dns/root.hints";
+};

@@ -1085,4 +1085,28 @@ pub fn add_checks() {
     .with_description("Do not allow opening a block device for writing while a filesystem on it is mounted. `bdev_allow_write_mounted=1` restores the old behaviour, which lets root write directly under a mounted filesystem and corrupt or forge its contents past every permission and integrity check; `0` and an absent parameter are the safe settings.")
     .with_fix("Remove `bdev_allow_write_mounted=1` from bootloader kernel params and reboot.")
     .register();
+
+    check::Check::new(
+        "KNP_070",
+        "Kernel boot parameter `audit=1` is present",
+        Severity::Medium,
+        vec!["kernel", "audit", "CIS", "server", "workstation"],
+        || kernel::check_kernel_params("audit=1"),
+        vec![kernel::init_kernel_params],
+    )
+    .with_description("Without `audit=1` the kernel only starts auditing once auditd runs, the processes started before it carry no audit context and their actions, early in boot, are not recorded.")
+    .with_fix("Add `audit=1` to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then `update-grub` (Debian) or `grubby --update-kernel ALL --args audit=1` (RHEL), and reboot.")
+    .register();
+
+    check::Check::new(
+        "KNP_071",
+        "Kernel boot parameter `audit_backlog_limit` is at least 8192",
+        Severity::Low,
+        vec!["kernel", "audit", "CIS", "server", "workstation"],
+        || kernel::check_kernel_params_value_min("audit_backlog_limit", 8192),
+        vec![kernel::init_kernel_params],
+    )
+    .with_description("The backlog queues the audit events until auditd reads them. With `audit=1` events are generated before auditd starts, the default queue of 64 entries overflows during boot and the events are lost.")
+    .with_fix("Add `audit_backlog_limit=8192` to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then `update-grub` (Debian) or `grubby --update-kernel ALL --args audit_backlog_limit=8192` (RHEL), and reboot.")
+    .register();
 }

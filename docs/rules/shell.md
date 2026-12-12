@@ -6,7 +6,7 @@ Interactive shells.
 
 Checks the shell configuration, such as the automatic logout of idle sessions.
 
-1 rules.
+3 rules.
 
 ## SHL_001: Automatic logout from shells is configured
 
@@ -34,3 +34,25 @@ export TMOUT
 Links:
 
 - <https://wiki.archlinux.org/title/Security#Automatic_logout>
+
+## SHL_002: `nologin` is not listed in `/etc/shells`
+
+- Severity: Low
+- Tags: `shell`, `CIS`, `server`, `workstation`
+
+`/etc/shells` lists the valid login shells: `chsh`, `pam_shells`, FTP daemons
+and some sshd setups only accept users whose shell is listed. Listing `nologin`
+turns the service accounts using it into accounts these services accept.
+
+**Fix:** Remove the `nologin` lines from `/etc/shells`.
+
+## SHL_003: `/etc/shells` is owned by `root:root` with permissions 644 or stricter, or is missing
+
+- Severity: Medium
+- Tags: `shell`, `CIS`, `server`, `workstation`
+
+A user able to write `/etc/shells` can add a program of their own as a valid
+login shell, then set it with `chsh`, or let a service account with an unusual
+shell through `pam_shells`.
+
+**Fix:** `chown root:root /etc/shells && chmod 644 /etc/shells`

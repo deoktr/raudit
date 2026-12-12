@@ -950,4 +950,30 @@ pub fn add_checks() {
     //     || openssh_server::check_sshd_config("allowtcpforwarding", "no"),
     //     vec![openssh_server::init_sshd_config],
     // ).register();
+
+    check::Check::new(
+        "SSH_057",
+        "sshd is configured with `IgnoreRhosts yes`",
+        Severity::High,
+        vec!["openssh-server", "CIS", "server"],
+        || openssh_server::check_sshd_config("IgnoreRhosts", "yes"),
+        vec![openssh_server::init_sshd_config],
+    )
+    .skip_when(openssh_server::skip_no_sshd)
+    .with_description("With `IgnoreRhosts no`, sshd reads the `~/.rhosts` and `~/.shosts` files of the target account during host-based authentication, letting any user trust a remote host on their own and log in from it without a password. The default is `yes`.")
+    .with_fix("In `/etc/ssh/sshd_config` remove `IgnoreRhosts no`, or set: `IgnoreRhosts yes`")
+    .register();
+
+    check::Check::new(
+        "SSH_058",
+        "sshd is configured with a `Banner` file",
+        Severity::Low,
+        vec!["openssh-server", "CIS", "server"],
+        openssh_server::check_sshd_banner,
+        vec![openssh_server::init_sshd_config],
+    )
+    .skip_when(openssh_server::skip_no_sshd)
+    .with_description("The banner is shown before authentication. A legal notice stating that access is restricted and monitored can be required to prosecute an intrusion, and makes the policy explicit to every user. The default `Banner none` shows nothing. Keep the file free of system details, see `BNR_002`.")
+    .with_fix("In `/etc/ssh/sshd_config` add: `Banner /etc/issue.net`, with a site policy text in `/etc/issue.net`.")
+    .register();
 }

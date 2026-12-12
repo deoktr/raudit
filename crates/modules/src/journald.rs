@@ -1,21 +1,3 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! systemd-journald configuration.
 //!
 //! Reads `journald.conf` and its `journald.conf.d` drop-ins, keeping the
@@ -96,5 +78,20 @@ pub fn check_forwarded() -> check::CheckReturn {
             "`ForwardToSyslog` is not enabled and `systemd-journal-upload` is not enabled"
                 .to_string()
         })
+    })
+}
+
+/// Check that `systemd-journal-remote` does not accept logs from the network:
+/// neither its socket nor its service is enabled.
+pub fn check_no_journal_remote() -> check::CheckReturn {
+    let enabled: Vec<&str> = [
+        "systemd-journal-remote.socket",
+        "systemd-journal-remote.service",
+    ]
+    .into_iter()
+    .filter(|unit| utils::unit_enabled(unit))
+    .collect();
+    utils::pass_or_fail(enabled.is_empty(), || {
+        format!("`{}` enabled", enabled.join("`, `"))
     })
 }

@@ -1,2 +1,4 @@
 # empty GRUB2_PASSWORD
 GRB_001 Fail
+# user.cfg readable by everyone
+GRB_002 Fail

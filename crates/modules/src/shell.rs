@@ -1,30 +1,14 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::path::PathBuf;
 
-use crate::base;
 use raudit_core::check;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::base;
 
 const PROFILE_PATH: &str = "/etc/profile";
 const PROFILE_D_PATH: &str = "/etc/profile.d";
+pub const SHELLS_PATH: &str = "/etc/shells";
 
 /// Ensure automatic logout from shells is configured.
 ///
@@ -74,4 +58,54 @@ pub fn check_shell_timeout() -> check::CheckReturn {
             PROFILE_PATH, PROFILE_D_PATH
         )),
     )
+}
+
+/// Shells listed in `/etc/shells`, comments and blank lines removed.
+fn parse_shells(content: &str) -> Vec<&str> {
+    content
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default().trim())
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
+/// Ensure `nologin` is not listed in `/etc/shells` as a valid login shell.
+pub fn check_shells_no_nologin() -> check::CheckReturn {
+    let content = match rootfs::read_to_string(SHELLS_PATH) {
+        Ok(content) => content,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return (
+                check::CheckState::Pass,
+                Some(format!("`{}` is missing", SHELLS_PATH)),
+            );
+        }
+        Err(err) => {
+            return (
+                check::CheckState::Warning,
+                Some(format!("failed to read `{}`: {}", SHELLS_PATH, err)),
+            );
+        }
+    };
+    let found: Vec<&str> = parse_shells(&content)
+        .into_iter()
+        .filter(|shell| shell.rsplit('/').next() == Some("nologin"))
+        .collect();
+    if found.is_empty() {
+        (check::CheckState::Pass, None)
+    } else {
+        (check::CheckState::Fail, Some(found.join(", ")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_shells() {
+        assert_eq!(
+            parse_shells("# /etc/shells\n/bin/sh\n\n/usr/sbin/nologin # no\n"),
+            vec!["/bin/sh", "/usr/sbin/nologin"]
+        );
+    }
 }

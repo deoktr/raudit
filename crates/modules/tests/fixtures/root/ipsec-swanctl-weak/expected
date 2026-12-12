@@ -1,0 +1,14 @@
+IPS_001 Fail
+IPS_002 Fail
+# 3des, md5, modp1024
+IPS_003 Fail
+# blowfish128
+IPS_004 Fail
+# `oe` child uses the default ESP proposals, `legacy` has one without a group
+IPS_005 Fail
+IPS_006 Fail
+# `changeme`, the EAP secret is not a PSK
+IPS_007 Fail
+IPS_008 Fail
+IPS_009 Fail
+IPS_010 Fail

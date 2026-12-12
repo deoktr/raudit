@@ -5,7 +5,7 @@
 
 use raudit_core::check;
 use raudit_core::check::Severity;
-use raudit_modules::{base, os, users};
+use raudit_modules::{base, users};
 
 // TODO: to be consistent with login_defs rules, check 'last_change', 'max_age',
 // 'warn_period'
@@ -179,10 +179,10 @@ pub fn add_checks() {
                 users::shadow_files_gid(),
             )
         },
-        vec![os::init_os_release],
+        vec![],
     )
     .with_description("Wrong ownership on `/etc/shadow` lets a non-root principal read every account's password hash for offline cracking, or rewrite hashes to take over arbitrary accounts.")
-    .with_fix("On Debian: `chown root:shadow /etc/shadow`\nOn RHEL and other distros: `chown root:root /etc/shadow`")
+    .with_fix("With a `shadow` group (Debian, Alpine, ...): `chown root:shadow /etc/shadow`\nWithout: `chown root:root /etc/shadow`")
     .register();
 
     check::Check::new(
@@ -191,10 +191,10 @@ pub fn add_checks() {
         Severity::High,
         vec!["user", "CIS", "server", "workstation"],
         || base::check_file_permission_or_stricter("/etc/shadow", users::shadow_files_mode()),
-        vec![os::init_os_release],
+        vec![],
     )
     .with_description("Loose permissions on `/etc/shadow` expose every account's password hash to non-root users, who can then crack them.")
-    .with_fix("On Debian: `chmod 640 /etc/shadow`\nOn RHEL: `chmod 000 /etc/shadow`\nOn other distros: `chmod 600 /etc/shadow`")
+    .with_fix("With a `shadow` group (Debian, Alpine, ...): `chmod 640 /etc/shadow`\nWithout: `chmod 600 /etc/shadow` (or `000`)")
     .register();
 
     check::Check::new(
@@ -209,10 +209,10 @@ pub fn add_checks() {
                 users::shadow_files_gid(),
             )
         },
-        vec![os::init_os_release],
+        vec![],
     )
     .with_description("`/etc/shadow-` is the previous-generation backup of shadow, if its ownership is wrong, an attacker can recover password hashes from the backup that the live file's tighter ownership would have blocked.")
-    .with_fix("On Debian: `chown root:shadow /etc/shadow-`\nOn RHEL and other distros: `chown root:root /etc/shadow-`")
+    .with_fix("With a `shadow` group (Debian, Alpine, ...): `chown root:shadow /etc/shadow-`\nWithout: `chown root:root /etc/shadow-`")
     .register();
 
     check::Check::new(
@@ -226,10 +226,10 @@ pub fn add_checks() {
                 users::shadow_files_mode(),
             )
         },
-        vec![os::init_os_release],
+        vec![],
     )
     .with_description("Loose permissions on the shadow backup file leak the same password hashes as the live file.")
-    .with_fix("On Debian: `chmod 640 /etc/shadow-`\nOn RHEL: `chmod 000 /etc/shadow-`\nOn other distros: `chmod 600 /etc/shadow-`")
+    .with_fix("With a `shadow` group (Debian, Alpine, ...): `chmod 640 /etc/shadow-`\nWithout: `chmod 600 /etc/shadow-` (or `000`)")
     .register();
 
     check::Check::new(
@@ -338,5 +338,89 @@ pub fn add_checks() {
     )
     .with_description("Set the number of days after a password expires until the account is permanently disabled to instantly. Password expiry could mean that the account should rotate it's password, or that the password was compromised, in either case the account should be locked to prevent it from being used until the password is changed. Especially useful when doing mandatory password rotation, but be careful to always keep a valid access to the host.")
     .with_fix("Edit useradd configuration in: `/etc/default/useradd` and set: `INACTIVE=0`.")
+    .register();
+
+    check::Check::new(
+        "USR_019",
+        "Root is the only user with GID 0",
+        Severity::High,
+        vec!["user", "passwd", "CIS", "server", "workstation"],
+        users::no_gid_zero,
+        vec![users::init_passwd],
+    )
+    .with_description("A user whose primary group is GID 0 creates files owned by the root group and can read or write every file group-owned by root with group permissions, often configuration and logs meant for root only. The historical `sync`, `shutdown`, `halt` and `operator` accounts of RHEL are accepted.")
+    .with_fix("`usermod -g <group> <user>` for each listed user, with a group of their own.")
+    .register();
+
+    check::Check::new(
+        "USR_020",
+        "Passwords expire after at most 365 days",
+        Severity::Medium,
+        vec!["user", "shadow", "CIS", "server", "workstation"],
+        || users::shadow_max_age(365),
+        vec![users::init_shadow],
+    )
+    .with_description("`PASS_MAX_DAYS` in `/etc/login.defs` (see `LDF_003`) only applies to the accounts created after it is set, the existing ones keep the maximum age of their `/etc/shadow` entry (field 5). An account without a maximum keeps a leaked password valid forever. Only the accounts with a usable password are checked, locked ones (`!`, `*`) are ignored.")
+    .with_fix("`chage --maxdays 365 <user>` for each listed user.")
+    .register();
+
+    check::Check::new(
+        "USR_021",
+        "Passwords can be changed at most once a day",
+        Severity::Low,
+        vec!["user", "shadow", "CIS", "server", "workstation"],
+        || users::shadow_min_age(1),
+        vec![users::init_shadow],
+    )
+    .with_description("Without a minimum age a user can change their password several times in a row to cycle through the history and come back to the old one, defeating `pam_pwhistory`. `PASS_MIN_DAYS` (see `LDF_004`) only applies to new accounts, the existing ones keep field 4 of `/etc/shadow`. Only the accounts with a usable password are checked.")
+    .with_fix("`chage --mindays 1 <user>` for each listed user.")
+    .register();
+
+    check::Check::new(
+        "USR_022",
+        "Users are warned at least 7 days before their password expires",
+        Severity::Low,
+        vec!["user", "shadow", "CIS", "server", "workstation"],
+        || users::shadow_warn_period(7),
+        vec![users::init_shadow],
+    )
+    .with_description("Without a warning period users are locked out by the expiry with no notice, and pick a weak password in a hurry or ask for a reset. `PASS_WARN_AGE` (see `LDF_005`) only applies to new accounts, the existing ones keep field 6 of `/etc/shadow`. Only the accounts with a usable password are checked.")
+    .with_fix("`chage --warndays 7 <user>` for each listed user.")
+    .register();
+
+    check::Check::new(
+        "USR_023",
+        "No password was last changed in the future",
+        Severity::Medium,
+        vec!["user", "shadow", "CIS", "server", "workstation"],
+        users::shadow_last_change_past,
+        vec![users::init_shadow],
+    )
+    .with_description("The password age is counted from the last change date (field 3 of `/etc/shadow`). A date in the future, from a wrong clock or a hand-edited entry, postpones the expiry and the minimum age of the password. Only the accounts with a usable password are checked.")
+    .with_fix("Check the clock, then force a password change for each listed user: `passwd --expire <user>`.")
+    .register();
+
+    check::Check::new(
+        "USR_108",
+        "`/etc/passwd-` file has permissions `644` or stricter, or file is missing",
+        Severity::Medium,
+        vec!["user", "CIS", "server", "workstation"],
+        || base::check_file_permission_or_stricter_ignore_missing("/etc/passwd-", 0o644),
+        vec![],
+    )
+    .with_description("`/etc/passwd-` is the backup `shadow-utils` writes before each change of `/etc/passwd`, a user able to write it could get their edits restored by an administrator rolling back.")
+    .with_fix("`chmod 644 /etc/passwd-`")
+    .register();
+
+    check::Check::new(
+        "USR_109",
+        "`/etc/passwd-` file owner is `root:root` or file is missing",
+        Severity::Medium,
+        vec!["user", "CIS", "server", "workstation"],
+        || base::check_file_owner_id_ignore_missing("/etc/passwd-", 0, 0),
+        vec![],
+    )
+    .with_description("`/etc/passwd-` is the backup `shadow-utils` writes before each change of `/etc/passwd`, its owner can change it and get their edits restored by an administrator rolling back.")
+    .with_fix("`chown root:root /etc/passwd-`")
     .register();
 }

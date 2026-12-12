@@ -4,10 +4,11 @@
 
 SELinux.
 
-Checks that SELinux enforces a confining policy and cannot be disabled from the
-boot loader configuration.
+Checks that SELinux enforces a confining policy, cannot be disabled from the
+boot loader configuration, confines every service, and that the packages
+weakening it are not installed.
 
-3 rules.
+7 rules.
 
 ## SEL_001: SELinux is enforcing
 
@@ -48,3 +49,53 @@ reboot.
 
 **Fix:** `grubby --update-kernel ALL --remove-args 'selinux enforcing'`, and
 remove them from `GRUB_CMDLINE_LINUX` in `/etc/default/grub`.
+
+## SEL_004: No service runs in the `unconfined_service_t` domain
+
+- Severity: Medium
+- Tags: `selinux`, `CIS`, `rhel`, `server`, `workstation`
+
+A service started by systemd from a binary without a policy module (`bin_t`,
+`usr_t`, a binary under `/opt`) runs in `unconfined_service_t`: SELinux does not
+restrict it.
+
+**Fix:** List them with `ps -eZ | grep unconfined_service_t`, then write a
+policy module for each (`sepolicy generate`), label the binary with a type that
+has one (`semanage fcontext`, `restorecon`), or remove the service.
+
+Links:
+
+- <https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/writing-a-custom-selinux-policy_using-selinux>
+
+## SEL_005: `setroubleshoot` is not installed
+
+- Severity: Low
+- Tags: `selinux`, `CIS`, `rhel`, `server`
+
+The `setroubleshootd` daemon analyzes the SELinux denials and notifies the
+desktop users: an unneeded service on a server, which also exposes the denials
+details to them.
+
+**Fix:** `dnf remove setroubleshoot setroubleshoot-server`.
+
+## SEL_006: `mcstrans` is not installed
+
+- Severity: Low
+- Tags: `selinux`, `CIS`, `rhel`, `server`, `workstation`
+
+The `mcstransd` daemon translates the MCS/MLS levels of the security contexts
+into readable labels: unneeded with the `targeted` policy, it is one more
+privileged service to attack.
+
+**Fix:** `dnf remove mcstrans`.
+
+## SEL_007: `libselinux` is installed
+
+- Severity: High
+- Tags: `selinux`, `CIS`, `rhel`, `server`, `workstation`
+
+`libselinux` is the userspace interface to SELinux: without it, the programs
+cannot label files, transition domains nor load the policy, and SELinux cannot
+be used.
+
+**Fix:** `dnf install libselinux`.

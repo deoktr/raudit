@@ -1,0 +1,12 @@
+# / and /home are LVM (dm-1, dm-2) on LUKS2 (dm-0), swap on plain dm-crypt
+# (dm-3) and zram, /boot and the squashfs snap are ignored
+LUK_001 Pass
+LUK_002 Pass
+LUK_003 Pass
+LUK_004 Pass
+# keyslot 1 uses PBKDF2 but is unlocked by the TPM2 token
+LUK_005 Pass
+LUK_006 Pass
+LUK_007 Pass
+LUK_008 Pass
+LUK_009 Pass

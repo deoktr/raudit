@@ -6,7 +6,7 @@ Two kinds of e2e tests, both compare raudit JSON output against baselines:
   AlmaLinux VMs.
 - **Container**: single-application audit inside a docker/podman container
   (OpenSSH server and client, ClamAV, cron, apt, groups, login.defs, HAProxy,
-  nginx, PAM, Redis, shell timeout, sudo, users, chrony, rsyslog, ProFTPD,
+  nginx, PAM, Redis, shell timeout, sudo, users, chrony, rsyslog, ProFTPD, vsftpd,
   systemd-coredump/journald/resolved, DNF, crypto-policies, SELinux...), built
   once on Alpine, Ubuntu, Debian and AlmaLinux (apt on Ubuntu and Debian only,
   the systemd components without Alpine, DNF, crypto-policies and SELinux on

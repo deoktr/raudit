@@ -1,7 +1,8 @@
 //! SELinux.
 //!
-//! Checks that SELinux enforces a confining policy and cannot be disabled
-//! from the boot loader configuration.
+//! Checks that SELinux enforces a confining policy, cannot be disabled from
+//! the boot loader configuration, confines every service, and that the
+//! packages weakening it are not installed.
 
 use raudit_core::check;
 use raudit_core::check::Severity;
@@ -46,5 +47,58 @@ pub fn add_checks() {
     .skip_when(selinux::skip_no_selinux)
     .with_description("`selinux=0` disables SELinux and `enforcing=0` starts it permissive, whatever `/etc/selinux/config` says.")
     .with_fix("`grubby --update-kernel ALL --remove-args 'selinux enforcing'`, and remove them from `GRUB_CMDLINE_LINUX` in `/etc/default/grub`.")
+    .register();
+
+    check::Check::new(
+        "SEL_004",
+        "No service runs in the `unconfined_service_t` domain",
+        Severity::Medium,
+        vec!["selinux", "CIS", "rhel", "server", "workstation"],
+        selinux::check_no_unconfined_services,
+        vec![],
+    )
+    .skip_when(selinux::skip_no_selinux)
+    .with_description("A service started by systemd from a binary without a policy module (`bin_t`, `usr_t`, a binary under `/opt`) runs in `unconfined_service_t`: SELinux does not restrict it.")
+    .with_fix("List them with `ps -eZ | grep unconfined_service_t`, then write a policy module for each (`sepolicy generate`), label the binary with a type that has one (`semanage fcontext`, `restorecon`), or remove the service.")
+    .with_link("https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/writing-a-custom-selinux-policy_using-selinux")
+    .register();
+
+    check::Check::new(
+        "SEL_005",
+        "`setroubleshoot` is not installed",
+        Severity::Low,
+        vec!["selinux", "CIS", "rhel", "server"],
+        || selinux::check_not_installed("setroubleshoot", selinux::SETROUBLESHOOT_PATHS),
+        vec![],
+    )
+    .skip_when(selinux::skip_no_selinux)
+    .with_description("The `setroubleshootd` daemon analyzes the SELinux denials and notifies the desktop users: an unneeded service on a server, which also exposes the denials details to them.")
+    .with_fix("`dnf remove setroubleshoot setroubleshoot-server`.")
+    .register();
+
+    check::Check::new(
+        "SEL_006",
+        "`mcstrans` is not installed",
+        Severity::Low,
+        vec!["selinux", "CIS", "rhel", "server", "workstation"],
+        || selinux::check_not_installed("mcstrans", selinux::MCSTRANS_PATHS),
+        vec![],
+    )
+    .skip_when(selinux::skip_no_selinux)
+    .with_description("The `mcstransd` daemon translates the MCS/MLS levels of the security contexts into readable labels: unneeded with the `targeted` policy, it is one more privileged service to attack.")
+    .with_fix("`dnf remove mcstrans`.")
+    .register();
+
+    check::Check::new(
+        "SEL_007",
+        "`libselinux` is installed",
+        Severity::High,
+        vec!["selinux", "CIS", "rhel", "server", "workstation"],
+        selinux::check_libselinux_installed,
+        vec![],
+    )
+    .skip_when(selinux::skip_no_selinux)
+    .with_description("`libselinux` is the userspace interface to SELinux: without it, the programs cannot label files, transition domains nor load the policy, and SELinux cannot be used.")
+    .with_fix("`dnf install libselinux`.")
     .register();
 }

@@ -1,0 +1,12 @@
+# Debian layout, named.conf.options and named.conf.local included
+BND_001 Pass
+BND_002 Pass
+BND_003 Pass
+# example.org inherits allow-transfer from options
+BND_004 Pass
+BND_005 Pass
+BND_006 Pass
+# keys set to 640 in modes, BND_007 omitted: fixture files are not owned by root
+BND_008 Pass
+BND_009 Pass
+BND_010 Pass

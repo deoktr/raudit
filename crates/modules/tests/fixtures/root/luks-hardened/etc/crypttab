@@ -1,0 +1,4 @@
+# <name> <device> <key file> <options>
+luks-3f1e2d4c UUID=3f1e2d4c-5b6a-4788-9900-aabbccddeeff none luks,tpm2-device=auto
+swap /dev/nvme0n1p4 /dev/urandom swap,cipher=aes-xts-plain64,size=512
+data UUID=11111111-2222-3333-4444-555555555555 /etc/cryptsetup-keys.d/data.key luks,noauto

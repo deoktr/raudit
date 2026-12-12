@@ -1,21 +1,3 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! chrony configuration.
 //!
 //! Reads `chrony.conf` (`/etc/chrony.conf` or `/etc/chrony/chrony.conf`) with
@@ -32,6 +14,7 @@ use raudit_core::check::State;
 use raudit_core::rootfs;
 use raudit_core::rootfs::Rooted;
 
+use crate::utils;
 use crate::utils::pass_or_fail as result;
 
 const CONFIG_PATHS: [&str; 2] = ["/etc/chrony.conf", "/etc/chrony/chrony.conf"];
@@ -86,46 +69,12 @@ fn parse_line(line: &str) -> Option<(String, Vec<String>)> {
     Some((name, words.map(String::from).collect()))
 }
 
-/// Regular files matching `pattern`, a `*` in the file name matches any
-/// characters. Sorted by name.
-fn glob(pattern: &str) -> Vec<PathBuf> {
-    let path = Path::new(pattern);
-    let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
-        return Vec::new();
-    };
-    let Some((prefix, suffix)) = name.split_once('*') else {
-        return if path.rooted().is_file() {
-            vec![path.to_path_buf()]
-        } else {
-            Vec::new()
-        };
-    };
-    let dir = path.parent().unwrap_or(Path::new("/"));
-    let mut paths: Vec<PathBuf> = rootfs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .filter(|e| {
-                    let n = e.file_name().to_string_lossy().into_owned();
-                    n.len() >= prefix.len() + suffix.len()
-                        && n.starts_with(prefix)
-                        && n.ends_with(suffix)
-                })
-                .map(|e| e.path())
-                .filter(|p| p.rooted().is_file())
-                .collect()
-        })
-        .unwrap_or_default();
-    paths.sort();
-    paths
-}
-
 /// Files with `extension` of `dirs`, sorted by name, a name in an earlier
 /// folder masking the same name in a later one (chrony `confdir`).
 fn dir_files(dirs: &[String], extension: &str) -> Vec<PathBuf> {
     let mut files: BTreeMap<String, PathBuf> = BTreeMap::new();
     for dir in dirs {
-        for path in glob(&format!("{}/*.{}", dir.trim_end_matches('/'), extension)) {
+        for path in utils::glob(&format!("{}/*.{}", dir.trim_end_matches('/'), extension)) {
             if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
                 files.entry(name.to_string()).or_insert(path);
             }
@@ -151,7 +100,13 @@ fn read_file(
     for (name, args) in content.lines().filter_map(parse_line) {
         match name.as_str() {
             "include" => {
-                for file in args.first().map(|p| glob(p)).unwrap_or_default() {
+                for file in args
+                    .first()
+                    .map(|p| utils::glob(p))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|p| p.rooted().is_file())
+                {
                     read_file(&file, config, sourcedirs, depth + 1)?;
                 }
             }

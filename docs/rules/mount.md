@@ -7,7 +7,7 @@ Filesystem mount points.
 Checks that sensitive directories are on their own partition, mounted with
 restrictive options such as `nodev`, `nosuid` and `noexec`.
 
-39 rules.
+38 rules.
 
 ## MNT_001: Mount point `/boot` exists
 
@@ -429,18 +429,3 @@ files created on disk but may ignore files created in shared memory.
 
 **Fix:** Add `noexec` to the options of the `/dev/shm` entry in `/etc/fstab`,
 then `mount -o remount /dev/shm`.
-
-## MNT_100: `/` partition is encrypted with LUKS
-
-- Severity: Critical
-- Tags: `mount`, `fs`, `encryption`, `server`, `workstation`
-
-LUKS full disk encryption protects data at rest against physical access, theft,
-or improper disposal of storage media. Without it, an attacker with physical
-access to the disk can read sensitive data directly, bypassing all filesystem
-permissions and access controls. This is acceptable to leave unencrypted under
-specific context, for example a VM running on an hypervisor with an encrypted
-host disk is not an issue, an host with no sensitive data, or a diskless setup.
-
-**Fix:** Re-encrypting an existing partition usually requires a backup and a
-reinstall, follow your distribution documentation to setup LUKS.

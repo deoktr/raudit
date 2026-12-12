@@ -1,0 +1,6 @@
+# Ubuntu stock issue
+BNR_001 Fail
+# OS name, case-insensitive
+BNR_002 Fail
+# agetty escapes
+BNR_003 Fail

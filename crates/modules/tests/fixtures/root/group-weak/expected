@@ -10,3 +10,5 @@ GRP_004 Fail
 GRP_005 Fail
 # users in the shadow group can read /etc/shadow
 GRP_006 Fail
+# backup world-writable
+GRP_106 Fail

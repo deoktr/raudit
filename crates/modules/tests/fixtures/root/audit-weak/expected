@@ -1,1 +1,8 @@
 AUD_010 Fail
+# defaults: ROTATE, SYSLOG, SUSPEND, root
+AUD_011 Fail
+AUD_012 Fail
+AUD_013 Fail
+AUD_014 Pass
+# SUSPEND
+AUD_015 Fail

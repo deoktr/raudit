@@ -1,0 +1,3 @@
+# processes executables
+proc/1/exe /usr/lib/systemd/systemd
+proc/42/exe /usr/sbin/cupsd

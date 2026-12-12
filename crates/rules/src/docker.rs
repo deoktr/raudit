@@ -3,11 +3,13 @@
 //! Checks the Docker daemon configuration and the running containers:
 //! privileges, capabilities, users, isolation, logging and storage.
 
+use serde_json::Value;
+
+use std::path::Path;
+
 use raudit_core::check;
 use raudit_core::check::Severity;
 use raudit_modules::{audit, base, docker, group, mount, ps, systemd};
-use serde_json::Value;
-use std::path::Path;
 
 pub fn add_checks() {
     check::Check::new(

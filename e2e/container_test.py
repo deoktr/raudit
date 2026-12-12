@@ -185,6 +185,11 @@ APPS = {
         "profiles": ["hardened", "weak"],
         "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "proftpd"]),
     },
+    "vsftpd": {
+        "tags": "vsftpd",
+        "profiles": ["hardened", "weak"],
+        "ready_cmd": dict.fromkeys(DISTROS, ["pidof", "vsftpd"]),
+    },
     # systemd-coredump, systemd-journald and systemd-resolved configuration,
     # systemd is installed but does not run (no init in the container)
     "systemd": {

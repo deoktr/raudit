@@ -7,7 +7,7 @@ OpenSSH server configuration (`sshd_config`).
 Checks the SSH daemon settings: authentication methods, root login,
 cryptographic algorithms, logging, forwarding and session limits.
 
-56 rules.
+58 rules.
 
 ## SSH_001: sshd is configured with `FingerprintHash SHA256`
 
@@ -646,3 +646,28 @@ mitigates it short of disabling these modes.
 Links:
 
 - <https://terrapin-attack.com>
+
+## SSH_057: sshd is configured with `IgnoreRhosts yes`
+
+- Severity: High
+- Tags: `openssh-server`, `CIS`, `server`
+
+With `IgnoreRhosts no`, sshd reads the `~/.rhosts` and `~/.shosts` files of the
+target account during host-based authentication, letting any user trust a remote
+host on their own and log in from it without a password. The default is `yes`.
+
+**Fix:** In `/etc/ssh/sshd_config` remove `IgnoreRhosts no`, or set:
+`IgnoreRhosts yes`
+
+## SSH_058: sshd is configured with a `Banner` file
+
+- Severity: Low
+- Tags: `openssh-server`, `CIS`, `server`
+
+The banner is shown before authentication. A legal notice stating that access is
+restricted and monitored can be required to prosecute an intrusion, and makes
+the policy explicit to every user. The default `Banner none` shows nothing. Keep
+the file free of system details, see `BNR_002`.
+
+**Fix:** In `/etc/ssh/sshd_config` add: `Banner /etc/issue.net`, with a site
+policy text in `/etc/issue.net`.

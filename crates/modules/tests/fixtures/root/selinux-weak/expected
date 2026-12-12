@@ -2,3 +2,9 @@ SEL_001 Fail
 SEL_002 Fail
 # enforcing=0 in a BLS entry
 SEL_003 Fail
+# a service binary under /opt, without a policy module
+SEL_004 Fail
+SEL_005 Fail
+SEL_006 Fail
+# no libselinux.so.1
+SEL_007 Fail

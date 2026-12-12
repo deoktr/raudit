@@ -1,0 +1,16 @@
+# Dovecot 2.3 settings, read through !include conf.d/*.conf
+DOV_001 Pass
+DOV_002 Fail
+DOV_003 Fail
+DOV_004 Fail
+DOV_005 Fail
+DOV_006 Fail
+DOV_007 Fail
+# auth_verbose unset
+DOV_008 Fail
+DOV_009 Fail
+# fixture files are not owned by root
+DOV_010 Fail
+DOV_011 Fail
+# ssl_curve_list without an ML-KEM group
+DOV_013 Fail

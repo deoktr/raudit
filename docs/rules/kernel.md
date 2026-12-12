@@ -8,7 +8,7 @@ Checks the parameters given to the running kernel at boot (`/proc/cmdline`),
 that enable memory hardening, CPU vulnerability mitigations and reduce the
 attack surface.
 
-86 rules.
+88 rules.
 
 ## KNP_001: Kernel boot parameter `slab_nomerge` is present
 
@@ -1082,3 +1082,29 @@ safe settings.
 
 **Fix:** Remove `bdev_allow_write_mounted=1` from bootloader kernel params and
 reboot.
+
+## KNP_070: Kernel boot parameter `audit=1` is present
+
+- Severity: Medium
+- Tags: `kernel`, `audit`, `CIS`, `server`, `workstation`
+
+Without `audit=1` the kernel only starts auditing once auditd runs, the
+processes started before it carry no audit context and their actions, early in
+boot, are not recorded.
+
+**Fix:** Add `audit=1` to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then
+`update-grub` (Debian) or `grubby --update-kernel ALL --args audit=1` (RHEL),
+and reboot.
+
+## KNP_071: Kernel boot parameter `audit_backlog_limit` is at least 8192
+
+- Severity: Low
+- Tags: `kernel`, `audit`, `CIS`, `server`, `workstation`
+
+The backlog queues the audit events until auditd reads them. With `audit=1`
+events are generated before auditd starts, the default queue of 64 entries
+overflows during boot and the events are lost.
+
+**Fix:** Add `audit_backlog_limit=8192` to `GRUB_CMDLINE_LINUX` in
+`/etc/default/grub`, then `update-grub` (Debian) or
+`grubby --update-kernel ALL --args audit_backlog_limit=8192` (RHEL), and reboot.

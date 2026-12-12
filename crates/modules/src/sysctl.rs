@@ -1,22 +1,3 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
 use std::collections::HashMap;
 use std::path::Path;
 use std::process;
@@ -24,13 +5,15 @@ use std::process::Stdio;
 
 use raudit_core::check::{self, State};
 use raudit_core::log_warn;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 
 static SYSCTL_CONFIG: State<SysctlConfig> = State::new("sysctl configuration");
 
-/// Kernel params configuration from `sysctl --all`.
+/// Kernel params configuration from `sysctl -a`.
 type SysctlConfig = HashMap<String, String>;
 
-/// Parse `sysctl --all` command stdout.
+/// Parse `sysctl -a` command stdout.
 fn parse_sysctl_config(stdout: String) -> SysctlConfig {
     stdout
         .lines()
@@ -43,7 +26,7 @@ fn parse_sysctl_config(stdout: String) -> SysctlConfig {
 }
 
 /// Read the sysctl keys from the `proc/sys` tree under `dir`, the way
-/// `sysctl --all` does: `kernel/kptr_restrict` becomes `kernel.kptr_restrict`.
+/// `sysctl -a` does: `kernel/kptr_restrict` becomes `kernel.kptr_restrict`.
 ///
 /// Used with `--root`, where `sysctl` would report the running host.
 fn read_proc_sys(dir: &Path) -> SysctlConfig {
@@ -69,7 +52,7 @@ fn read_proc_sys(dir: &Path) -> SysctlConfig {
     config
 }
 
-/// Get sysctl configuration by running `sysctl --all`, or from the
+/// Get sysctl configuration by running `sysctl -a`, or from the
 /// `/proc/sys` tree of the alternate root.
 fn get_sysctl_config() -> Result<SysctlConfig, String> {
     if !rootfs::is_live() {
@@ -82,36 +65,33 @@ fn get_sysctl_config() -> Result<SysctlConfig, String> {
     }
     let mut cmd = process::Command::new("sysctl");
     cmd.stdin(Stdio::null());
-    cmd.args(vec!["--all"]);
+    cmd.args(vec!["-a"]);
 
     let output = cmd
         .output()
-        .map_err(|err| format!("failed to run `sysctl --all`: {}", err))?;
+        .map_err(|err| format!("failed to run `sysctl -a`: {}", err))?;
 
     let config = parse_sysctl_config(String::from_utf8_lossy(&output.stdout).to_string());
     let stderr = String::from_utf8_lossy(&output.stderr);
     let stderr = stderr.trim();
 
-    // keep partial results, `sysctl --all` also fails on unreadable keys
+    // keep partial results, `sysctl -a` also fails on unreadable keys
     if !config.is_empty() {
         if !output.status.success() {
-            log_warn!("`sysctl --all` {}: {}", output.status, stderr);
+            log_warn!("`sysctl -a` {}: {}", output.status, stderr);
         }
 
         return Ok(config);
     }
 
     if stderr.is_empty() {
-        Err(format!(
-            "`sysctl --all` {} and returned no key",
-            output.status
-        ))
+        Err(format!("`sysctl -a` {} and returned no key", output.status))
     } else {
-        Err(format!("`sysctl --all` returned no key: {}", stderr))
+        Err(format!("`sysctl -a` returned no key: {}", stderr))
     }
 }
 
-/// Init sysctl configuration by running `sysctl --all`.
+/// Init sysctl configuration by running `sysctl -a`.
 pub fn init_sysctl_config() {
     SYSCTL_CONFIG.init(get_sysctl_config);
 }
@@ -203,6 +183,14 @@ pub fn check_sysctl_since(
         );
     }
     check()
+}
+
+/// Skip a check when the running kernel does not provide the sysctl `key`
+/// (ex: a knob that only comes from a distribution kernel patch), detected by
+/// its file under `/proc/sys`.
+pub fn skip_no_key(key: &str) -> bool {
+    let path = format!("/proc/sys/{}", key.replace('.', "/"));
+    !Path::new(&path).rooted().exists()
 }
 
 pub fn get_sysctl_i32_value(key: &str) -> Result<i32, String> {

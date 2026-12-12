@@ -1,0 +1,2 @@
+# a source without signed-by, one with a missing keyring
+APT_020 Fail

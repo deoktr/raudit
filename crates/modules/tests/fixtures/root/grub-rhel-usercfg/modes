@@ -1,0 +1,3 @@
+boot/grub2/grub.cfg 600
+boot/grub2/user.cfg 600
+boot/grub2/grubenv 600

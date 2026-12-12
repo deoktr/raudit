@@ -1,0 +1,15 @@
+# no version nor hostname
+BND_001 Fail
+BND_002 Fail
+# allow-recursion through acl everyone in view external
+BND_003 Fail
+# example.net open to 0.0.0.0/0, example.com unset
+BND_004 Fail
+BND_005 Fail
+# dnssec-validation no inherited by the views
+BND_006 Fail
+BND_007 Fail
+BND_008 Fail
+# pid 914 runs as root
+BND_009 Fail
+BND_010 Fail

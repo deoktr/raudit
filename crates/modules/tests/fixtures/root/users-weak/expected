@@ -25,3 +25,13 @@ USR_016 Fail
 # bob has no inactivity period
 USR_017 Fail
 USR_018 Fail
+# toor has GID 0
+USR_019 Fail
+# 99999 days
+USR_020 Fail
+# min age 0
+USR_021 Fail
+# bob has no warning period
+USR_022 Fail
+# bob changed on day 99999
+USR_023 Fail

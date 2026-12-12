@@ -7,7 +7,7 @@ Users (`/etc/passwd` and `/etc/shadow`).
 Checks the user database for duplicates, privileged accounts, password hashing
 and system account logins, and the permissions of its files.
 
-26 rules.
+33 rules.
 
 ## USR_001: Root is the only user with UID 0
 
@@ -173,8 +173,8 @@ Wrong ownership on `/etc/shadow` lets a non-root principal read every account's
 password hash for offline cracking, or rewrite hashes to take over arbitrary
 accounts.
 
-**Fix:** On Debian: `chown root:shadow /etc/shadow` On RHEL and other distros:
-`chown root:root /etc/shadow`
+**Fix:** With a `shadow` group (Debian, Alpine, ...):
+`chown root:shadow /etc/shadow` Without: `chown root:root /etc/shadow`
 
 ## USR_101: `/etc/shadow` file permissions are correct
 
@@ -184,8 +184,8 @@ accounts.
 Loose permissions on `/etc/shadow` expose every account's password hash to
 non-root users, who can then crack them.
 
-**Fix:** On Debian: `chmod 640 /etc/shadow` On RHEL: `chmod 000 /etc/shadow` On
-other distros: `chmod 600 /etc/shadow`
+**Fix:** With a `shadow` group (Debian, Alpine, ...): `chmod 640 /etc/shadow`
+Without: `chmod 600 /etc/shadow` (or `000`)
 
 ## USR_102: `/etc/shadow-` file owner is correct or file is missing
 
@@ -196,8 +196,8 @@ other distros: `chmod 600 /etc/shadow`
 wrong, an attacker can recover password hashes from the backup that the live
 file's tighter ownership would have blocked.
 
-**Fix:** On Debian: `chown root:shadow /etc/shadow-` On RHEL and other distros:
-`chown root:root /etc/shadow-`
+**Fix:** With a `shadow` group (Debian, Alpine, ...):
+`chown root:shadow /etc/shadow-` Without: `chown root:root /etc/shadow-`
 
 ## USR_103: `/etc/shadow-` file permissions are correct or file is missing
 
@@ -207,8 +207,8 @@ file's tighter ownership would have blocked.
 Loose permissions on the shadow backup file leak the same password hashes as the
 live file.
 
-**Fix:** On Debian: `chmod 640 /etc/shadow-` On RHEL: `chmod 000 /etc/shadow-`
-On other distros: `chmod 600 /etc/shadow-`
+**Fix:** With a `shadow` group (Debian, Alpine, ...): `chmod 640 /etc/shadow-`
+Without: `chmod 600 /etc/shadow-` (or `000`)
 
 ## USR_104: `/etc/security/opasswd` file owner is `root:root` or file is missing
 
@@ -321,3 +321,89 @@ always keep a valid access to the host.
 
 **Fix:** Edit useradd configuration in: `/etc/default/useradd` and set:
 `INACTIVE=0`.
+
+## USR_019: Root is the only user with GID 0
+
+- Severity: High
+- Tags: `user`, `passwd`, `CIS`, `server`, `workstation`
+
+A user whose primary group is GID 0 creates files owned by the root group and
+can read or write every file group-owned by root with group permissions, often
+configuration and logs meant for root only. The historical `sync`, `shutdown`,
+`halt` and `operator` accounts of RHEL are accepted.
+
+**Fix:** `usermod -g <group> <user>` for each listed user, with a group of their
+own.
+
+## USR_020: Passwords expire after at most 365 days
+
+- Severity: Medium
+- Tags: `user`, `shadow`, `CIS`, `server`, `workstation`
+
+`PASS_MAX_DAYS` in `/etc/login.defs` (see `LDF_003`) only applies to the
+accounts created after it is set, the existing ones keep the maximum age of
+their `/etc/shadow` entry (field 5). An account without a maximum keeps a leaked
+password valid forever. Only the accounts with a usable password are checked,
+locked ones (`!`, `*`) are ignored.
+
+**Fix:** `chage --maxdays 365 <user>` for each listed user.
+
+## USR_021: Passwords can be changed at most once a day
+
+- Severity: Low
+- Tags: `user`, `shadow`, `CIS`, `server`, `workstation`
+
+Without a minimum age a user can change their password several times in a row to
+cycle through the history and come back to the old one, defeating
+`pam_pwhistory`. `PASS_MIN_DAYS` (see `LDF_004`) only applies to new accounts,
+the existing ones keep field 4 of `/etc/shadow`. Only the accounts with a usable
+password are checked.
+
+**Fix:** `chage --mindays 1 <user>` for each listed user.
+
+## USR_022: Users are warned at least 7 days before their password expires
+
+- Severity: Low
+- Tags: `user`, `shadow`, `CIS`, `server`, `workstation`
+
+Without a warning period users are locked out by the expiry with no notice, and
+pick a weak password in a hurry or ask for a reset. `PASS_WARN_AGE` (see
+`LDF_005`) only applies to new accounts, the existing ones keep field 6 of
+`/etc/shadow`. Only the accounts with a usable password are checked.
+
+**Fix:** `chage --warndays 7 <user>` for each listed user.
+
+## USR_023: No password was last changed in the future
+
+- Severity: Medium
+- Tags: `user`, `shadow`, `CIS`, `server`, `workstation`
+
+The password age is counted from the last change date (field 3 of
+`/etc/shadow`). A date in the future, from a wrong clock or a hand-edited entry,
+postpones the expiry and the minimum age of the password. Only the accounts with
+a usable password are checked.
+
+**Fix:** Check the clock, then force a password change for each listed user:
+`passwd --expire <user>`.
+
+## USR_108: `/etc/passwd-` file has permissions `644` or stricter, or file is missing
+
+- Severity: Medium
+- Tags: `user`, `CIS`, `server`, `workstation`
+
+`/etc/passwd-` is the backup `shadow-utils` writes before each change of
+`/etc/passwd`, a user able to write it could get their edits restored by an
+administrator rolling back.
+
+**Fix:** `chmod 644 /etc/passwd-`
+
+## USR_109: `/etc/passwd-` file owner is `root:root` or file is missing
+
+- Severity: Medium
+- Tags: `user`, `CIS`, `server`, `workstation`
+
+`/etc/passwd-` is the backup `shadow-utils` writes before each change of
+`/etc/passwd`, its owner can change it and get their edits restored by an
+administrator rolling back.
+
+**Fix:** `chown root:root /etc/passwd-`

@@ -1,0 +1,5 @@
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+/dev/mapper/vg0-root / ext4 rw,relatime 0 0
+/dev/sda1 /boot ext4 rw,relatime 0 0
+/dev/mapper/home /home ext4 rw,relatime 0 0
+/dev/sdb1 /srv ext4 rw,relatime 0 0

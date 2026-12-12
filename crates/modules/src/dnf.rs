@@ -1,35 +1,21 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! DNF and YUM package manager configuration.
 //!
 //! Reads the `[main]` section of `/etc/dnf/dnf.conf` (or `/etc/yum.conf`)
 //! and the repositories of `/etc/yum.repos.d/*.repo`.
 
+use std::collections::BTreeMap;
+use std::process;
+use std::process::Stdio;
+
 use raudit_core::check;
 use raudit_core::check::State;
 use raudit_core::rootfs;
-use std::collections::BTreeMap;
 
 use crate::utils;
 
 const MAIN_CONFS: &[&str] = &["/etc/dnf/dnf.conf", "/etc/yum.conf"];
 const REPOS_DIR: &str = "/etc/yum.repos.d";
+const AUTOMATIC_CONF: &str = "/etc/dnf/automatic.conf";
 
 static DNF_CONFIG: State<Config> = State::new("dnf configuration");
 
@@ -163,6 +149,194 @@ pub fn check_not_false(key: &str) -> check::CheckReturn {
     }
 }
 
+/// Enabled repositories, `enabled` defaults to `1`.
+fn enabled_repos(config: &Config) -> impl Iterator<Item = &(String, String, Section)> {
+    config
+        .repos
+        .iter()
+        .filter(|(_, _, s)| !s.get("enabled").is_some_and(|v| is_false(v)))
+}
+
+/// Problems of the `gpgkey` of a repository: unset, or a local `file://` key
+/// that does not exist. Paths with a DNF variable (`$releasever`) are not
+/// resolved.
+fn gpgkey_issues(section: &Section) -> Option<String> {
+    let keys: Vec<&str> = section
+        .get("gpgkey")
+        .map(|v| {
+            v.split(|c: char| c.is_whitespace() || c == ',')
+                .filter(|k| !k.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    if keys.is_empty() {
+        return Some("no `gpgkey`".to_string());
+    }
+    let missing: Vec<&str> = keys
+        .iter()
+        .filter_map(|key| key.strip_prefix("file://"))
+        .filter(|path| !path.contains('$') && rootfs::metadata(path).is_err())
+        .collect();
+    if missing.is_empty() {
+        None
+    } else {
+        Some(format!("missing key `{}`", missing.join("`, `")))
+    }
+}
+
+/// Check that every enabled repository sets `gpgkey`, and that its local
+/// keys exist.
+pub fn check_repos_gpgkey() -> check::CheckReturn {
+    DNF_CONFIG.with(|config| {
+        let weak: Vec<String> = enabled_repos(config)
+            .filter_map(|(file, id, s)| {
+                gpgkey_issues(s).map(|issue| format!("`{}` (`{}`): {}", id, file, issue))
+            })
+            .collect();
+        utils::pass_or_fail(weak.is_empty(), || weak.join(", "))
+    })
+}
+
+/// Check that a boolean option is enabled for every enabled repository: the
+/// repository value, or the `[main]` one when the repository does not set
+/// it. Without any enabled repository, the `[main]` value is checked.
+pub fn check_repos_effective_true(key: &str) -> check::CheckReturn {
+    DNF_CONFIG.with(|config| {
+        if enabled_repos(config).next().is_none() {
+            return check_main_true(key);
+        }
+        let main = config.main.get(key);
+        let weak: Vec<String> = enabled_repos(config)
+            .filter(|(_, _, s)| !s.get(key).or(main).is_some_and(|v| is_true(v)))
+            .map(|(file, id, _)| format!("`{}` (`{}`)", id, file))
+            .collect();
+        utils::pass_or_fail(weak.is_empty(), || {
+            format!("`{}` not enabled for: {}", key, weak.join(", "))
+        })
+    })
+}
+
+/// Skip the checks running dnf when it is not available on the running host.
+pub fn skip_no_dnf_live() -> bool {
+    !rootfs::is_live()
+        || skip_no_dnf()
+        || (utils::which("dnf").is_none() && utils::which("yum").is_none())
+}
+
+/// Packages of `dnf check-update` output: the first field of each
+/// `<name.arch> <version> <repository>` line, up to the `Obsoleting Packages`
+/// section.
+fn parse_check_update(stdout: &str) -> Vec<String> {
+    stdout
+        .lines()
+        .take_while(|line| !line.starts_with("Obsoleting"))
+        .filter(|line| !line.starts_with(char::is_whitespace))
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            (fields.len() == 3 && fields[0].contains('.')).then(|| fields[0].to_string())
+        })
+        .collect()
+}
+
+/// Turn the result of `dnf check-update --security` into a check result:
+/// exit code 100 when updates are available, 0 when there are none.
+fn security_updates_result(code: Option<i32>, stdout: &str, stderr: &str) -> check::CheckReturn {
+    match code {
+        Some(0) => (check::CheckState::Pass, None),
+        Some(100) => {
+            let packages = parse_check_update(stdout);
+            let mut shown: Vec<&str> = packages.iter().take(10).map(String::as_str).collect();
+            if packages.len() > shown.len() {
+                shown.push("...");
+            }
+            (
+                check::CheckState::Fail,
+                Some(format!(
+                    "{} security update(s) pending: {}",
+                    packages.len(),
+                    shown.join(", ")
+                )),
+            )
+        }
+        _ => (
+            check::CheckState::Warning,
+            Some(format!(
+                "`check-update --security` failed: {}",
+                stderr.trim().lines().last().unwrap_or("unknown error")
+            )),
+        ),
+    }
+}
+
+/// Check that no security update is pending, with `dnf check-update
+/// --security` (or yum). The repository metadata are refreshed when expired,
+/// which needs access to the repositories.
+pub fn check_security_updates() -> check::CheckReturn {
+    if let Err(err) = rootfs::live() {
+        return (check::CheckState::Warning, Some(err));
+    }
+    let bin = if utils::which("dnf").is_some() {
+        "dnf"
+    } else {
+        "yum"
+    };
+    let output = process::Command::new(bin)
+        .args(["-q", "check-update", "--security"])
+        .env("LC_ALL", "C")
+        .stdin(Stdio::null())
+        .output();
+    match output {
+        Ok(output) => security_updates_result(
+            output.status.code(),
+            &String::from_utf8_lossy(&output.stdout),
+            &String::from_utf8_lossy(&output.stderr),
+        ),
+        Err(err) => (
+            check::CheckState::Warning,
+            Some(format!("failed to run `{} check-update`: {}", bin, err)),
+        ),
+    }
+}
+
+/// Whether `apply_updates` is enabled in the `[commands]` section of
+/// `/etc/dnf/automatic.conf`, it is off by default.
+fn automatic_applies_updates() -> bool {
+    rootfs::read_to_string(AUTOMATIC_CONF).is_ok_and(|content| {
+        parse_ini(&content)
+            .into_iter()
+            .filter(|(name, _)| name == "commands")
+            .flat_map(|(_, s)| s)
+            .rfind(|(k, _)| k == "apply_updates")
+            .is_some_and(|(_, v)| is_true(&v))
+    })
+}
+
+/// Check that updates are installed automatically by `dnf-automatic`:
+/// `dnf-automatic-install.timer` enabled, or `dnf-automatic.timer` (dnf 4) or
+/// `dnf5-automatic.timer` (dnf 5) enabled with `apply_updates = yes`.
+pub fn check_automatic_updates() -> check::CheckReturn {
+    if utils::unit_enabled("dnf-automatic-install.timer") {
+        return (check::CheckState::Pass, None);
+    }
+    let timers: Vec<&str> = ["dnf-automatic.timer", "dnf5-automatic.timer"]
+        .into_iter()
+        .filter(|timer| utils::unit_enabled(timer))
+        .collect();
+    if timers.is_empty() {
+        return (
+            check::CheckState::Fail,
+            Some("no dnf-automatic timer enabled".to_string()),
+        );
+    }
+    utils::pass_or_fail(automatic_applies_updates(), || {
+        format!(
+            "`{}` enabled but `apply_updates` is not enabled in `{}`, updates are only downloaded",
+            timers.join("`, `"),
+            AUTOMATIC_CONF
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,6 +347,53 @@ mod tests {
         assert_eq!(s.len(), 2);
         assert_eq!(s[0].1.get("gpgcheck").map(String::as_str), Some("1"));
         assert_eq!(s[1].0, "epel");
+    }
+
+    #[test]
+    fn test_gpgkey_issues() {
+        let section = |v: &str| Section::from([("gpgkey".to_string(), v.to_string())]);
+        assert_eq!(
+            gpgkey_issues(&Section::new()),
+            Some("no `gpgkey`".to_string())
+        );
+        assert_eq!(gpgkey_issues(&section("")), Some("no `gpgkey`".to_string()));
+        assert_eq!(gpgkey_issues(&section("https://example.com/key.asc")), None);
+        assert_eq!(
+            gpgkey_issues(&section("file:///etc/pki/rpm-gpg/RPM-GPG-KEY-$releasever")),
+            None
+        );
+        assert_eq!(
+            gpgkey_issues(&section("https://a/key, file:///nonexistent/raudit-key")),
+            Some("missing key `/nonexistent/raudit-key`".to_string())
+        );
+    }
+
+    #[test]
+    fn test_security_updates_result() {
+        let stdout = "
+openssl-libs.x86_64                 1:3.2.2-6.el9_5.1          baseos
+kernel.x86_64                       5.14.0-503.38.1.el9_5      baseos
+Obsoleting Packages
+grub2-tools.x86_64                  1:2.06-94.el9              baseos
+    grub2-tools.x86_64              1:2.06-92.el9              @anaconda
+";
+        assert_eq!(
+            security_updates_result(Some(100), stdout, ""),
+            (
+                check::CheckState::Fail,
+                Some(
+                    "2 security update(s) pending: openssl-libs.x86_64, kernel.x86_64".to_string()
+                )
+            )
+        );
+        assert_eq!(
+            security_updates_result(Some(0), "", ""),
+            (check::CheckState::Pass, None)
+        );
+        assert_eq!(
+            security_updates_result(Some(1), "", "Error: Failed to download metadata\n").0,
+            check::CheckState::Warning
+        );
     }
 
     #[test]

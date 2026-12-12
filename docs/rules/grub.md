@@ -7,7 +7,7 @@ GRUB bootloader.
 Checks that the bootloader is protected by a password, so that kernel parameters
 cannot be changed at boot to bypass security.
 
-1 rules.
+3 rules.
 
 ## GRB_001: GRUB bootloader password is set
 
@@ -25,3 +25,34 @@ administrators.
 **Fix:** On Debian: run `grub-mkpasswd-pbkdf2` and add the resulting hash to
 `/etc/grub.d/40_custom` with `set superusers` and `password_pbkdf2` directives,
 then run `update-grub`. On RHEL: run `grub2-setpassword`.
+
+## GRB_002: GRUB configuration files have permissions 600 or stricter
+
+- Severity: Medium
+- Tags: `grub`, `CIS`, `server`, `workstation`
+
+`grub.cfg` lists the boot entries and the kernel command line, and with
+`user.cfg` (RHEL `grub2-setpassword`) the password hash of the bootloader, which
+can be cracked offline when users can read it. On RHEL `grubenv` holds the boot
+entry and, on RHEL 8, the kernel command line too. Readable by every user, they
+reveal the security parameters of the kernel and the password hash. The files of
+`/boot/grub/` (Debian, Ubuntu) or `/boot/grub2/` (RHEL) are checked, a missing
+`user.cfg` or `grubenv` passes. `update-grub` and `grub2-mkconfig` may write
+`grub.cfg` back with mode 444, run the fix again after them.
+
+**Fix:** On Debian: `chmod 600 /boot/grub/grub.cfg`. On RHEL:
+`chmod 600 /boot/grub2/grub.cfg /boot/grub2/grubenv /boot/grub2/user.cfg`.
+
+## GRB_003: GRUB configuration files are owned by root
+
+- Severity: High
+- Tags: `grub`, `CIS`, `server`, `workstation`
+
+The owner of `grub.cfg`, `user.cfg` or `grubenv` can change the kernel command
+line (disable SELinux, AppArmor, the audit or the lockdown, boot into a root
+shell with `init=/bin/bash`) or remove the bootloader password, and take over
+the host at the next boot. The files of `/boot/grub/` (Debian, Ubuntu) or
+`/boot/grub2/` (RHEL) are checked.
+
+**Fix:** On Debian: `chown root:root /boot/grub/grub.cfg`. On RHEL:
+`chown root:root /boot/grub2/grub.cfg /boot/grub2/grubenv /boot/grub2/user.cfg`.

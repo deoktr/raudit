@@ -6,7 +6,7 @@ DNF and YUM package managers.
 
 Checks that packages and repository metadata are authenticated.
 
-4 rules.
+8 rules.
 
 ## DNF_001: DNF is configured with `gpgcheck=1`
 
@@ -58,3 +58,81 @@ installed as is.
 
 **Fix:** In the `[main]` section of `/etc/dnf/dnf.conf` set:
 `localpkg_gpgcheck=1`
+
+## DNF_005: DNF repositories have a GPG key configured
+
+- Severity: Medium
+- Tags: `dnf`, `CIS`, `rhel`, `server`, `workstation`
+
+`gpgkey` lists the keys DNF imports to verify the packages of a repository.
+Without it, the packages are verified against every key already in the RPM
+database, so a repository can ship packages signed by the key of another one,
+and the first install from a new repository fails or prompts to trust an unknown
+key. A local `file://` key that does not exist makes the verification fail.
+Every enabled repository of `/etc/yum.repos.d/*.repo` is checked, keys with a
+DNF variable (`$releasever`) are not resolved.
+
+**Fix:** Set `gpgkey=` to the signing key of the repository (for example
+`gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release`) in each enabled
+repository of `/etc/yum.repos.d/*.repo`, after verifying the key fingerprint
+with the vendor, or disable the repository with `enabled=0`.
+
+Links:
+
+- <https://dnf.readthedocs.io/en/latest/conf_ref.html>
+
+## DNF_006: DNF repositories are configured with `repo_gpgcheck=1`
+
+- Severity: Low
+- Tags: `dnf`, `CIS`, `rhel`, `server`, `workstation`
+
+`gpgcheck` only verifies the packages, `repo_gpgcheck` also verifies the
+signature of the repository metadata (`repomd.xml`). Without it a mirror or an
+on-path attacker can serve old metadata, holding back security updates, or list
+packages the repository never published. The value of each enabled repository is
+checked, the `[main]` one applies to the repositories that do not set it. Some
+repositories do not sign their metadata, enabling it there breaks their updates.
+
+**Fix:** In the `[main]` section of `/etc/dnf/dnf.conf` set `repo_gpgcheck=1`,
+and remove `repo_gpgcheck=0` from the repositories of `/etc/yum.repos.d/*.repo`
+that sign their metadata.
+
+Links:
+
+- <https://dnf.readthedocs.io/en/latest/conf_ref.html>
+
+## DNF_007: No DNF security update is pending
+
+- Severity: High
+- Tags: `dnf`, `CIS`, `rhel`, `server`, `workstation`
+
+Security updates fix vulnerabilities that are public, often with an exploit
+available. `dnf check-update --security` lists the installed packages with a
+security advisory fix available, it refreshes the repository metadata when
+expired, so the repositories must be reachable. Only the running host is
+checked, the check is skipped with `--root`.
+
+**Fix:** `dnf upgrade --security`, or `dnf upgrade` to install every update,
+then reboot if the kernel or a core library was updated.
+
+## DNF_008: DNF installs updates automatically
+
+- Severity: Medium
+- Tags: `dnf`, `CIS`, `rhel`, `server`, `workstation`
+
+Without automatic updates, security fixes are only installed when an
+administrator thinks of it, the window of exposure to published vulnerabilities
+grows with every forgotten host. `dnf-automatic` installs the updates on a
+timer: `dnf-automatic-install.timer`, or `dnf-automatic.timer`
+(`dnf5-automatic.timer` with dnf 5) with `apply_updates = yes` in
+`/etc/dnf/automatic.conf`, the default only downloads them. Updates can restart
+services, `upgrade_type = security` limits them to security fixes.
+
+**Fix:** `dnf install dnf-automatic`, set `apply_updates = yes` (and
+`upgrade_type = security` to only install security fixes) in the `[commands]`
+section of `/etc/dnf/automatic.conf`, then
+`systemctl enable --now dnf-automatic.timer`.
+
+Links:
+
+- <https://dnf.readthedocs.io/en/latest/automatic.html>

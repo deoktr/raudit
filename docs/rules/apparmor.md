@@ -4,10 +4,10 @@
 
 AppArmor mandatory access control.
 
-Checks that the AppArmor Linux Security Module is enabled, to confine programs
-to a limited set of resources.
+Checks that the AppArmor Linux Security Module is enabled and installed, and
+that its profiles confine the programs to a limited set of resources.
 
-1 rules.
+5 rules.
 
 ## AAR_001: AppArmor is enabled
 
@@ -23,3 +23,55 @@ sockets, or devices not covered by the default profile.
 **Fix:** Install AppArmor and enable in bootloader with
 `apparmor=1 security=apparmor`, reboot, then slowly enforce profiles ensuring it
 does not break anything.
+
+## AAR_002: AppArmor userspace tools are installed
+
+- Severity: Medium
+- Tags: `apparmor`, `CIS`, `server`, `workstation`
+
+Without `apparmor_parser` (`apparmor` package) no profile is loaded at boot, and
+without `apparmor-utils` the profiles cannot be switched to enforce or complain
+mode with `aa-enforce` and `aa-complain`.
+
+**Fix:** Install the packages: `apt install apparmor apparmor-utils`.
+
+## AAR_003: AppArmor profiles are loaded in enforce or complain mode
+
+- Severity: Medium
+- Tags: `apparmor`, `CIS`, `server`, `workstation`
+
+AppArmor only confines the programs it has a loaded profile for. Profiles
+declared `flags=(unconfined)` (the Ubuntu user namespaces profiles) grant
+permissions without confining on purpose and are ignored.
+
+**Fix:** Load the profiles with `apparmor_parser -r /etc/apparmor.d/*` or
+`systemctl reload apparmor`, and set them to enforce mode with
+`aa-enforce /etc/apparmor.d/<profile>` or to complain mode with
+`aa-complain /etc/apparmor.d/<profile>`.
+
+Links:
+
+- <https://gitlab.com/apparmor/apparmor/-/wikis/AppArmor_Core_Policy_Reference>
+
+## AAR_004: AppArmor profiles are all in enforce mode
+
+- Severity: Medium
+- Tags: `apparmor`, `CIS`, `server`, `workstation`
+
+A profile in complain mode only logs the access it would deny: the program is
+not confined. Profiles declared `flags=(unconfined)` are ignored.
+
+**Fix:** Review the denials logged in complain mode (`aa-logprof`), then
+`aa-enforce /etc/apparmor.d/<profile>`.
+
+## AAR_005: No process is unconfined while it has an AppArmor profile
+
+- Severity: Medium
+- Tags: `apparmor`, `CIS`, `server`, `workstation`
+
+A profile only applies to the processes started after it is loaded: a service
+started before, or never restarted since, runs unconfined. Only profiles named
+after the executable path are matched, like `aa-status` does.
+
+**Fix:** Restart the listed processes (`systemctl restart <service>`), so that
+the loaded profile attaches to them.

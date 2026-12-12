@@ -6,7 +6,7 @@ systemd-coredump.
 
 Checks that crashing processes do not leave their memory on disk.
 
-2 rules.
+3 rules.
 
 ## CDM_001: systemd-coredump does not store core dumps
 
@@ -37,3 +37,18 @@ the processing entirely.
 
 **Fix:** Set `ProcessSizeMax=0` in the `[Coredump]` section of
 `/etc/systemd/coredump.conf` (or a drop-in in `/etc/systemd/coredump.conf.d/`).
+
+## CDM_003: Core dumps are disabled with `* hard core 0`
+
+- Severity: Medium
+- Tags: `coredump`, `pam`, `CIS`, `server`, `workstation`
+
+The hard `core` limit set by `pam_limits` caps the size of the core dumps of
+every login session, `0` disables them and the user cannot raise it. It applies
+even without systemd-coredump, when `kernel.core_pattern` writes the dumps to a
+file. Core dumps hold the memory of the process: keys, passwords and decrypted
+data. Read from `/etc/security/limits.conf` then
+`/etc/security/limits.d/*.conf`, the last `*` domain line winning. Services
+started by systemd use `LimitCORE=` instead.
+
+**Fix:** Add `* hard core 0` to `/etc/security/limits.d/50-coredump.conf`.

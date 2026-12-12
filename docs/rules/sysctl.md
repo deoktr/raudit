@@ -374,10 +374,10 @@ bypasses the `io_uring` restriction.
 
 Restrict unprivileged user namespaces to processes with an AppArmor profile that
 allows them. Confined rootless containers still work, compared to
-`kernel.unprivileged_userns_clone = 0`. Only Ubuntu kernels provide this knob
-(it comes from an Ubuntu kernel patch), so the check is skipped elsewhere. On
-other kernels, `kernel.unprivileged_userns_clone = 0` (Debian kernel patch,
-`SYK_015`) disables them for unprivileged users, and
+`kernel.unprivileged_userns_clone = 0`. Only kernels carrying the Ubuntu
+AppArmor patch provide this knob, so the check is skipped when it does not
+exist. On other kernels, `kernel.unprivileged_userns_clone = 0` (Debian kernel
+patch, `SYK_015`) disables them for unprivileged users, and
 `user.max_user_namespaces = 0` (mainline, see `SYU_001`) disables them entirely.
 
 **Fix:** Add `kernel.apparmor_restrict_unprivileged_userns = 1` in a sysctl

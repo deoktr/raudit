@@ -7,7 +7,7 @@ Groups (`/etc/group` and `/etc/gshadow`).
 Checks the group database for passwords, duplicates and privileged memberships,
 and the permissions of its files.
 
-12 rules.
+14 rules.
 
 ## GRP_001: `/etc/gshadow` has no usable group password
 
@@ -108,8 +108,8 @@ the only safe value.
 Wrong ownershoip of `/etc/gshadow` leaks group password hashes (when present)
 for offline cracking and exposes sensitive group elevation policy.
 
-**Fix:** On Debian: `chown root:shadow /etc/gshadow` On RHEL and other distros:
-`chown root:root /etc/gshadow`
+**Fix:** With a `shadow` group (Debian, Alpine, ...):
+`chown root:shadow /etc/gshadow` Without: `chown root:root /etc/gshadow`
 
 ## GRP_103: `/etc/gshadow` file permissions are correct or file is missing
 
@@ -119,8 +119,8 @@ for offline cracking and exposes sensitive group elevation policy.
 World- or group-readable `/etc/gshadow` leaks group password hashes (when
 present) for offline cracking and exposes sensitive group elevation policy.
 
-**Fix:** On Debian: `chmod 640 /etc/gshadow` On RHEL: `chmod 000 /etc/gshadow`
-On other distros: `chmod 600 /etc/gshadow`
+**Fix:** With a `shadow` group (Debian, Alpine, ...): `chmod 640 /etc/gshadow`
+Without: `chmod 600 /etc/gshadow` (or `000`)
 
 ## GRP_104: `/etc/gshadow-` file owner is correct or file is missing
 
@@ -131,8 +131,8 @@ On other distros: `chmod 600 /etc/gshadow`
 is wrong, an attacker can recover group hashes and policy from the backup that
 the live file no longer reveals.
 
-**Fix:** On Debian: `chown root:shadow /etc/gshadow-` On RHEL and other distros:
-`chown root:root /etc/gshadow-`
+**Fix:** With a `shadow` group (Debian, Alpine, ...):
+`chown root:shadow /etc/gshadow-` Without: `chown root:root /etc/gshadow-`
 
 ## GRP_105: `/etc/gshadow-` file permissions are correct or file is missing
 
@@ -143,5 +143,27 @@ the live file no longer reveals.
 are wrong, an attacker can recover group hashes and policy from the backup that
 the live file no longer reveals.
 
-**Fix:** On Debian: `chmod 640 /etc/gshadow-` On RHEL: `chmod 000 /etc/gshadow-`
-On other distros: `chmod 600 /etc/gshadow-`
+**Fix:** With a `shadow` group (Debian, Alpine, ...): `chmod 640 /etc/gshadow-`
+Without: `chmod 600 /etc/gshadow-` (or `000`)
+
+## GRP_106: `/etc/group-` file has permissions `644` or stricter, or file is missing
+
+- Severity: Medium
+- Tags: `group`, `CIS`, `server`, `workstation`
+
+`/etc/group-` is the backup `shadow-utils` writes before each change of
+`/etc/group`, a user able to write it could get a group membership restored by
+an administrator rolling back.
+
+**Fix:** `chmod 644 /etc/group-`
+
+## GRP_107: `/etc/group-` file owner is `root:root` or file is missing
+
+- Severity: Medium
+- Tags: `group`, `CIS`, `server`, `workstation`
+
+`/etc/group-` is the backup `shadow-utils` writes before each change of
+`/etc/group`, its owner can change it and get a group membership restored by an
+administrator rolling back.
+
+**Fix:** `chown root:root /etc/group-`

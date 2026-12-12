@@ -1,36 +1,19 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 //! nftables firewall ruleset collection.
 //!
 //! On the running host the ruleset is the one loaded in the kernel, read with
 //! `nft list ruleset`. With `--root` it is the configuration loaded at boot,
 //! `/etc/nftables.conf` and its includes.
 
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::utils;
 use raudit_core::check;
 use raudit_core::check::State;
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::utils;
 
 /// Configuration files loaded by the distribution services, first found wins:
 /// Debian and Arch, RHEL, Alpine.

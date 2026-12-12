@@ -1,0 +1,17 @@
+GDM_001 Fail
+GDM_002 Fail
+# empty banner text
+GDM_003 Fail
+# disable-user-list not set
+GDM_004 Fail
+# idle-delay 0 disables the screen saver
+GDM_005 Fail
+# lock-delay not locked
+GDM_006 Fail
+# automount-open overridden by a later keyfile
+GDM_007 Fail
+GDM_008 Fail
+# autorun-never not set
+GDM_009 Fail
+GDM_010 Fail
+GDM_011 Fail

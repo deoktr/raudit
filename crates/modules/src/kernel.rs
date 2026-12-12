@@ -1,27 +1,9 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::path::Path;
 use std::process::{self, Stdio};
 
 use raudit_core::check::{self, State};
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
 use raudit_core::{log_debug, log_trace};
 
 use crate::utils;
@@ -146,6 +128,32 @@ pub fn check_kernel_params_value_in(variable: &str, allowed: &[&str]) -> check::
     })
 }
 
+/// Ensure a numeric kernel param is present with a value of at least `min`,
+/// the last occurrence winning like the kernel parses them.
+pub fn check_kernel_params_value_min(variable: &str, min: u64) -> check::CheckReturn {
+    KERNEL_PARAMS.with(|kparams| {
+        let param = kparams.iter().rev().find(|param| {
+            param
+                .strip_prefix(variable)
+                .is_some_and(|rest| rest.starts_with('='))
+        });
+        match param {
+            None => (check::CheckState::Fail, Some("param absent".to_string())),
+            Some(param) => match kernel_param_value(param).parse::<u64>() {
+                Ok(value) if value >= min => (check::CheckState::Pass, Some(format!("`{param}`"))),
+                Ok(_) => (
+                    check::CheckState::Fail,
+                    Some(format!("`{param}`, expected at least {min}")),
+                ),
+                Err(err) => (
+                    check::CheckState::Warning,
+                    Some(format!("`{param}`: {err}")),
+                ),
+            },
+        }
+    })
+}
+
 /// Ensure a kernel param does not carry one of the values disabling a feature.
 pub fn check_kernel_params_value_absent(variable: &str, forbidden: &[&str]) -> check::CheckReturn {
     KERNEL_PARAMS.with(|kparams| match find_kernel_param(kparams, variable) {
@@ -218,12 +226,6 @@ fn skip_on_kernel_version(skip: impl FnOnce(KernelVersion) -> bool) -> bool {
 /// Skip a check when the running kernel is older than `version`.
 pub fn skip_kernel_before(version: KernelVersion) -> bool {
     skip_on_kernel_version(|running| running < version)
-}
-
-/// Skip a check when the running kernel is not an Ubuntu one, detected by
-/// `/proc/version_signature`, which only Ubuntu's kernel patches provide.
-pub fn skip_not_ubuntu_kernel() -> bool {
-    !Path::new("/proc/version_signature").rooted().exists()
 }
 
 /// Skip a check when the running kernel is `version` or newer.

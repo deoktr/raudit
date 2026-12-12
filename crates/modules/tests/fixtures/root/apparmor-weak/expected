@@ -1,0 +1,8 @@
+AAR_001 Fail
+# no apparmor_parser nor aa-enforce
+AAR_002 Fail
+# complain is allowed
+AAR_003 Pass
+AAR_004 Fail
+# cupsd started before its profile was loaded
+AAR_005 Fail

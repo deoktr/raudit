@@ -1,3 +1,5 @@
 # stock configuration, defaults
 CDM_001 Fail
 CDM_002 Fail
+# limits.d overrides the 0 of limits.conf
+CDM_003 Fail

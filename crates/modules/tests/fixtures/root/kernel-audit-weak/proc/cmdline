@@ -1,0 +1,1 @@
+BOOT_IMAGE=/vmlinuz root=/dev/sda1 ro audit=0 audit_backlog_limit=1024 quiet

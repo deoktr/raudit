@@ -50,4 +50,17 @@ pub fn add_checks() {
     .with_fix(&format!("Set `ForwardToSyslog=yes` in {} with a syslog daemon forwarding to a log server, or configure and enable `systemd-journal-upload`.", CONF))
     .with_link("https://www.freedesktop.org/software/systemd/man/latest/systemd-journal-upload.service.html")
     .register();
+
+    check::Check::new(
+        "JRN_004",
+        "systemd-journal-remote does not accept remote logs",
+        Severity::Low,
+        vec!["journald", "logging", "systemd", "CIS", "server"],
+        journald::check_no_journal_remote,
+        vec![],
+    )
+    .skip_when(journald::skip_no_journald)
+    .with_description("`systemd-journal-remote` listens on the network for journal entries sent by other hosts. Unless the host is the log server, it is an exposed service, and anyone reaching it can fill the disk or forge log entries.")
+    .with_fix("`systemctl disable --now systemd-journal-remote.socket systemd-journal-remote.service` (or `systemctl mask`), on hosts that are not a log server.")
+    .register();
 }

@@ -1,4 +1,8 @@
+# the debug repository disables everything but is not enabled
 DNF_001 Pass
 DNF_002 Pass
 DNF_003 Pass
 DNF_004 Pass
+DNF_005 Pass
+DNF_006 Pass
+DNF_008 Pass

@@ -1,29 +1,11 @@
-/*
- * rAudit, a Linux security auditing toolkit
- * Copyright (C) 2024 - 2025  deoktr
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::base;
-use crate::os::{self, Family};
 use raudit_core::check::{self, State};
+use raudit_core::rootfs;
+use raudit_core::rootfs::Rooted;
+
+use crate::base;
 
 const PASSWD_PATH: &str = "/etc/passwd";
 const SHADOW_PATH: &str = "/etc/shadow";
@@ -69,16 +51,12 @@ struct Shadow {
     /// encrypted password
     password: String,
     /// date of last password change
-    #[allow(dead_code)]
     last_change: u64,
     /// minimum password age
-    #[allow(dead_code)]
     min_age: u32,
-    /// maximum password age
-    #[allow(dead_code)]
-    max_age: u32,
+    /// maximum password age, `None` when the field is empty (no maximum)
+    max_age: Option<u32>,
     /// password warning period
-    #[allow(dead_code)]
     warn_period: u32,
     /// password inactivity period
     inactivity_period: Option<u32>,
@@ -154,11 +132,7 @@ fn parse_shadow(content: String) -> ShadowConfig {
                 .unwrap_or_default()
                 .parse::<u32>()
                 .unwrap_or_default();
-            let max_age = kvs
-                .next()
-                .unwrap_or_default()
-                .parse::<u32>()
-                .unwrap_or_default();
+            let max_age = kvs.next().and_then(|v| v.parse::<u32>().ok());
             let warn_period = kvs
                 .next()
                 .unwrap_or_default()
@@ -200,29 +174,28 @@ fn parse_shadow(content: String) -> ShadowConfig {
         .collect()
 }
 
-/// Expected group owner of the shadow files (`/etc/shadow`, `/etc/gshadow` and
-/// their `-` backups) for the distribution family.
+/// GID of the `shadow` group, when the system has one.
 ///
-/// Debian: `shadow` group (lets `unix_chkpwd`, `chage`, ... read them), others:
-/// `root`. Requires `os::init_os_release`.
+/// Its presence tells how the shadow files are meant to be read: through the
+/// `shadow` group (`unix_chkpwd`, `chage`, ... are setgid `shadow`), or by root
+/// only.
+fn shadow_gid() -> Option<u32> {
+    raudit_core::utils::gid_from_name("shadow")
+}
+
+/// Expected group owner of the shadow files (`/etc/shadow`, `/etc/gshadow` and
+/// their `-` backups): the `shadow` group when it exists, `root` otherwise.
 pub fn shadow_files_gid() -> u32 {
-    match os::family() {
-        Family::Debian => raudit_core::utils::gid_from_name("shadow").unwrap_or(42),
-        Family::Rhel | Family::Other => 0,
-    }
+    shadow_gid().unwrap_or(0)
 }
 
 /// Expected mode of the shadow files (`/etc/shadow`, `/etc/gshadow` and their
-/// `-` backups) for the distribution family, meant to be matched "or stricter".
-///
-/// Debian: `0640` (readable by the `shadow` group), RHEL: `0000` (shipped by
-/// shadow-utils, root reads them through `CAP_DAC_OVERRIDE`, CIS RHEL value),
-/// others: `0600`. Requires `os::init_os_release`.
+/// `-` backups), meant to be matched "or stricter": `0640` when a `shadow`
+/// group exists to read them, `0600` otherwise (`0000` also passes).
 pub fn shadow_files_mode() -> u32 {
-    match os::family() {
-        Family::Debian => 0o640,
-        Family::Rhel => 0o000,
-        Family::Other => 0o600,
+    match shadow_gid() {
+        Some(_) => 0o640,
+        None => 0o600,
     }
 }
 
@@ -542,6 +515,85 @@ pub fn root_account_disabled() -> check::CheckReturn {
     })
 }
 
+/// Whether a shadow password field holds a usable password: not empty and
+/// not locked (`!`, `!!`, `!hash`, `*`).
+fn has_usable_password(password: &str) -> bool {
+    !password.is_empty() && !password.starts_with('!') && !password.starts_with('*')
+}
+
+/// Report the accounts with a usable password failing `bad`, as
+/// `user (detail)` entries.
+fn check_shadow_entries(bad: impl Fn(&Shadow) -> Option<String>) -> check::CheckReturn {
+    SHADOW_CONFIG.with(|shadow| {
+        let found: Vec<String> = shadow
+            .iter()
+            .filter(|entry| has_usable_password(&entry.password))
+            .filter_map(|entry| bad(entry).map(|detail| format!("{} ({})", entry.username, detail)))
+            .collect();
+        if found.is_empty() {
+            (check::CheckState::Pass, None)
+        } else {
+            (check::CheckState::Fail, Some(found.join(", ")))
+        }
+    })
+}
+
+/// Ensure every account with a password expires it after at most `max` days.
+pub fn shadow_max_age(max: u32) -> check::CheckReturn {
+    check_shadow_entries(|entry| match entry.max_age {
+        Some(age) if age <= max => None,
+        Some(age) => Some(format!("{age} days")),
+        None => Some("no maximum".to_string()),
+    })
+}
+
+/// Ensure every account with a password waits at least `min` days between
+/// changes.
+pub fn shadow_min_age(min: u32) -> check::CheckReturn {
+    check_shadow_entries(|entry| (entry.min_age < min).then(|| format!("{} days", entry.min_age)))
+}
+
+/// Ensure every account with a password is warned at least `min` days before
+/// its password expires.
+pub fn shadow_warn_period(min: u32) -> check::CheckReturn {
+    check_shadow_entries(|entry| {
+        (entry.warn_period < min).then(|| format!("{} days", entry.warn_period))
+    })
+}
+
+/// Ensure no account with a password has a last change date in the future,
+/// which would postpone its expiry.
+pub fn shadow_last_change_past() -> check::CheckReturn {
+    let now = match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(now) => now.as_secs() / 86400,
+        Err(err) => return (check::CheckState::Warning, Some(format!("{}", err))),
+    };
+    check_shadow_entries(|entry| {
+        (entry.last_change > now).then(|| format!("day {}", entry.last_change))
+    })
+}
+
+/// Accounts allowed to have GID 0 next to root: the historical system
+/// accounts some distributions keep in the root group.
+const GID_ZERO_ALLOWED: &[&str] = &["root", "sync", "shutdown", "halt", "operator"];
+
+/// Verify that only root (and the historical `sync`, `shutdown`, `halt`,
+/// `operator` accounts) has GID 0 as primary group.
+pub fn no_gid_zero() -> check::CheckReturn {
+    PASSWD_CONFIG.with(|passwd| {
+        let found: Vec<String> = passwd
+            .iter()
+            .filter(|entry| entry.gid == 0 && !GID_ZERO_ALLOWED.contains(&entry.username.as_str()))
+            .map(|entry| entry.username.clone())
+            .collect();
+        if found.is_empty() {
+            (check::CheckState::Pass, None)
+        } else {
+            (check::CheckState::Fail, Some(found.join(", ")))
+        }
+    })
+}
+
 pub fn no_rhosts_files() -> check::CheckReturn {
     PASSWD_CONFIG.with(|passwd| {
         let mut found: Vec<String> = vec![];
@@ -819,7 +871,7 @@ systemd-timesync:x:996:996:systemd Time Synchronization:/:/usr/sbin/nologin
         assert_eq!(line.password, "$6$zHvrJMa5Y690smbQ$z5zdL".to_string());
         assert_eq!(line.last_change, 18009);
         assert_eq!(line.min_age, 0);
-        assert_eq!(line.max_age, 120);
+        assert_eq!(line.max_age, Some(120));
         assert_eq!(line.warn_period, 7);
         assert_eq!(line.inactivity_period, Some(14));
         assert_eq!(line.expiration_date, None);
@@ -847,7 +899,7 @@ proxy:*:19837:0:99999:7:::
         assert_eq!(line.password, "*".to_string());
         assert_eq!(line.last_change, 19837);
         assert_eq!(line.min_age, 0);
-        assert_eq!(line.max_age, 99999);
+        assert_eq!(line.max_age, Some(99999));
         assert_eq!(line.warn_period, 7);
         assert_eq!(line.inactivity_period, None);
         assert_eq!(line.expiration_date, None);
@@ -859,7 +911,7 @@ proxy:*:19837:0:99999:7:::
         assert_eq!(line.password, "*".to_string());
         assert_eq!(line.last_change, 19837);
         assert_eq!(line.min_age, 0);
-        assert_eq!(line.max_age, 99999);
+        assert_eq!(line.max_age, Some(99999));
         assert_eq!(line.warn_period, 7);
         assert_eq!(line.inactivity_period, None);
         assert_eq!(line.expiration_date, None);
@@ -871,7 +923,7 @@ proxy:*:19837:0:99999:7:::
         assert_eq!(line.password, "*".to_string());
         assert_eq!(line.last_change, 19837);
         assert_eq!(line.min_age, 0);
-        assert_eq!(line.max_age, 99999);
+        assert_eq!(line.max_age, Some(99999));
         assert_eq!(line.warn_period, 7);
         assert_eq!(line.inactivity_period, None);
         assert_eq!(line.expiration_date, None);

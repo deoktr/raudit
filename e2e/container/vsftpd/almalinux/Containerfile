@@ -1,0 +1,29 @@
+# almalinux image running vsftpd with one of two profiles, selected at runtime by
+# the entrypoint argument: `hardened` or `weak`.
+#
+# VSF_001..VSF_014 read the vsftpd configuration (/etc/vsftpd/vsftpd.conf), VSF_015 the TLS
+# library vsftpd is linked against. vsftpd runs in the foreground on port 21
+# with a self-signed certificate generated at build.
+#   - hardened: TLS forced (TLSv1.2 and TLSv1.3, strong ciphers), local users
+#     jailed, root denied by userlist_file, custom banner, transfers logged
+#   - weak: optional TLS with TLSv1 and the default 3DES cipher, TLSv1.3 off,
+#     anonymous login with write access, promiscuous PASV/PORT, umask 002, no
+#     chroot nor transfer log, root removed from the ftpusers deny lists; the
+#     configuration is 0666
+FROM docker.io/almalinux:9
+
+RUN dnf install -y vsftpd openssl procps-ng && dnf clean all
+RUN mkdir -p /etc/raudit-vsftpd /var/run/vsftpd/empty \
+    && openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=raudit \
+        -keyout /etc/raudit-vsftpd/server.key -out /etc/raudit-vsftpd/server.crt \
+    && chmod 600 /etc/raudit-vsftpd/server.key \
+    && printf 'root\n' > /etc/raudit-vsftpd/user_list
+RUN mkdir -p /opt/raudit && cp "$(command -v vsftpd || echo /usr/sbin/vsftpd)" /opt/raudit/vsftpd
+ENV VSFTPD_CONF=/etc/vsftpd/vsftpd.conf
+
+COPY hardened /profiles/hardened
+COPY weak /profiles/weak
+COPY entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["hardened"]

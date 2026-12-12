@@ -1,0 +1,7 @@
+AAR_001 Pass
+AAR_002 Pass
+# a profile in unconfined mode is ignored
+AAR_003 Pass
+AAR_004 Pass
+# systemd is unconfined but has no profile
+AAR_005 Pass

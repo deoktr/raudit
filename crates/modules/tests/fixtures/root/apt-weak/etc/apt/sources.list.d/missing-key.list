@@ -1,0 +1,1 @@
+deb [signed-by=/etc/apt/keyrings/missing.gpg] https://repo.example.com/debian stable main
