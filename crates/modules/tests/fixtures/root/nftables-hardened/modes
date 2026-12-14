@@ -1,0 +1,2 @@
+etc/nftables.conf 644
+etc/nftables.d/output.nft 644

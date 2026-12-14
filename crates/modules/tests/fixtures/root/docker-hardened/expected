@@ -1,0 +1,21 @@
+# dockerd with secure daemon.json options, TCP socket with tlsverify, built
+# with go1.24, unit and config files 644, empty docker group
+DCK_005 Pass
+DCK_006 Pass
+DCK_007 Pass
+DCK_008 Pass
+DCK_010 Pass
+DCK_014 Pass
+DCK_017 Pass
+DCK_019 Pass
+DCK_021 Pass
+DCK_023 Pass
+DCK_025 Pass
+DCK_027 Pass
+DCK_031 Pass
+DCK_033 Pass
+DCK_044 Pass
+# audit rules need the running host
+DCK_104 Warning
+DCK_106 Warning
+# owner checks: files and dirs root-owned

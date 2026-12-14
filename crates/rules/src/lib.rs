@@ -31,6 +31,7 @@ pub mod malloc;
 pub mod modprobe;
 pub mod mount;
 pub mod mysql;
+pub mod networkmanager;
 pub mod nftables;
 pub mod nginx;
 pub mod openssh_client;
@@ -38,6 +39,7 @@ pub mod openssh_server;
 pub mod openvpn;
 pub mod pam;
 pub mod podman;
+pub mod postfix;
 pub mod postgresql;
 pub mod proftpd;
 pub mod redis;
@@ -52,10 +54,13 @@ pub mod sudo;
 pub mod sysctl;
 pub mod system;
 pub mod systemd;
+pub mod timesyncd;
+pub mod unbound;
 pub mod uptime;
 pub mod usbguard;
 pub mod user;
 pub mod vsftpd;
+pub mod wireguard;
 
 /// Every category of checks, by module name, with its registration function.
 pub const CATEGORIES: &[(&str, fn())] = &[
@@ -90,6 +95,7 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("modprobe", modprobe::add_checks),
     ("mount", mount::add_checks),
     ("mysql", mysql::add_checks),
+    ("networkmanager", networkmanager::add_checks),
     ("nftables", nftables::add_checks),
     ("nginx", nginx::add_checks),
     ("openssh_client", openssh_client::add_checks),
@@ -97,6 +103,7 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("openvpn", openvpn::add_checks),
     ("pam", pam::add_checks),
     ("podman", podman::add_checks),
+    ("postfix", postfix::add_checks),
     ("postgresql", postgresql::add_checks),
     ("proftpd", proftpd::add_checks),
     ("redis", redis::add_checks),
@@ -111,10 +118,13 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("sysctl", sysctl::add_checks),
     ("system", system::add_checks),
     ("systemd", systemd::add_checks),
+    ("timesyncd", timesyncd::add_checks),
+    ("unbound", unbound::add_checks),
     ("uptime", uptime::add_checks),
     ("usbguard", usbguard::add_checks),
     ("user", user::add_checks),
     ("vsftpd", vsftpd::add_checks),
+    ("wireguard", wireguard::add_checks),
 ];
 
 /// Register every check of the toolkit.

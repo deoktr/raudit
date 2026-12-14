@@ -1,0 +1,2 @@
+etc/haproxy/haproxy.cfg 644
+etc/ssl/private/site.pem 600

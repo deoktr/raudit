@@ -9,7 +9,7 @@ DOV_007 Fail
 # auth_verbose unset
 DOV_008 Fail
 DOV_009 Fail
-# fixture files are not owned by root
+# config files owned by the (non-root) test user
 DOV_010 Fail
 DOV_011 Fail
 # ssl_curve_list without an ML-KEM group

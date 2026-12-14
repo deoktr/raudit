@@ -1,0 +1,6 @@
+etc/postgresql/16/main/conf.d/10-tls.conf 640
+etc/postgresql/16/main/conf.d/.hidden.conf 640
+etc/postgresql/16/main/hba.d/remote.conf 640
+etc/postgresql/16/main/pg_hba.conf 640
+etc/postgresql/16/main/postgresql.conf 640
+var/lib/postgresql/16/main/postgresql.auto.conf 640

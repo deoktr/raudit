@@ -1,0 +1,4 @@
+etc/hostname 644
+etc/machine-id 444
+etc/hosts 644
+etc/resolv.conf 644

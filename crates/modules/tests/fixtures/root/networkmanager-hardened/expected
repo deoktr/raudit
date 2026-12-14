@@ -1,0 +1,3 @@
+# NMG_001 needs root-owned files, covered by the weak fixture
+NMG_002 Pass
+NMG_003 Pass

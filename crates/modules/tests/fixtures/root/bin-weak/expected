@@ -1,0 +1,2 @@
+# usr/bin/su SUID and usr/bin/sub/wall SGID (`modes`)
+BIN_001 Fail

@@ -1,0 +1,6 @@
+# corp.nmconnection 644 with a password
+NMG_001 Fail
+# cafe is open, legacy uses WEP
+NMG_002 Fail
+# corp TTLS without ca-cert
+NMG_003 Fail

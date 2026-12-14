@@ -1,0 +1,2 @@
+etc/proftpd/proftpd.conf 644
+etc/proftpd/conf.d/tls.conf 644

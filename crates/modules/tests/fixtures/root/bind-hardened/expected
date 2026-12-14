@@ -6,7 +6,8 @@ BND_003 Pass
 BND_004 Pass
 BND_005 Pass
 BND_006 Pass
-# keys set to 640 in modes, BND_007 omitted: fixture files are not owned by root
+# keys set to 640 in modes
 BND_008 Pass
 BND_009 Pass
 BND_010 Pass
+# config 644 in modes, root-owned

@@ -1,0 +1,6 @@
+etc/docker 777
+etc/docker/daemon.json 666
+etc/default/docker 664
+etc/sysconfig/docker 666
+etc/systemd/system/docker.service 666
+etc/systemd/system/docker.socket 664

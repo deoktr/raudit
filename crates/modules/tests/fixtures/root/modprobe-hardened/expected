@@ -1,0 +1,3 @@
+# root-owned /etc/modprobe.d 755 with a 644 config file
+KMD_002 Pass
+KMD_004 Pass

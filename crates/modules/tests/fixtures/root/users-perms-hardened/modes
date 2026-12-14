@@ -1,0 +1,4 @@
+etc/passwd 644
+etc/shadow 640
+home/alice 750
+home/alice/.profile 644

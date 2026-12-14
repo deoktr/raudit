@@ -1,0 +1,5 @@
+etc/unbound/unbound.conf 644
+etc/unbound/unbound.conf.d/root-auto-trust-anchor-file.conf 644
+etc/unbound/unbound.conf.d/remote-control.conf 644
+etc/unbound/unbound_control.key 640
+etc/unbound/unbound_server.key 640

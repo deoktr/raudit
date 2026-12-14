@@ -1,0 +1,26 @@
+# sysctl values in /proc/sys, weak: checks without other fixture coverage.
+# kernel 6.12.0, boot/config without CONFIG_BPF_JIT_ALWAYS_ON (SYN_002).
+SYF_006 Fail
+SYF_007 Fail
+SYK_008 Fail
+SYK_011 Fail
+SYK_016 Fail
+SYK_020 Fail
+SYK_021 Fail
+SYK_027 Fail
+SYK_028 Fail
+SYK_040 Fail
+SYK_041 Fail
+SYN_002 Fail
+SYN_004 Fail
+SYN_064 Fail
+SYN_233 Fail
+SYN_234 Fail
+SYN_247 Fail
+SYN_257 Fail
+SYN_258 Fail
+SYN_259 Fail
+SYN_260 Fail
+SYN_351 Fail
+SYN_355 Fail
+SYU_001 Fail

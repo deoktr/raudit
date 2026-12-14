@@ -1,0 +1,5 @@
+# no /etc/modprobe.d directory
+KMD_001 Warning
+KMD_002 Warning
+KMD_003 Warning
+KMD_004 Warning

@@ -1,0 +1,22 @@
+# /etc/apt with no sources, no apt.conf and no keyrings: the optional files
+# and directories pass, the sources.list.d and apt.conf.d ones warn
+APT_017 Pass
+APT_020 Pass
+APT_100 Pass
+APT_101 Pass
+APT_102 Warning
+APT_103 Warning
+APT_104 Pass
+APT_105 Pass
+APT_106 Warning
+APT_107 Warning
+APT_108 Pass
+APT_109 Pass
+APT_110 Pass
+APT_111 Pass
+APT_112 Pass
+APT_113 Pass
+APT_114 Pass
+APT_115 Pass
+APT_116 Pass
+APT_117 Pass

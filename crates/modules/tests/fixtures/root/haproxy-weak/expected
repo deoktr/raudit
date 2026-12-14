@@ -7,3 +7,7 @@ HAP_007 Fail
 HAP_008 Fail
 HAP_009 Fail
 HAP_010 Fail
+# haproxy.cfg 666 and site.pem 644 in modes, owned by the (non-root) test user
+HAP_011 Fail
+HAP_012 Fail
+HAP_013 Fail

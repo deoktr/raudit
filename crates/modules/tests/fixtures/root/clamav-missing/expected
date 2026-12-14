@@ -1,0 +1,2 @@
+# no clamscan in $PATH under the root
+CAV_001 Fail

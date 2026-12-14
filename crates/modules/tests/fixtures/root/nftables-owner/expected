@@ -1,0 +1,2 @@
+# hardened, but an included file owned by the (non-root) test user
+NFT_007 Fail

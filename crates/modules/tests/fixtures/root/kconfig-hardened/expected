@@ -1,0 +1,8 @@
+# /boot/config-<osrelease> with every LSM in CONFIG_LSM and the x86_64/arm64
+# mmap_min_addr (KNC_311 expects the arm32 value)
+KNC_233 Pass
+KNC_234 Pass
+KNC_235 Pass
+KNC_236 Pass
+KNC_240 Pass
+KNC_311 Fail

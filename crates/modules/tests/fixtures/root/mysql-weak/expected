@@ -9,3 +9,5 @@ MYS_007 Fail
 MYS_008 Fail
 MYS_009 Fail
 MYS_010 Fail
+# mysql-server.cnf owned by neither root nor mysql, my.cnf 666 in modes
+MYS_011 Fail

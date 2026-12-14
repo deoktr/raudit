@@ -1,0 +1,8 @@
+# files owned by the (non-root) test user: owner checks fail
+SUD_201 Fail
+SUD_203 Fail
+SUD_204 Fail
+# sudoers 640, drop-in 644, sudoers.d 755
+SUD_200 Fail
+SUD_202 Fail
+SUD_205 Fail

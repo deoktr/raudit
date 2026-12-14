@@ -1,0 +1,4 @@
+etc/mysql/my.cnf 644
+etc/mysql/conf.d/mysql.cnf 644
+etc/mysql/mariadb.conf.d/50-client.cnf 644
+etc/mysql/mariadb.conf.d/50-server.cnf 644

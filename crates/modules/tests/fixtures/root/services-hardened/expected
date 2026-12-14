@@ -13,3 +13,5 @@ SVC_012 Pass
 SVC_013 Pass
 SVC_014 Pass
 SVC_015 Pass
+# no regular file directly in /etc/systemd/system (only *.wants/ symlinks)
+SYD_002 Pass

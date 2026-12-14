@@ -1,0 +1,2 @@
+# /usr/bin has no SUID/SGID executable
+BIN_001 Pass

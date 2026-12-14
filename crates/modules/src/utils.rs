@@ -232,6 +232,24 @@ pub fn pass_or_fail(
     }
 }
 
+/// Why a file fails a permission check: not owned by root (when
+/// `check_owner`), a bit of `mask` set in its mode, or not readable.
+pub fn file_failure(path: &Path, check_owner: bool, mask: u32) -> Option<String> {
+    use std::os::unix::fs::MetadataExt;
+    match rootfs::metadata(path) {
+        Ok(m) if check_owner && m.uid() != 0 => {
+            Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
+        }
+        Ok(m) if m.mode() & mask != 0 => Some(format!(
+            "`{}` has permissions {:o}",
+            path.display(),
+            m.mode() & 0o7777
+        )),
+        Ok(_) => None,
+        Err(err) => Some(format!("`{}`: {}", path.display(), err)),
+    }
+}
+
 /// First path of `paths` that exists (a file installed by a package, at
 /// one of its locations across distributions).
 pub fn first_existing<'a>(paths: &[&'a str]) -> Option<&'a str> {

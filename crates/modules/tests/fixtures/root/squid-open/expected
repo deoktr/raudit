@@ -12,3 +12,5 @@ SQD_012 Fail
 SQD_013 Fail
 SQD_015 Fail
 SQD_016 Fail
+# squid.conf owned by the (non-root) test user, 666 in modes
+SQD_009 Fail

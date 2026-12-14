@@ -1,0 +1,2 @@
+etc/httpd/conf/httpd.conf 666
+etc/pki/tls/private/localhost.key 644

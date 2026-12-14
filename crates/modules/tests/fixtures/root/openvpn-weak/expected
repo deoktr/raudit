@@ -14,3 +14,8 @@ OVP_012 Fail
 OVP_013 Fail
 OVP_018 Fail
 OVP_019 Fail
+# server.conf 666 and server.key 644 in modes, owned by the (non-root) test user,
+# static.key missing
+OVP_014 Fail
+OVP_015 Fail
+OVP_016 Fail

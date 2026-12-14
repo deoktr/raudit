@@ -1,0 +1,15 @@
+UNB_001 Fail
+# hide-version: no
+UNB_002 Fail
+# hide-identity unset
+UNB_003 Fail
+# no validator, no trust anchor
+UNB_004 Fail
+UNB_005 Fail
+UNB_006 Fail
+# control on 0.0.0.0 without certificates
+UNB_007 Fail
+# username: ""
+UNB_008 Fail
+UNB_009 Fail
+UNB_010 Fail

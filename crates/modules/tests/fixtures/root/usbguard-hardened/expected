@@ -5,3 +5,4 @@ USB_004 Pass
 USB_005 Pass
 USB_006 Pass
 USB_007 Pass
+# root-owned config and rule files, 600 (`modes`)

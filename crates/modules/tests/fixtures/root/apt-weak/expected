@@ -1,2 +1,23 @@
-# a source without signed-by, one with a missing keyring
+# a source without signed-by, one with a missing keyring, one trusted=yes
+APT_017 Fail
 APT_020 Fail
+# group or world writable sources, apt.conf and keyring files and dirs
+APT_100 Fail
+APT_102 Fail
+APT_104 Fail
+APT_106 Fail
+APT_108 Fail
+APT_110 Fail
+APT_112 Fail
+APT_114 Fail
+APT_116 Fail
+# owner checks fail: files owned by the (non-root) test user
+APT_101 Fail
+APT_103 Fail
+APT_105 Fail
+APT_107 Fail
+APT_109 Fail
+APT_111 Fail
+APT_113 Fail
+APT_115 Fail
+APT_117 Fail

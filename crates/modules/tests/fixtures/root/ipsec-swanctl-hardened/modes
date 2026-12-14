@@ -1,0 +1,3 @@
+etc/strongswan.conf 644
+etc/swanctl/swanctl.conf 644
+etc/swanctl/conf.d/site.conf 640

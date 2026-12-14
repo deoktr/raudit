@@ -1,0 +1,2 @@
+etc/NetworkManager/system-connections/office.nmconnection 600
+etc/NetworkManager/system-connections/eth0.nmconnection 600

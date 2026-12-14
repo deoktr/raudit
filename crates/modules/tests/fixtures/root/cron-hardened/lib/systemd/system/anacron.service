@@ -1,0 +1,6 @@
+[Unit]
+Description=Run anacron jobs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/anacron -d -q

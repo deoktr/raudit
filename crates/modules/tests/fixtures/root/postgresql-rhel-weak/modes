@@ -1,0 +1,2 @@
+var/lib/pgsql/data/postgresql.conf 600
+var/lib/pgsql/data/pg_hba.conf 666

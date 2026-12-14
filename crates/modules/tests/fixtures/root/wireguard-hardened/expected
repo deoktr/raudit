@@ -1,0 +1,6 @@
+# WRG_001 and WRG_003 need root ownership, the test files belong to the test user
+WRG_002 Pass
+WRG_005 Pass
+WRG_006 Pass
+WRG_007 Pass
+WRG_008 Pass

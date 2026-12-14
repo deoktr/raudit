@@ -1,2 +1,4 @@
 etc/bind/named.conf.local 640
 etc/bind/rndc.key 640
+etc/bind/named.conf 644
+etc/bind/named.conf.options 644

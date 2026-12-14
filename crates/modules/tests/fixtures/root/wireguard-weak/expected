@@ -1,0 +1,11 @@
+# wg0.conf 644 with keys, wg1.netdev 644 with an inline key
+WRG_002 Fail
+# PostUp references a missing pre-shared key file
+WRG_003 Fail
+# /etc/wireguard 755
+WRG_004 Fail
+WRG_005 Fail
+WRG_006 Fail
+WRG_007 Fail
+# wg0.conf and wg1.netdev share a private key
+WRG_008 Fail

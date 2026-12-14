@@ -81,12 +81,12 @@ pub fn check_kernel_params(variable: &str) -> check::CheckReturn {
 
 /// Get kernel params absence from a collected configuration.
 pub fn check_kernel_params_absent(variable: &str) -> check::CheckReturn {
-    KERNEL_PARAMS.with(|kparams| {
-        if !kparams.contains(&variable.to_string()) {
-            (check::CheckState::Pass, None)
-        } else {
-            (check::CheckState::Fail, Some("param present".to_string()))
-        }
+    KERNEL_PARAMS.with(|kparams| match find_kernel_param(kparams, variable) {
+        None => (check::CheckState::Pass, None),
+        Some(param) => (
+            check::CheckState::Fail,
+            Some(format!("`{}` present", param)),
+        ),
     })
 }
 

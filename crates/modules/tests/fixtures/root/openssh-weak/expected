@@ -1,0 +1,16 @@
+# file owner and modes checks only (the others need a live `sshd -T`), modes
+# from `modes`, owned by the (non-root) test user
+SSH_045 Fail
+SSH_046 Fail
+SSH_047 Fail
+SSH_048 Fail
+SSH_049 Fail
+SSH_050 Fail
+SSH_051 Fail
+SSH_052 Fail
+SSH_053 Fail
+# ssh_host_rsa_key 644
+SSH_054 Fail
+# ssh_host_ed25519_key.pub 666
+SSH_055 Fail
+SSH_056 Fail

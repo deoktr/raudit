@@ -1,0 +1,3 @@
+etc/sudoers 640
+etc/sudoers.d 755
+etc/sudoers.d/admins 644

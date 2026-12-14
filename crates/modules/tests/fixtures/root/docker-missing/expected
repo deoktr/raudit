@@ -1,0 +1,22 @@
+# docker installed but no dockerd process, no unit, no config file, no
+# docker group
+DCK_005 Warning
+DCK_016 Warning
+DCK_017 Warning
+DCK_018 Warning
+DCK_019 Warning
+DCK_020 Pass
+DCK_021 Pass
+DCK_022 Pass
+DCK_023 Pass
+DCK_024 Pass
+DCK_025 Pass
+DCK_026 Pass
+DCK_027 Pass
+# containerd socket cannot be stored in a fixture
+DCK_028 Warning
+DCK_029 Warning
+DCK_031 Pass
+DCK_033 Warning
+DCK_104 Warning
+DCK_106 Warning

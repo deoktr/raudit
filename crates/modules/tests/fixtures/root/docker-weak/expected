@@ -1,0 +1,24 @@
+# dockerd on plain TCP with `--icc`, insecure daemon.json options, built with
+# go1.22, world-writable unit and config files, docker group with a member
+DCK_005 Fail
+DCK_006 Fail
+DCK_007 Fail
+DCK_008 Fail
+DCK_010 Fail
+DCK_014 Fail
+DCK_017 Fail
+DCK_019 Fail
+DCK_021 Fail
+DCK_023 Fail
+DCK_025 Fail
+DCK_027 Fail
+DCK_031 Fail
+DCK_033 Fail
+DCK_044 Fail
+# owner checks fail: files owned by the (non-root) test user
+DCK_016 Fail
+DCK_018 Fail
+DCK_020 Fail
+DCK_022 Fail
+DCK_024 Fail
+DCK_026 Fail

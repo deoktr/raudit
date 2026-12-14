@@ -1,0 +1,16 @@
+[connection]
+id=office
+type=wifi
+
+[wifi]
+ssid=office
+
+[wifi-security]
+key-mgmt=wpa-eap
+
+[802-1x]
+eap=peap;
+identity=alice
+ca-cert=/etc/pki/radius-ca.pem
+domain-suffix-match=radius.example.com
+phase2-auth=mschapv2

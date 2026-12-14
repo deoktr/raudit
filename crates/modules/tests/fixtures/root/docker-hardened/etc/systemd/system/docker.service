@@ -1,0 +1,5 @@
+[Unit]
+Description=Docker Application Container Engine
+
+[Service]
+ExecStart=/usr/bin/dockerd -H fd://

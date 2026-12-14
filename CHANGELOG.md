@@ -10,6 +10,20 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-14
+
+### Added
+
+- Add Postfix checks `PFX_001` to `PFX_012`: not an open relay (`reject_unauth_destination` or `defer_unauth_destination` before any `permit` in `smtpd_relay_restrictions` or `smtpd_recipient_restrictions`), no `0.0.0.0/0` nor `::/0` in `mynetworks`, no `$mail_version` in `smtpd_banner`, `disable_vrfy_command = yes`, STARTTLS offered by every `smtpd` service, `smtp_tls_security_level` not `none`, no protocol older than TLS 1.2 in `smtpd_tls_protocols` and `smtpd_tls_mandatory_protocols` (both default to `>=TLSv1`), no `export`, `low` nor `null` cipher grade, SASL only over TLS, configuration and private key permissions, and `smtpd` linked against a TLS library with ML-KEM. The configuration is read from `/etc/postfix/main.cf` with `$name` expansion and the `-o` overrides of the `smtpd` services of `/etc/postfix/master.cf`
+- Add Unbound checks `UNB_001` to `UNB_010`: no `access-control` allowing `/0`, `hide-version` and `hide-identity`, DNSSEC validation (`validator` module, a trust anchor, no `val-permissive-mode`), `harden-glue`, `harden-dnssec-stripped`, `harden-below-nxdomain` and `qname-minimisation` not disabled, `private-address` set against DNS rebinding, remote control without certificates only on loopback or a Unix socket, `username` not empty, configuration file permissions, and remote control keys not accessible to others. The configuration is read from `/etc/unbound/unbound.conf` with its `include:` and `include-toplevel:` files
+- Add systemd-timesyncd checks `TSD_001` to `TSD_003`: `NTP=` set, no other time synchronization service (chrony, ntpd, NTPsec, OpenNTPD) enabled, and `RootDistanceMaxSec` not above 5 seconds. The configuration is read from `timesyncd.conf` and its drop-ins
+- Add NetworkManager checks `NMG_001` to `NMG_003`: connection profiles owned by root with mode 600, no open nor WEP Wi-Fi profile, and 802.1X profiles with a TLS based EAP method validating the server certificate (`ca-cert` or `system-ca-certs`) and name (`domain-suffix-match`...). The profiles are read from the `*.nmconnection` files of `/etc/NetworkManager/system-connections` and `/run/NetworkManager/system-connections`
+- Add WireGuard checks `WRG_001` to `WRG_008`: configuration files owned by root, configuration files holding an inline key not accessible to others (600 for `wg-quick`, 640 for `.netdev`), key files (`PrivateKeyFile=`, `PresharedKeyFile=`, `wg set ... private-key|preshared-key` in the `wg-quick` hooks) present, owned by root and not readable by others, `/etc/wireguard` only accessible to root, a pre-shared key on every peer for post-quantum resistance, no pre-shared key reused across peers of an interface, no `SaveConfig = true`, and no private key shared between interfaces. The configuration is read from `/etc/wireguard/*.conf` and the `Kind=wireguard` `.netdev` files of `/etc/systemd/network` and `/run/systemd/network`
+
+### Fixed
+
+- Fix `KNP_212` (`clearcpuid`), `KNP_213` (`setcpuid`) and `KNP_222` (`slab_common.usercopy_fallback`) passing when the parameter is set with a value, as it always is: absent parameter checks now match `name=value` too
+
 ## [0.44.0] - 2026-12-12
 
 ### Added
@@ -381,6 +395,7 @@ Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.44.1]: https://github.com/deoktr/raudit/releases/tag/v0.44.1
 [0.44.0]: https://github.com/deoktr/raudit/releases/tag/v0.44.0
 [0.43.2]: https://github.com/deoktr/raudit/releases/tag/v0.43.2
 [0.43.1]: https://github.com/deoktr/raudit/releases/tag/v0.43.1

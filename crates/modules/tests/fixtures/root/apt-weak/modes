@@ -1,0 +1,9 @@
+etc/apt/sources.list 666
+etc/apt/sources.list.d/trusted.list 664
+etc/apt/apt.conf 666
+etc/apt/apt.conf.d/20auto-upgrades 664
+etc/apt/keyrings 777
+etc/apt/keyrings/vendor.gpg 666
+etc/apt/trusted.gpg.d 775
+etc/apt/trusted.gpg.d/vendor.gpg 664
+etc/apt/trusted.gpg 666

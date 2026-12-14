@@ -34,12 +34,14 @@
 - [mount](mount.md) (38)
 - [mysql](mysql.md) (12)
 - [nftables](nftables.md) (8)
+- [networkmanager](networkmanager.md) (3)
 - [nginx](nginx.md) (10)
 - [openssh_client](openssh_client.md) (11)
 - [openssh_server](openssh_server.md) (58)
 - [openvpn](openvpn.md) (19)
 - [pam](pam.md) (8)
 - [podman](podman.md) (7)
+- [postfix](postfix.md) (12)
 - [postgresql](postgresql.md) (13)
 - [proftpd](proftpd.md) (12)
 - [redis](redis.md) (16)
@@ -54,11 +56,14 @@
 - [sysctl](sysctl.md) (213)
 - [system](system.md) (10)
 - [systemd](systemd.md) (2)
+- [timesyncd](timesyncd.md) (3)
+- [unbound](unbound.md) (10)
 - [uptime](uptime.md) (1)
 - [usbguard](usbguard.md) (8)
 - [user](user.md) (33)
 - [vsftpd](vsftpd.md) (15)
+- [wireguard](wireguard.md) (8)
 
-2419 rules.
+2455 rules.
 
 See [tags](tags.md) for the checks grouped by tag.

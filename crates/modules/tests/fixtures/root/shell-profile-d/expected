@@ -1,1 +1,3 @@
 SHL_001 Pass
+# no /etc/shells
+SHL_003 Pass

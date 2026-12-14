@@ -15,3 +15,7 @@ APA_011 Fail
 APA_012 Fail
 # Curves without an ML-KEM hybrid group
 APA_018 Fail
+# httpd.conf 666 and localhost.key 644 in modes, owned by the (non-root) test user
+APA_014 Fail
+APA_015 Fail
+APA_016 Fail

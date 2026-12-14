@@ -1,0 +1,9 @@
+[connection]
+id=corp
+type=ethernet
+
+[802-1x]
+eap=ttls;
+identity=alice
+password=secret
+phase2-auth=mschapv2

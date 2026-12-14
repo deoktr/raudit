@@ -1,0 +1,2 @@
+etc/unbound/unbound.conf 666
+etc/unbound/unbound_control.key 644

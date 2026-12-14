@@ -1,0 +1,4 @@
+etc/audit/auditd.conf 644
+etc/audit/audit.rules 644
+var/log/audit 755
+var/log/audit/audit.log 640

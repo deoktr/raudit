@@ -12,6 +12,6 @@ VSF_009 Fail
 VSF_010 Fail
 VSF_011 Fail
 VSF_012 Fail
-# fixture files are not owned by root
+# config files owned by the (non-root) test user
 VSF_013 Fail
 VSF_014 Fail

@@ -8,3 +8,6 @@ DOV_006 Pass
 DOV_007 Pass
 DOV_008 Pass
 DOV_009 Pass
+# ssl_curve_list offers X25519MLKEM768
+DOV_013 Pass
+# dovecot.conf 644 and key 600 in modes, root-owned

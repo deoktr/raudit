@@ -1,0 +1,26 @@
+# sysctl values in /proc/sys, hardened: checks without other fixture coverage.
+# kernel 6.12.0, boot/config without CONFIG_BPF_JIT_ALWAYS_ON (SYN_002).
+SYF_006 Pass
+SYF_007 Pass
+SYK_008 Pass
+SYK_011 Pass
+SYK_016 Pass
+SYK_020 Pass
+SYK_021 Pass
+SYK_027 Pass
+SYK_028 Pass
+SYK_040 Pass
+SYK_041 Pass
+SYN_002 Pass
+SYN_004 Pass
+SYN_064 Pass
+SYN_233 Pass
+SYN_234 Pass
+SYN_247 Pass
+SYN_257 Pass
+SYN_258 Pass
+SYN_259 Pass
+SYN_260 Pass
+SYN_351 Pass
+SYN_355 Pass
+SYU_001 Pass

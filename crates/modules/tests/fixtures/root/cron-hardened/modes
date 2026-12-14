@@ -1,0 +1,16 @@
+lib/systemd/system/cron.service 644
+lib/systemd/system/anacron.service 644
+etc/cron.d 700
+etc/cron.d/e2scrub_all 600
+etc/cron.hourly 700
+etc/cron.hourly/job 700
+etc/cron.daily 755
+etc/cron.daily/job 755
+etc/cron.weekly 755
+etc/cron.weekly/job 755
+etc/cron.monthly 755
+etc/cron.monthly/job 755
+etc/cron.yearly 755
+etc/cron.yearly/job 755
+etc/crontab 600
+etc/anacrontab 644

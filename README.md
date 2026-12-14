@@ -343,6 +343,7 @@ What is supported:
 - systemd-coredump and core dump limits.
 - Login banners (`/etc/issue`, `/etc/issue.net`, `/etc/motd`).
 - chrony.
+- systemd-timesyncd.
 - rsyslog.
 - Log files permissions and logrotate.
 - Unneeded services (Avahi, CUPS, rpcbind, NFS, Samba, SNMP, telnet...).
@@ -353,8 +354,12 @@ What is supported:
 - PostgreSQL.
 - ProFTPD.
 - Dovecot.
+- Postfix.
 - BIND.
+- Unbound.
 - IPsec (strongSwan and Libreswan).
+- WireGuard (wg-quick and systemd-networkd).
+- NetworkManager connection profiles.
 - vsftpd.
 - MySQL and MariaDB.
 - Redis.
@@ -366,7 +371,6 @@ Support planned:
 - Firejail.
 - Containerd kube
 - Fail2ban
-- Wireguard
 - firewalld
 - ufw
 - iptables

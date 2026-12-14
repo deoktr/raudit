@@ -8,7 +8,7 @@ PFT_005 Fail
 PFT_006 Fail
 PFT_007 Fail
 PFT_008 Fail
-# fixture files are not owned by root
+# config files owned by the (non-root) test user
 PFT_009 Fail
 # TLS disabled
 PFT_010 Fail

@@ -1,0 +1,8 @@
+smtpd_banner = $myhostname ESMTP $mail_name ($mail_version)
+mynetworks = 127.0.0.0/8, 0.0.0.0/0
+smtpd_relay_restrictions = permit_mynetworks, permit
+smtpd_tls_cert_file = /etc/ssl/private/mx.pem
+smtpd_tls_protocols = !SSLv2, !SSLv3
+smtpd_tls_ciphers = export
+smtpd_sasl_auth_enable = yes
+smtp_tls_security_level = none

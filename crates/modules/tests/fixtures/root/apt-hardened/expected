@@ -1,3 +1,16 @@
 # deb822 and one-line sources with signed-by keyrings that exist
 APT_017 Pass
 APT_020 Pass
+# unattended-upgrades not installed (Pass needs `apt-config dump`, live only)
+APT_022 Fail
+# sources, apt.conf and keyring files 644, keyring dirs 755, trusted.gpg 600
+APT_100 Pass
+APT_102 Pass
+APT_104 Pass
+APT_106 Pass
+APT_108 Pass
+APT_110 Pass
+APT_112 Pass
+APT_114 Pass
+APT_116 Pass
+# owner checks: files and dirs root-owned

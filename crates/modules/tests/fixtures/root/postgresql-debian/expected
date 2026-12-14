@@ -12,3 +12,5 @@ PGS_008 Pass
 PGS_009 Pass
 PGS_010 Pass
 PGS_011 Pass
+# files owned by the data directory owner (the fixture user), 640 in modes
+PGS_012 Pass

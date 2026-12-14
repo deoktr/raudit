@@ -1,0 +1,2 @@
+etc/apache2/apache2.conf 644
+etc/ssl/private/www.key 600

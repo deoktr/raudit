@@ -1,0 +1,6 @@
+etc/docker 755
+etc/docker/daemon.json 644
+etc/default/docker 644
+etc/sysconfig/docker 644
+etc/systemd/system/docker.service 644
+etc/systemd/system/docker.socket 644

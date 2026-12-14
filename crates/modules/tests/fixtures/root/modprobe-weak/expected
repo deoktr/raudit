@@ -1,0 +1,5 @@
+# world writable /etc/modprobe.d and config file, owned by the (non-root) test user
+KMD_001 Fail
+KMD_003 Fail
+KMD_002 Fail
+KMD_004 Fail

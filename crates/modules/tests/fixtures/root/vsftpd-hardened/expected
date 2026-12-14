@@ -12,3 +12,4 @@ VSF_010 Pass
 VSF_011 Pass
 VSF_012 Pass
 VSF_014 Pass
+# vsftpd.conf 644 in modes, root-owned

@@ -1,0 +1,10 @@
+etc/apt/sources.list 644
+etc/apt/sources.list.d/docker.list 644
+etc/apt/sources.list.d/debian.sources 644
+etc/apt/apt.conf 644
+etc/apt/apt.conf.d/20auto-upgrades 644
+etc/apt/keyrings 755
+etc/apt/keyrings/docker.asc 644
+etc/apt/trusted.gpg.d 755
+etc/apt/trusted.gpg.d/debian-archive.gpg 644
+etc/apt/trusted.gpg 600

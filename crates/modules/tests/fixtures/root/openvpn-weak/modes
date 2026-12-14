@@ -1,0 +1,4 @@
+etc/openvpn/server.conf 666
+etc/openvpn/client.conf 644
+etc/openvpn/static.conf 644
+etc/openvpn/server.key 644

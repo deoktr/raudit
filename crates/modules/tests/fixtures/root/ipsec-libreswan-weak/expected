@@ -10,3 +10,5 @@ IPS_006 Fail
 IPS_007 Fail
 IPS_009 Fail
 IPS_010 Fail
+# ipsec.conf and ipsec.secrets owned by the (non-root) test user
+IPS_008 Fail

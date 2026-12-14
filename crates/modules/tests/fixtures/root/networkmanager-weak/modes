@@ -1,0 +1,3 @@
+etc/NetworkManager/system-connections/cafe.nmconnection 600
+etc/NetworkManager/system-connections/legacy.nmconnection 600
+etc/NetworkManager/system-connections/corp.nmconnection 644

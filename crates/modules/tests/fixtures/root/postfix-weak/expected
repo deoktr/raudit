@@ -1,0 +1,18 @@
+# relay restrictions permit before rejecting
+PFX_001 Fail
+PFX_002 Fail
+PFX_003 Fail
+# disable_vrfy_command unset
+PFX_004 Fail
+# smtp service has no TLS
+PFX_005 Fail
+PFX_006 Fail
+# TLSv1 and TLSv1.1 left on, mandatory protocols unset
+PFX_007 Fail
+PFX_008 Fail
+# SASL without smtpd_tls_auth_only
+PFX_009 Fail
+# main.cf group writable
+PFX_010 Fail
+# key in smtpd_tls_cert_file, world readable
+PFX_011 Fail

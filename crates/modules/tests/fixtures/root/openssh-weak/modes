@@ -1,0 +1,8 @@
+etc/systemd/system/sshd.service 666
+etc/ssh 777
+etc/ssh/sshd_config 666
+etc/ssh/sshd_config.d/50-local.conf 666
+etc/ssh/ssh_host_rsa_key 644
+etc/ssh/ssh_host_ed25519_key.pub 666
+etc/ssh/ssh_host_ed25519_key 600
+etc/ssh/ssh_host_rsa_key.pub 644

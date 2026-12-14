@@ -1,0 +1,3 @@
+etc/postfix/main.cf 664
+etc/postfix/master.cf 644
+etc/ssl/private/mx.pem 644

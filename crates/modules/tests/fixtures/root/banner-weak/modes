@@ -1,0 +1,3 @@
+etc/motd 666
+etc/issue 644
+etc/issue.net 644

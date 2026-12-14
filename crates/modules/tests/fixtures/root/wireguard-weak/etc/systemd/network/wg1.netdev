@@ -1,0 +1,6 @@
+[NetDev]
+Name=wg1
+Kind=wireguard
+
+[WireGuard]
+PrivateKey=sJ4uOd1nYGs3Pe6SXrXhMq3mlxV0Al2yN7g2m+HnmWs=

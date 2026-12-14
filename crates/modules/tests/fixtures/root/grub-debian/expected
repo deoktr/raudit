@@ -1,3 +1,4 @@
 GRB_001 Pass
 # grub.cfg 444, as written by update-grub
 GRB_002 Fail
+# root-owned grub.cfg

@@ -12,3 +12,7 @@ RDS_011 Fail
 RDS_014 Fail
 RDS_015 Fail
 RDS_016 Fail
+# redis.conf owned by neither root nor redis owned by the (non-root) test user, redis.conf and
+# redis.key 644 in modes
+RDS_012 Fail
+RDS_013 Fail

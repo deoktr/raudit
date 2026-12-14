@@ -14,3 +14,5 @@ SVC_012 Fail
 SVC_013 Fail
 SVC_014 Fail
 SVC_015 Fail
+# local.service owned by the (non-root) test user
+SYD_002 Fail

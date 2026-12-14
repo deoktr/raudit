@@ -1,0 +1,4 @@
+etc/hostname 666
+etc/machine-id 644
+etc/hosts 666
+etc/resolv.conf 600

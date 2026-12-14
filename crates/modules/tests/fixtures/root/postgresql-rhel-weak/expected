@@ -10,3 +10,6 @@ PGS_008 Fail
 PGS_009 Fail
 PGS_010 Fail
 PGS_011 Fail
+# pg_hba.conf 666 in modes, postgresql.conf owned by neither root nor the
+# data directory owner owned by the (non-root) test user
+PGS_012 Fail

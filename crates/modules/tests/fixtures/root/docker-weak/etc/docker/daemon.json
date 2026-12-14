@@ -1,0 +1,7 @@
+{
+  "log-level": "debug",
+  "iptables": false,
+  "insecure-registries": ["registry.local:5000"],
+  "storage-opts": ["dm.basesize=20G"],
+  "userland-proxy": true
+}

@@ -1,0 +1,4 @@
+# /etc/modprobe.d holding no regular file (only a link to a directory, listed in
+# `symlinks` as git does not store empty directories): nothing to check
+KMD_003 Pass
+KMD_004 Pass

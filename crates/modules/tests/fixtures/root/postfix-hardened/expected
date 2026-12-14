@@ -1,0 +1,10 @@
+# PFX_010 and PFX_011 need root-owned files, covered by the weak fixture
+PFX_001 Pass
+PFX_002 Pass
+PFX_003 Pass
+PFX_004 Pass
+PFX_005 Pass
+PFX_006 Pass
+PFX_007 Pass
+PFX_008 Pass
+PFX_009 Pass

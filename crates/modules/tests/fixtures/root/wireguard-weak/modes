@@ -1,0 +1,3 @@
+etc/wireguard 755
+etc/wireguard/wg0.conf 644
+etc/systemd/network/wg1.netdev 644

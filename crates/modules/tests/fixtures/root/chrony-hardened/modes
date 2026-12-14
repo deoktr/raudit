@@ -1,1 +1,3 @@
 etc/chrony.keys 640
+etc/chrony.conf 644
+etc/chrony.d/nts.conf 644

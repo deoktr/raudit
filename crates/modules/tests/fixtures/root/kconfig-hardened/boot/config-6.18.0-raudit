@@ -1,0 +1,2 @@
+CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor,bpf"
+CONFIG_DEFAULT_MMAP_MIN_ADDR=65536

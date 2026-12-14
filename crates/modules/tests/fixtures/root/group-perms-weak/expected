@@ -1,0 +1,10 @@
+# files owned by the (non-root) test user: owner checks fail
+GRP_100 Fail
+GRP_102 Fail
+GRP_104 Fail
+GRP_107 Fail
+# group writable
+GRP_101 Fail
+# no shadow group: 600 expected, 640 is too loose
+GRP_103 Fail
+GRP_105 Fail

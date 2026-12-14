@@ -1,0 +1,13 @@
+# hardened permissions: passwd 644, shadow 640 with a shadow group, alice's
+# home 750 without world-writable files, no backups nor opasswd
+USR_014 Pass
+USR_015 Pass
+USR_101 Pass
+USR_106 Pass
+# missing files pass
+USR_102 Pass
+USR_103 Pass
+USR_104 Pass
+USR_105 Pass
+USR_108 Pass
+USR_109 Pass

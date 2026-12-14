@@ -1,0 +1,3 @@
+[connection]
+id=eth0
+type=ethernet

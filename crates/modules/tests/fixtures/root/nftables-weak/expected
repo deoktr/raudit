@@ -7,3 +7,5 @@ NFT_005 Fail
 NFT_006 Fail
 # firewalld enabled too
 NFT_008 Fail
+# nftables.conf 666 (`modes`)
+NFT_007 Fail

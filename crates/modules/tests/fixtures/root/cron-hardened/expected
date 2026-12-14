@@ -1,0 +1,18 @@
+# Debian cron.service and anacron.service, cron dirs 700/755, jobs 700/755,
+# crontab 600, all root-owned
+CRN_002 Pass
+CRN_004 Pass
+CRN_005 Pass
+CRN_008 Pass
+CRN_009 Pass
+CRN_012 Pass
+CRN_013 Pass
+CRN_016 Pass
+CRN_017 Pass
+CRN_020 Pass
+CRN_021 Pass
+CRN_024 Pass
+CRN_025 Pass
+CRN_028 Pass
+CRN_201 Pass
+CRN_203 Pass

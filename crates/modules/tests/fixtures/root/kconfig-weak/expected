@@ -1,0 +1,8 @@
+# /boot/config-<osrelease> with no MAC, lockdown, yama nor landlock LSM in
+# CONFIG_LSM and the arm32 mmap_min_addr (low for KNC_240, expected by KNC_311)
+KNC_233 Fail
+KNC_234 Fail
+KNC_235 Fail
+KNC_236 Fail
+KNC_240 Fail
+KNC_311 Pass

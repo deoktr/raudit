@@ -1,0 +1,6 @@
+# sudoers 440, sudoers.d 750, its drop-in 400; README is ignored by sudo
+# (dotted name), so its 666 mode does not count
+SUD_200 Pass
+SUD_202 Pass
+SUD_205 Pass
+# root-owned sudoers, sudoers.d and drop-ins

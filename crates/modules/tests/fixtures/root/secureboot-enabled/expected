@@ -1,0 +1,2 @@
+# SecureBoot efivar: 4 attribute bytes, then 1 (enabled)
+SCB_001 Pass

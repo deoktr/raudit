@@ -1,0 +1,7 @@
+etc/passwd 666
+etc/passwd- 666
+etc/shadow 644
+etc/shadow- 644
+etc/security/opasswd 644
+home/alice 777
+home/alice/sub/notes 666

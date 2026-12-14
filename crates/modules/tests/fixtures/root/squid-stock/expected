@@ -13,3 +13,4 @@ SQD_012 Pass
 SQD_013 Pass
 SQD_015 Pass
 SQD_016 Pass
+# squid.conf and conf.d 644 in modes, root-owned

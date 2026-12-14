@@ -16,3 +16,5 @@ USR_017 Warning
 USR_004 Pass
 # missing /etc/default/useradd
 USR_018 Warning
+# no /etc/passwd: its owner check passes
+USR_107 Pass

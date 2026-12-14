@@ -1,0 +1,8 @@
+# file owner and modes checks only (the others need a live `sshd -T`), modes
+# from `modes`, all root-owned
+SSH_046 Pass
+SSH_048 Pass
+SSH_050 Pass
+SSH_053 Pass
+SSH_054 Pass
+SSH_055 Pass

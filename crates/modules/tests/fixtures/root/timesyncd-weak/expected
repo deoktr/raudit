@@ -1,0 +1,5 @@
+# NTP= reset, only FallbackNTP
+TSD_001 Fail
+# chrony enabled too
+TSD_002 Fail
+TSD_003 Fail

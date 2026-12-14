@@ -1,0 +1,3 @@
+etc/usbguard/usbguard-daemon.conf 600
+etc/usbguard/rules.conf 600
+etc/usbguard/rules.d/keyboard.conf 600

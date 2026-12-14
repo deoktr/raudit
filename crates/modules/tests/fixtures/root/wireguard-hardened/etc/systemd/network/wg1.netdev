@@ -1,0 +1,12 @@
+[NetDev]
+Name=wg1
+Kind=wireguard
+
+[WireGuard]
+ListenPort=51821
+PrivateKeyFile=/etc/systemd/network/wg1.key
+
+[WireGuardPeer]
+PublicKey=mFz8D+0s2q0sTq0yVZb3R1fEd3pKpZ8HBkNaB7sW2Bg=
+PresharedKeyFile=/etc/systemd/network/wg1-peer.psk
+AllowedIPs=10.20.0.2/32

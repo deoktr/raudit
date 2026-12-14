@@ -1,2 +1,11 @@
 UPT_001 Pass
 SYD_001 Pass
+# no reboot-required marker
+SYT_001 Pass
+# hostname/machine-id/hosts/resolv.conf modes from `modes` (owner checks
+# SYT_002/004/006/008 can only pass when the tests run as root)
+SYT_003 Pass
+SYT_005 Pass
+SYT_007 Pass
+SYT_009 Pass
+# root-owned hostname, machine-id, hosts and resolv.conf

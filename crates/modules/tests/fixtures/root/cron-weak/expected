@@ -1,0 +1,35 @@
+# RHEL crond.service, cron dirs and files group or world writable,
+# all files owned by the (non-root) test user
+CRN_001 Fail
+CRN_002 Fail
+CRN_003 Fail
+CRN_004 Fail
+CRN_005 Fail
+CRN_006 Fail
+CRN_007 Fail
+CRN_008 Fail
+CRN_009 Fail
+CRN_010 Fail
+CRN_011 Fail
+CRN_012 Fail
+CRN_013 Fail
+CRN_014 Fail
+CRN_015 Fail
+CRN_016 Fail
+CRN_017 Fail
+CRN_018 Fail
+CRN_019 Fail
+CRN_020 Fail
+CRN_021 Fail
+CRN_022 Fail
+CRN_023 Fail
+CRN_024 Fail
+CRN_025 Fail
+CRN_026 Fail
+CRN_027 Fail
+CRN_028 Fail
+# anacron.service 600: exactly 644 wanted
+CRN_200 Fail
+CRN_201 Fail
+CRN_202 Fail
+CRN_203 Fail

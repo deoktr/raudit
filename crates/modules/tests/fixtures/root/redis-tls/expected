@@ -12,3 +12,7 @@ RDS_011 Pass
 RDS_014 Pass
 RDS_015 Pass
 RDS_016 Pass
+# redis.key 600 in modes, RDS_012 omitted: fixture files are not owned by
+# root nor redis
+RDS_013 Pass
+# config 640 in modes, redis.conf owned by the redis user

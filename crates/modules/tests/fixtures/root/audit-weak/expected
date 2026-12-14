@@ -3,6 +3,19 @@ AUD_010 Fail
 AUD_011 Fail
 AUD_012 Fail
 AUD_013 Fail
-AUD_014 Pass
+# mail sent to nobody
+AUD_014 Fail
 # SUSPEND
 AUD_015 Fail
+# /proc only has systemd
+AUD_001 Fail
+# files owned by the (non-root) test user: owner checks fail
+AUD_101 Fail
+AUD_103 Fail
+AUD_105 Fail
+AUD_107 Fail
+# auditd.conf and audit.rules 644, log dir 755, log 640
+AUD_102 Fail
+AUD_104 Fail
+AUD_106 Fail
+AUD_108 Fail

@@ -1,2 +1,4 @@
 # superusers/password commented out
 GRB_001 Fail
+# grub.cfg owned by the (non-root) test user
+GRB_003 Fail

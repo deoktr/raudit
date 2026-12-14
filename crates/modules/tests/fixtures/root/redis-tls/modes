@@ -1,0 +1,4 @@
+etc/redis/tls/redis.key 600
+etc/redis/redis.conf 640
+etc/redis/conf.d/acl.conf 640
+etc/redis/conf.d/tls.conf 640

@@ -10,3 +10,4 @@ MYS_007 Pass
 MYS_008 Pass
 MYS_009 Pass
 MYS_010 Pass
+# option files 644 in modes, 50-server.cnf owned by the mysql user

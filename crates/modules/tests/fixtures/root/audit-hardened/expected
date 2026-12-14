@@ -5,3 +5,11 @@ AUD_012 Pass
 AUD_013 Pass
 AUD_014 Pass
 AUD_015 Pass
+# auditd process in /proc
+AUD_001 Pass
+# auditd.conf and audit.rules 640, log dir 700, log 600
+AUD_102 Pass
+AUD_104 Pass
+AUD_106 Pass
+AUD_108 Pass
+# root-owned config, rules, log dir and log

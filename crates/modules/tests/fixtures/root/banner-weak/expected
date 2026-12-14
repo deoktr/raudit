@@ -4,3 +4,7 @@ BNR_001 Fail
 BNR_002 Fail
 # agetty escapes
 BNR_003 Fail
+# issue and issue.net owned by the (non-root) test user, motd root-owned but world-writable
+BNR_101 Fail
+BNR_102 Fail
+BNR_103 Fail

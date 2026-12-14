@@ -14,3 +14,6 @@ APA_011 Pass
 APA_012 Pass
 APA_013 Pass
 APA_018 Pass
+# apache2.conf 644 and www.key 600 in modes, root-owned
+APA_015 Pass
+APA_016 Pass

@@ -1,0 +1,7 @@
+[connection]
+id=legacy
+type=802-11-wireless
+
+[wifi-security]
+key-mgmt=none
+wep-key0=0123456789

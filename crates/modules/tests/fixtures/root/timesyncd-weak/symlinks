@@ -1,0 +1,2 @@
+etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service /lib/systemd/system/systemd-timesyncd.service
+etc/systemd/system/multi-user.target.wants/chrony.service /lib/systemd/system/chrony.service

@@ -5,5 +5,5 @@ CHR_002 Fail
 CHR_003 Fail
 CHR_004 Fail
 CHR_005 Fail
-# keyfile world readable, fixture files not owned by root
+# keyfile world readable, chrony.conf owned by the (non-root) test user
 CHR_006 Fail

@@ -1,0 +1,2 @@
+SHELL=/bin/sh
+1	5	cron.daily	run-parts --report /etc/cron.daily

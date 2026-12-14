@@ -7,3 +7,6 @@ HAP_007 Pass
 HAP_008 Pass
 HAP_009 Pass
 HAP_010 Pass
+# haproxy.cfg 644 and site.pem 600 in modes, root-owned
+HAP_012 Pass
+HAP_013 Pass

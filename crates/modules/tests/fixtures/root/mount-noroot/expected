@@ -1,3 +1,5 @@
 # / is not in /proc/mounts
 LUK_001 Warning
 MNT_046 Pass
+# no /dev/shm mount
+MNT_008 Fail

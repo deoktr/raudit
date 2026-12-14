@@ -1,0 +1,6 @@
+etc/wireguard 700
+etc/wireguard/wg0.conf 600
+etc/systemd/network/wg1.netdev 644
+etc/systemd/network/br0.netdev 644
+etc/systemd/network/wg1.key 640
+etc/systemd/network/wg1-peer.psk 640

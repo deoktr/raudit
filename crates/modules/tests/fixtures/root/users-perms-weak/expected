@@ -1,0 +1,16 @@
+# loose permissions everywhere, no shadow group so shadow files expect 600
+# files and home owned by the (non-root) test user, not root nor alice (4242): owner checks fail
+USR_013 Fail
+USR_100 Fail
+USR_102 Fail
+USR_104 Fail
+USR_107 Fail
+USR_109 Fail
+# alice's home 777, with a world-writable file one level down
+USR_014 Fail
+USR_015 Fail
+USR_101 Fail
+USR_103 Fail
+USR_105 Fail
+USR_106 Fail
+USR_108 Fail

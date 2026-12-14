@@ -1,3 +1,4 @@
 # RHEL grub2-setpassword user.cfg
 GRB_001 Pass
 GRB_002 Pass
+# root-owned grub.cfg

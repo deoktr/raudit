@@ -1,0 +1,4 @@
+# /etc/group 644, gshadow 640 and its backup 600 with a shadow group
+GRP_101 Pass
+GRP_103 Pass
+GRP_105 Pass

@@ -6,3 +6,9 @@ GRP_003 Warning
 GRP_004 Warning
 GRP_005 Warning
 GRP_006 Warning
+# missing gshadow and backups pass
+GRP_102 Pass
+GRP_103 Pass
+GRP_104 Pass
+GRP_105 Pass
+GRP_107 Pass

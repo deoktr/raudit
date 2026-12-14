@@ -1,0 +1,2 @@
+etc/dovecot/dovecot.conf 644
+etc/dovecot/private/dovecot.key 600

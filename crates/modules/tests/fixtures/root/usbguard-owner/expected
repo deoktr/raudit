@@ -1,0 +1,2 @@
+# hardened, but a rule file owned by the (non-root) test user
+USB_008 Fail

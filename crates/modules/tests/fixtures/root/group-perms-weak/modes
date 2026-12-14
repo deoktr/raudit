@@ -1,0 +1,4 @@
+etc/group 664
+etc/group- 644
+etc/gshadow 640
+etc/gshadow- 644
