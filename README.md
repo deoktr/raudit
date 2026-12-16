@@ -224,6 +224,9 @@ sections and filter the findings. The report `audit` object records the audit
 start and end time, its duration, and the user that started it, which the HTML
 report shows for each host.
 
+See the [user guide](docs/USAGE.md) for automation: systemd timer, `--fail-on`,
+AppArmor, and auditing backups or images with `--root`.
+
 ### Full usage
 
 Usage `raudit -h`:
@@ -248,6 +251,8 @@ Options:
           Minimum severity level to include (includes specified level and above) [env: SEVERITY=]
       --severity-exact [<SEVERITY_EXACT>...]
           Comma-separated list of exact severity levels to include [env: SEVERITY_EXACT=]
+      --fail-on <LEVEL>
+          Exit with code 3 when a check of LEVEL or above failed [env: FAIL_ON=]
       --log-level <LOG_LEVEL>
           Log level [env: LOG_LEVEL=] [default: info] [possible values: error, warn, info, debug, trace]
       --no-parallelization
@@ -458,6 +463,9 @@ The project is a Cargo workspace:
 - `rules` (`raudit-rules`) the security checks, built on top of the modules.
 - `xtask` development tasks (`cargo xtask <task>`), never shipped.
 
+See the [developer guide](docs/DEVELOPMENT.md) for the architecture, how to add
+checks and how to test them.
+
 ### Before committing
 
 The rules documentation in [`docs/rules`](docs/rules/) is generated from the
@@ -491,7 +499,7 @@ own child profile.
 Install the profile with:
 
 ```bash
-sudo install -m 0644 apparmor/raudit /etc/apparmor.d/raudit
+sudo install -m 0644 extras/apparmor/raudit /etc/apparmor.d/raudit
 sudo apparmor_parser -r /etc/apparmor.d/raudit
 ```
 

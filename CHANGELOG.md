@@ -10,6 +10,15 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+### Added
+
+- `--fail-on LEVEL` (`FAIL_ON`) exits with code 3 when a check of `LEVEL` or above failed, after the report is written
+- User guide (`docs/USAGE.md`) with automation examples: systemd timer and service (`extras/systemd`), AppArmor, auditing backups and images with `--root`
+
+### Changed
+
+- An invalid `--severity` or `--severity-exact` level exits with code 2 (invalid arguments) instead of 1
+
 ## [0.45.0] - 2026-12-16
 
 ### Added

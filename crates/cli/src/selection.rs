@@ -81,9 +81,9 @@ fn print_variants() {
     }
 }
 
-fn parse_severity(value: &str) -> Severity {
+pub fn parse_severity(value: &str) -> Severity {
     raudit::parse_severity(value).unwrap_or_else(|err| {
         eprintln!("{}", err);
-        std::process::exit(1);
+        std::process::exit(2);
     })
 }

@@ -98,6 +98,15 @@ const OPTS: &[Opt] = &[
     Opt {
         value_name: "LEVEL",
         ..opt(
+            "fail-on",
+            "FAIL_ON",
+            Kind::Value,
+            "Exit with code 3 when a check of LEVEL or above failed",
+        )
+    },
+    Opt {
+        value_name: "LEVEL",
+        ..opt(
             "log-level",
             "LOG_LEVEL",
             Kind::Value,
@@ -213,6 +222,7 @@ pub struct Cli {
     pub filters_exclude: Option<Vec<String>>,
     pub severity: Option<String>,
     pub severity_exact: Option<Vec<String>>,
+    pub fail_on: Option<String>,
     pub log_level: LogLevel,
     pub no_parallelization: bool,
     pub no_print_checks: bool,
@@ -411,6 +421,7 @@ fn parse_from(args: &[String], env: impl Fn(&str) -> Option<String>) -> Result<C
         filters_exclude: raw.list("filters-exclude"),
         severity: raw.value("severity"),
         severity_exact: raw.list("severity-exact"),
+        fail_on: raw.value("fail-on"),
         log_level,
         no_parallelization: raw.flag("no-parallelization"),
         no_print_checks: raw.flag("no-print-checks"),
@@ -524,11 +535,22 @@ mod tests {
     }
 
     #[test]
+    fn fail_on() {
+        assert_eq!(
+            parse(&["--fail-on", "high"], &[]).unwrap().fail_on.unwrap(),
+            "high"
+        );
+        let cli = parse(&[], &[("FAIL_ON", "low")]).unwrap();
+        assert_eq!(cli.fail_on.unwrap(), "low");
+    }
+
+    #[test]
     fn errors() {
         assert!(parse(&["--nope"], &[]).is_err());
         assert!(parse(&["--format", "xml"], &[]).is_err());
         assert!(parse(&["--severity", "high", "--severity-exact", "low"], &[]).is_err());
         assert!(parse(&["--root"], &[]).is_err());
+        assert!(parse(&["--fail-on"], &[]).is_err());
         assert!(parse(&["--no-time=1"], &[]).is_err());
     }
 }

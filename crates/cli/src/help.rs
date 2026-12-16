@@ -71,6 +71,18 @@ Severity:
     --severity high                 high and critical
     --severity-exact medium,high    exactly those two
 
+Exit codes:
+
+  0  the audit ran, whatever the results of the checks
+  1  runtime error (cannot write the report, invalid input report...)
+  2  invalid arguments
+  3  --fail-on LEVEL is set and a check of LEVEL or above failed
+
+  --fail-on uses the same levels as --severity, and is evaluated after the
+  report is written, so the report is always complete:
+
+    raudit --format json --fail-on high > report.json || alert
+
 Environment:
 
   Every flag has an env var counterpart accepting the same values:

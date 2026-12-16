@@ -15,7 +15,7 @@ exclude = [
 ]
 
 disable = ["MD033"]
-kxtend-enable = ["MD060"]
+extend-enable = ["MD060"]
 
 # markdown line break format
 [MD013]

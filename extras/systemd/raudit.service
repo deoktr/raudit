@@ -1,0 +1,36 @@
+# Daily rAudit run, see docs/USAGE.md "Scheduled audit with systemd".
+#
+# Install:
+#   sudo install -m 0644 raudit.service raudit.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now raudit.timer
+
+[Unit]
+Description=rAudit security configuration audit
+Documentation=https://github.com/deoktr/raudit
+After=local-fs.target
+
+[Service]
+Type=oneshot
+# The report is written by systemd through stdout, so raudit never opens a file
+# for writing: this keeps it compatible with the read-only AppArmor profile.
+StateDirectory=raudit
+StandardOutput=truncate:/var/lib/raudit/report.json
+StandardError=journal
+Environment=FORMAT=json NO_TIME=1 LOG_LEVEL=warn
+Environment=TAGS=server
+Environment=TAGS_EXCLUDE=paranoid
+# Mark the run failed (exit 3) when a high or critical check fails, react
+# with OnFailure= in an override.
+Environment=FAIL_ON=high
+ExecStart=/usr/bin/raudit
+
+# rAudit only reads the system: confine the unit too.
+Nice=19
+IOSchedulingClass=idle
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK

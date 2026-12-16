@@ -60,6 +60,9 @@ pub fn run() {
     let colored = !args.no_colors && !to_file;
     logger::init(args.log_level, colored);
 
+    // Validated before the audit, so a typo does not waste a whole run.
+    let fail_on = args.fail_on.as_deref().map(selection::parse_severity);
+
     let Some(builder) = selection::builder(&args) else {
         return;
     };
@@ -117,4 +120,28 @@ pub fn run() {
     if !args.no_time {
         eprintln!("took: {}", format_duration(now.elapsed()));
     }
+
+    if let Some(min) = fail_on {
+        let failed = failed_at_or_above(&report, min);
+        if failed > 0 {
+            eprintln!("{failed} failed check(s) of severity {min} or above");
+            std::process::exit(3);
+        }
+    }
+}
+
+/// Number of failed findings of severity `min` or above.
+fn failed_at_or_above(report: &raudit::Report, min: raudit::Severity) -> i32 {
+    let stats = report.stats();
+    [
+        (raudit::Severity::Informational, stats.fail_informational),
+        (raudit::Severity::Low, stats.fail_low),
+        (raudit::Severity::Medium, stats.fail_medium),
+        (raudit::Severity::High, stats.fail_high),
+        (raudit::Severity::Critical, stats.fail_critical),
+    ]
+    .into_iter()
+    .filter(|(level, _)| *level >= min)
+    .map(|(_, count)| count)
+    .sum()
 }
