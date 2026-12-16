@@ -1,0 +1,19 @@
+# id  status  reason (why the check does not pass)
+APA_001  fail
+APA_002  fail
+APA_003  fail
+APA_004  fail
+APA_005  pass
+APA_006  fail
+APA_007  fail
+APA_008  fail
+APA_009  fail
+APA_010  fail
+APA_011  fail
+APA_012  fail
+APA_013  fail
+APA_014  fail
+APA_015  fail
+APA_016  fail
+APA_017  pass
+APA_018  pass

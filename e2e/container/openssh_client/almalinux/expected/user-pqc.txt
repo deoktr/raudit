@@ -1,0 +1,8 @@
+# id  status  reason (why the check does not pass)
+SSC_001  fail     bob has no ~/.ssh/config, inherits weak system config
+SSC_003  fail     bob has no ~/.ssh/config, inherits weak system config
+SSC_004  fail     bob has no ~/.ssh/config, inherits weak system config
+SSC_005  fail     bob has no ~/.ssh/config, inherits weak system config
+SSC_201  pass
+SSC_202  fail     OpenSSH 9.9 < 10.6, no ssh-mldsa44-ed25519
+SSC_203  pass

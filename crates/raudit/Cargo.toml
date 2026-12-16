@@ -1,0 +1,24 @@
+[package]
+name = "raudit"
+description = "Linux security audit library"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+readme = "../../README.md"
+repository.workspace = true
+keywords = ["security", "audit", "linux", "ocsf", "compliance"]
+categories = ["os::linux-apis"]
+
+[dependencies]
+raudit-core.workspace = true
+raudit-rules.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

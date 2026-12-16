@@ -1,13 +1,13 @@
 //! MySQL and MariaDB server configuration collection.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, weak_ciphers};
 use crate::utils;
@@ -53,33 +53,33 @@ static MYSQL_CONFIG: State<MysqlConfig> = State::new("mysql configuration");
 
 static MYSQL_TLS_LIBRARY: State<TlsLibrary> = State::new("mysql TLS library");
 
-fn server_binary(name: &str) -> Option<PathBuf> {
-    utils::which(name).or_else(|| {
+fn server_binary(ctx: &Ctx, name: &str) -> Option<PathBuf> {
+    utils::which(ctx, name).or_else(|| {
         SERVER_DIRS
             .iter()
             .map(|dir| Path::new(dir).join(name))
-            .find(|path| path.rooted().is_file())
+            .find(|path| path.rooted(ctx).is_file())
     })
 }
 
 /// Get the TLS library of the server binary.
-fn get_mysql_tls_library() -> Result<TlsLibrary, String> {
+fn get_mysql_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
     let binary = SERVER_BINARIES
         .iter()
-        .find_map(|name| server_binary(name))
+        .find_map(|name| server_binary(ctx, name))
         .ok_or_else(|| "mysqld not found".to_string())?;
-    tls::linked_tls_library_of(&binary.rooted())
+    tls::linked_tls_library_of(ctx, &binary.rooted(ctx))
 }
 
 /// Init the TLS library the server runs with.
-pub fn init_mysql_tls_library() {
-    MYSQL_TLS_LIBRARY.init(get_mysql_tls_library);
+pub fn init_mysql_tls_library(ctx: &Ctx) {
+    MYSQL_TLS_LIBRARY.init(ctx, || get_mysql_tls_library(ctx));
 }
 
 /// Check that the server runs with a TLS library offering ML-KEM by default,
 /// MySQL and MariaDB have no option to select the key exchange groups.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    MYSQL_TLS_LIBRARY.with(|library| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_TLS_LIBRARY.with(ctx, |library| {
         utils::pass_or_fail(library.mlkem_by_default(), || {
             format!(
                 "`{}` offers no ML-KEM hybrid key exchange group by default",
@@ -90,10 +90,10 @@ pub fn check_tls_library_pqc() -> check::CheckReturn {
 }
 
 /// Skip if neither MySQL nor MariaDB server is installed.
-pub fn skip_no_mysql() -> bool {
+pub fn skip_no_mysql(ctx: &Ctx) -> bool {
     SERVER_BINARIES
         .iter()
-        .all(|name| server_binary(name).is_none())
+        .all(|name| server_binary(ctx, name).is_none())
 }
 
 /// Whether an option group applies to the server, version suffixed groups
@@ -135,14 +135,15 @@ fn clean_value(value: &str) -> String {
 }
 
 /// `.cnf` files of an `!includedir` directory, sorted by name.
-fn include_dir_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = rootfs::read_dir(dir)
+fn include_dir_files(ctx: &Ctx, dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = ctx
+        .read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
                 .map(|entry| entry.path())
                 .filter(|path| {
-                    path.rooted().is_file() && path.extension().is_some_and(|ext| ext == "cnf")
+                    path.rooted(ctx).is_file() && path.extension().is_some_and(|ext| ext == "cnf")
                 })
                 .collect()
         })
@@ -215,8 +216,8 @@ fn parse_option_file(
     }
 }
 
-fn file_meta(path: &Path) -> Option<FileMeta> {
-    rootfs::metadata(path).ok().map(|metadata| FileMeta {
+fn file_meta(ctx: &Ctx, path: &Path) -> Option<FileMeta> {
+    ctx.metadata(path).ok().map(|metadata| FileMeta {
         path: path.to_path_buf(),
         mode: metadata.mode() & 0o7777,
         uid: metadata.uid(),
@@ -224,8 +225,8 @@ fn file_meta(path: &Path) -> Option<FileMeta> {
 }
 
 /// Uid of the `mysql` user from `/etc/passwd`.
-fn mysql_uid() -> Option<u32> {
-    rootfs::read_to_string("/etc/passwd")
+fn mysql_uid(ctx: &Ctx) -> Option<u32> {
+    ctx.read_to_string("/etc/passwd")
         .ok()?
         .lines()
         .find_map(|line| {
@@ -236,7 +237,7 @@ fn mysql_uid() -> Option<u32> {
         })
 }
 
-fn get_mysql_config() -> Result<MysqlConfig, String> {
+fn get_mysql_config(ctx: &Ctx) -> Result<MysqlConfig, String> {
     let mut options = HashMap::new();
     let mut read_files = Vec::new();
     for path in CONF_PATHS {
@@ -244,8 +245,8 @@ fn get_mysql_config() -> Result<MysqlConfig, String> {
             Path::new(path),
             &mut options,
             &mut read_files,
-            &|path| rootfs::read_to_string(path).ok(),
-            &include_dir_files,
+            &|path| ctx.read_to_string(path).ok(),
+            &|x| include_dir_files(ctx, x),
             0,
         );
     }
@@ -257,16 +258,16 @@ fn get_mysql_config() -> Result<MysqlConfig, String> {
         options,
         files: read_files
             .iter()
-            .filter_map(|path| file_meta(path))
+            .filter_map(|path| file_meta(ctx, path))
             .collect(),
-        mariadb: server_binary("mariadbd").is_some(),
-        server_uid: mysql_uid(),
+        mariadb: server_binary(ctx, "mariadbd").is_some(),
+        server_uid: mysql_uid(ctx),
     })
 }
 
 /// Init the MySQL or MariaDB server configuration.
-pub fn init_mysql_config() {
-    MYSQL_CONFIG.init(get_mysql_config);
+pub fn init_mysql_config(ctx: &Ctx) {
+    MYSQL_CONFIG.init(ctx, || get_mysql_config(ctx));
 }
 
 /// Parse a boolean option value.
@@ -317,8 +318,8 @@ fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn
 }
 
 /// Check that `skip-grant-tables` is not set.
-pub fn check_grant_tables() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_grant_tables(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         result(!config.bool_option("skip_grant_tables", false), || {
             "`skip-grant-tables` is set".to_string()
         })
@@ -326,8 +327,8 @@ pub fn check_grant_tables() -> check::CheckReturn {
 }
 
 /// Check that `LOAD DATA LOCAL` is disabled, on by default in MariaDB.
-pub fn check_local_infile() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_local_infile(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         result(
             !config.bool_option("local_infile", config.mariadb),
             || match config.get("local_infile") {
@@ -339,8 +340,8 @@ pub fn check_local_infile() -> check::CheckReturn {
 }
 
 /// Check that symbolic links are disabled, on by default in MariaDB.
-pub fn check_symbolic_links() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_symbolic_links(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         result(
             !config.bool_option("symbolic_links", config.mariadb),
             || match config.get("symbolic_links") {
@@ -354,8 +355,8 @@ pub fn check_symbolic_links() -> check::CheckReturn {
 /// Check that file import and export is restricted to a directory, or
 /// disabled with `NULL`. The MySQL packages default to
 /// `/var/lib/mysql-files`, MariaDB to no restriction.
-pub fn check_secure_file_priv() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| match config.get("secure_file_priv") {
+pub fn check_secure_file_priv(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| match config.get("secure_file_priv") {
         Some(value) => result(!value.is_empty(), || {
             "`secure-file-priv` is empty, files can be read and written anywhere".to_string()
         }),
@@ -366,8 +367,8 @@ pub fn check_secure_file_priv() -> check::CheckReturn {
 }
 
 /// Check that clients must connect with TLS or a local socket.
-pub fn check_require_secure_transport() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_require_secure_transport(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         result(
             config.bool_option("require_secure_transport", false),
             || "`require-secure-transport` is off".to_string(),
@@ -378,8 +379,8 @@ pub fn check_require_secure_transport() -> check::CheckReturn {
 /// Check that no protocol older than TLS 1.2 is enabled. MySQL 8.0.28+
 /// enables only TLSv1.2 and TLSv1.3 when `tls_version` is unset, MariaDB
 /// enables TLSv1.1 too in older releases.
-pub fn check_no_weak_protocols() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| match config.tls_versions() {
+pub fn check_no_weak_protocols(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| match config.tls_versions() {
         Some(versions) => {
             let weak: Vec<String> = versions
                 .into_iter()
@@ -400,8 +401,8 @@ pub fn check_no_weak_protocols() -> check::CheckReturn {
 }
 
 /// Check that TLS 1.3 is enabled, it is when `tls_version` is unset.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| match config.tls_versions() {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| match config.tls_versions() {
         Some(versions) => result(
             versions.iter().any(|v| v.eq_ignore_ascii_case("TLSv1.3")),
             || format!("TLSv1.3 not in `tls-version={}`", versions.join(",")),
@@ -412,8 +413,8 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
 
 /// Check that the TLS 1.2 cipher list enables no weak cipher, unset uses
 /// the server defaults which exclude them.
-pub fn check_no_weak_ciphers() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_no_weak_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         let weak = config
             .get("ssl_cipher")
             .map(weak_ciphers)
@@ -426,8 +427,8 @@ pub fn check_no_weak_ciphers() -> check::CheckReturn {
 
 /// Check that new passwords are not hashed with the SHA-1 based
 /// `mysql_native_password` or the pre-4.1 hash.
-pub fn check_password_hashing() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_password_hashing(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         let mut failures = Vec::new();
         if let Some(plugin) = config.get("default_authentication_plugin")
             && plugin.trim().eq_ignore_ascii_case("mysql_native_password")
@@ -454,8 +455,8 @@ pub fn check_password_hashing() -> check::CheckReturn {
 
 /// Check that user defined functions without the expected symbols can not
 /// be loaded.
-pub fn check_no_suspicious_udfs() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_no_suspicious_udfs(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         result(!config.bool_option("allow_suspicious_udfs", false), || {
             "`allow-suspicious-udfs` is on".to_string()
         })
@@ -464,8 +465,8 @@ pub fn check_no_suspicious_udfs() -> check::CheckReturn {
 
 /// Check that option files are owned by root or the `mysql` user, and not
 /// writable by group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    MYSQL_CONFIG.with(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    MYSQL_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = config
             .files
             .iter()

@@ -1,6 +1,6 @@
+use raudit_core::Ctx;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 const GROUP_PATH: &str = "/etc/group";
 const SHADOW_PATH: &str = "/etc/gshadow";
@@ -58,15 +58,16 @@ fn parse_group(content: String) -> Groups {
 }
 
 /// Get groups from `/etc/group`.
-fn get_group() -> Result<Groups, String> {
-    let content = rootfs::read_to_string(GROUP_PATH)
+fn get_group(ctx: &Ctx) -> Result<Groups, String> {
+    let content = ctx
+        .read_to_string(GROUP_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", GROUP_PATH, err))?;
     Ok(parse_group(content))
 }
 
 /// Init groups from `/etc/group`.
-pub fn init_group() {
-    GROUPS.init(get_group);
+pub fn init_group(ctx: &Ctx) {
+    GROUPS.init(ctx, || get_group(ctx));
 }
 
 /// Ensure no usable group password in `/etc/gshadow`.
@@ -75,8 +76,8 @@ pub fn init_group() {
 /// (`!`/`*` prefix, what `gpasswd -r` and the distro tooling produce) or
 /// empty (no password). Only a real password hash is an attack vector, it
 /// lets anyone holding it switch into the group via `newgrp`.
-pub fn no_usable_gshadow_passwords() -> check::CheckReturn {
-    let content = match rootfs::read_to_string(SHADOW_PATH) {
+pub fn no_usable_gshadow_passwords(ctx: &Ctx) -> check::CheckReturn {
+    let content = match ctx.read_to_string(SHADOW_PATH) {
         Ok(content) => content,
         Err(err) => {
             return match err.kind() {
@@ -116,8 +117,8 @@ pub fn no_usable_gshadow_passwords() -> check::CheckReturn {
 /// password) or locked (`!`/`*`). Only a real hash is reported, it is a
 /// world-readable shared credential: anyone with it assumes the group's
 /// privileges via `newgrp`, bypassing the membership list.
-pub fn no_password_in_group() -> check::CheckReturn {
-    GROUPS.with(|groups| {
+pub fn no_password_in_group(ctx: &Ctx) -> check::CheckReturn {
+    GROUPS.with(ctx, |groups| {
         let g: Vec<String> = groups
             .iter()
             .filter(|group| {
@@ -139,8 +140,8 @@ pub fn no_password_in_group() -> check::CheckReturn {
 }
 
 /// Ensure that only root has GID 0.
-pub fn one_gid_zero() -> check::CheckReturn {
-    GROUPS.with(|groups| {
+pub fn one_gid_zero(ctx: &Ctx) -> check::CheckReturn {
+    GROUPS.with(ctx, |groups| {
         let g: Vec<String> = groups
             .iter()
             .filter(|group| group.gid == 0 && group.name != "root")
@@ -156,8 +157,8 @@ pub fn one_gid_zero() -> check::CheckReturn {
 }
 
 /// Ensure no duplicate GIDs exist.
-pub fn no_dup_gid() -> check::CheckReturn {
-    GROUPS.with(|groups| {
+pub fn no_dup_gid(ctx: &Ctx) -> check::CheckReturn {
+    GROUPS.with(ctx, |groups| {
         let g: Vec<String> = groups
             .iter()
             .filter(|group| groups.iter().filter(|g| g.gid == group.gid).count() > 1)
@@ -173,8 +174,8 @@ pub fn no_dup_gid() -> check::CheckReturn {
 }
 
 /// Ensure no duplicate group names exist.
-pub fn no_dup_name() -> check::CheckReturn {
-    GROUPS.with(|groups| {
+pub fn no_dup_name(ctx: &Ctx) -> check::CheckReturn {
+    GROUPS.with(ctx, |groups| {
         let g: Vec<String> = groups
             .iter()
             .filter(|group| groups.iter().filter(|g| g.name == group.name).count() > 1)
@@ -206,8 +207,8 @@ fn group_no_members(groups: &Groups, group_name: &str) -> check::CheckReturn {
 }
 
 /// Ensure group is empty, or missing.
-pub fn no_members(group_name: &str) -> check::CheckReturn {
-    GROUPS.with(|groups| group_no_members(groups, group_name))
+pub fn no_members(ctx: &Ctx, group_name: &str) -> check::CheckReturn {
+    GROUPS.with(ctx, |groups| group_no_members(groups, group_name))
 }
 
 #[cfg(test)]

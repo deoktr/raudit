@@ -1,10 +1,9 @@
 //! TLS library detection and helpers shared by the TLS servers modules.
 
+use raudit_core::Ctx;
 use std::path::Path;
 use std::process;
 use std::process::Stdio;
-
-use raudit_core::rootfs;
 
 use crate::utils;
 
@@ -150,8 +149,8 @@ pub fn weak_ciphers(value: &str) -> Vec<String> {
 }
 
 /// Shared libraries a binary is linked against, from `ldd`.
-fn linked_libraries(binary: &Path) -> Result<Vec<String>, String> {
-    rootfs::live()?;
+fn linked_libraries(ctx: &Ctx, binary: &Path) -> Result<Vec<String>, String> {
+    ctx.live()?;
     let output = process::Command::new("ldd")
         .stdin(Stdio::null())
         .arg(binary)
@@ -203,28 +202,28 @@ fn dotted_version_len(bytes: &[u8]) -> Option<usize> {
 
 /// Get the TLS library a binary from `$PATH` is linked against, its version is read
 /// from the version string embedded in libssl or libcrypto.
-pub fn linked_tls_library(name: &str) -> Result<TlsLibrary, String> {
-    let binary = utils::which(name).ok_or_else(|| format!("{} not found", name))?;
-    linked_tls_library_of(&binary)
+pub fn linked_tls_library(ctx: &Ctx, name: &str) -> Result<TlsLibrary, String> {
+    let binary = utils::which(ctx, name).ok_or_else(|| format!("{} not found", name))?;
+    linked_tls_library_of(ctx, &binary)
 }
 
 /// Get the TLS library linked by the first existing file of `paths`, a
 /// binary out of `$PATH` or a module loaded by the server, such as Apache
 /// `mod_ssl.so`.
-pub fn linked_tls_library_at(paths: &[&str]) -> Result<TlsLibrary, String> {
+pub fn linked_tls_library_at(ctx: &Ctx, paths: &[&str]) -> Result<TlsLibrary, String> {
     let binary = paths
         .iter()
-        .map(rootfs::resolve)
+        .map(|path| ctx.resolve(path))
         .find(|path| path.is_file())
         .ok_or_else(|| format!("none of {} found", paths.join(", ")))?;
-    linked_tls_library_of(&binary)
+    linked_tls_library_of(ctx, &binary)
 }
 
 /// Get the TLS library a binary or shared object is linked against, its
 /// version is read from the version string embedded in libssl or libcrypto.
-pub fn linked_tls_library_of(binary: &Path) -> Result<TlsLibrary, String> {
+pub fn linked_tls_library_of(ctx: &Ctx, binary: &Path) -> Result<TlsLibrary, String> {
     let name = binary.display();
-    let libraries: Vec<String> = linked_libraries(binary)?
+    let libraries: Vec<String> = linked_libraries(ctx, binary)?
         .into_iter()
         .filter(|path| {
             let name = Path::new(path)
@@ -241,7 +240,7 @@ pub fn linked_tls_library_of(binary: &Path) -> Result<TlsLibrary, String> {
         )));
     }
     for path in &libraries {
-        if let Ok(content) = rootfs::read(path)
+        if let Ok(content) = ctx.read(path)
             && let Some(library) = library_version_in(&content)
         {
             return Ok(library);

@@ -3,14 +3,14 @@
 //! Reads `vsftpd.conf`: one `option=value` per line, `#` comments, the last
 //! value of an option wins. Unset options take the vsftpd 3.0.5 defaults.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, weak_ciphers};
 use crate::utils;
@@ -56,8 +56,8 @@ fn is_yes(value: &str) -> bool {
 }
 
 /// Skip if vsftpd is not installed.
-pub fn skip_no_vsftpd() -> bool {
-    utils::which("vsftpd").is_none()
+pub fn skip_no_vsftpd(ctx: &Ctx) -> bool {
+    utils::which(ctx, "vsftpd").is_none()
 }
 
 /// Parse a `vsftpd.conf` content.
@@ -75,19 +75,20 @@ pub fn parse_config(file: &Path, content: &str) -> Config {
     }
 }
 
-fn read_config() -> Result<Config, String> {
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
     let path = VSFTPD_CONF_PATHS
         .iter()
-        .find(|path| Path::new(path).rooted().is_file())
+        .find(|path| Path::new(path).rooted(ctx).is_file())
         .ok_or_else(|| format!("no configuration file in: {}", VSFTPD_CONF_PATHS.join(", ")))?;
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read `{}`: {}", path, err))?;
     Ok(parse_config(Path::new(path), &content))
 }
 
 /// Init the vsftpd configuration.
-pub fn init_vsftpd_config() {
-    VSFTPD_CONFIG.init(read_config);
+pub fn init_vsftpd_config(ctx: &Ctx) {
+    VSFTPD_CONFIG.init(ctx, || read_config(ctx));
 }
 
 fn result(failures: Vec<String>) -> check::CheckReturn {
@@ -99,19 +100,19 @@ fn result(failures: Vec<String>) -> check::CheckReturn {
 }
 
 /// Run `failure` on the configuration, fail with the message returned.
-fn check_config<F>(failure: F) -> check::CheckReturn
+fn check_config<F>(ctx: &Ctx, failure: F) -> check::CheckReturn
 where
     F: Fn(&Config) -> Option<String>,
 {
-    VSFTPD_CONFIG.with(|config| result(failure(config).into_iter().collect()))
+    VSFTPD_CONFIG.with(ctx, |config| result(failure(config).into_iter().collect()))
 }
 
 /// Run `failure` when TLS is enabled, fail otherwise.
-fn check_tls<F>(failure: F) -> check::CheckReturn
+fn check_tls<F>(ctx: &Ctx, failure: F) -> check::CheckReturn
 where
     F: Fn(&Config) -> Option<String>,
 {
-    check_config(|config| {
+    check_config(ctx, |config| {
         if config.bool("ssl_enable", false) {
             failure(config)
         } else {
@@ -121,15 +122,15 @@ where
 }
 
 /// Check that TLS is enabled.
-pub fn check_ssl_enable() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_ssl_enable(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         (!config.bool("ssl_enable", false)).then(|| "`ssl_enable` is not YES".to_string())
     })
 }
 
 /// Check that local users must use TLS for the login and the data transfers.
-pub fn check_ssl_forced() -> check::CheckReturn {
-    check_tls(|config| {
+pub fn check_ssl_forced(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| {
         let off: Vec<&str> = ["force_local_logins_ssl", "force_local_data_ssl"]
             .into_iter()
             .filter(|name| !config.bool(name, true))
@@ -139,8 +140,8 @@ pub fn check_ssl_forced() -> check::CheckReturn {
 }
 
 /// Check that no protocol older than TLS 1.2 is enabled.
-pub fn check_ssl_protocols() -> check::CheckReturn {
-    check_tls(|config| {
+pub fn check_ssl_protocols(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| {
         let weak: Vec<&str> = ["ssl_sslv2", "ssl_sslv3", "ssl_tlsv1", "ssl_tlsv1_1"]
             .into_iter()
             .filter(|name| config.bool(name, false))
@@ -150,16 +151,16 @@ pub fn check_ssl_protocols() -> check::CheckReturn {
 }
 
 /// Check that TLS 1.3 is not disabled.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    check_tls(|config| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| {
         (!config.bool("ssl_tlsv1_3", true)).then(|| "`ssl_tlsv1_3` set to NO".to_string())
     })
 }
 
 /// Check that `ssl_ciphers` is set with no weak cipher, the default is
 /// `DES-CBC3-SHA`.
-pub fn check_ssl_ciphers() -> check::CheckReturn {
-    check_tls(|config| match config.get("ssl_ciphers") {
+pub fn check_ssl_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| match config.get("ssl_ciphers") {
         Some(value) => {
             let weak = weak_ciphers(value);
             (!weak.is_empty()).then(|| format!("weak ciphers: {}", weak.join(", ")))
@@ -169,8 +170,8 @@ pub fn check_ssl_ciphers() -> check::CheckReturn {
 }
 
 /// Check that anonymous login is disabled.
-pub fn check_no_anonymous() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_anonymous(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         config
             .bool("anonymous_enable", false)
             .then(|| "`anonymous_enable=YES`".to_string())
@@ -178,8 +179,8 @@ pub fn check_no_anonymous() -> check::CheckReturn {
 }
 
 /// Check that anonymous users cannot write.
-pub fn check_no_anonymous_write() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_anonymous_write(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         if !config.bool("anonymous_enable", false) || !config.bool("write_enable", false) {
             return None;
         }
@@ -196,14 +197,14 @@ pub fn check_no_anonymous_write() -> check::CheckReturn {
 }
 
 /// User names listed in a file, one per line.
-fn list_has_user(path: &str, user: &str) -> bool {
-    rootfs::read_to_string(path)
+fn list_has_user(ctx: &Ctx, path: &str, user: &str) -> bool {
+    ctx.read_to_string(path)
         .is_ok_and(|content| content.lines().map(str::trim).any(|line| line == user))
 }
 
 /// Whether a `pam_listfile` line of the PAM service denies `user`.
-fn pam_denies(service: &str, user: &str) -> bool {
-    let Ok(content) = rootfs::read_to_string(format!("/etc/pam.d/{}", service)) else {
+fn pam_denies(ctx: &Ctx, service: &str, user: &str) -> bool {
+    let Ok(content) = ctx.read_to_string(format!("/etc/pam.d/{}", service)) else {
         return false;
     };
     content
@@ -223,9 +224,9 @@ fn pam_denies(service: &str, user: &str) -> bool {
                 return false;
             };
             if words.contains(&"sense=deny") {
-                list_has_user(file, user)
+                list_has_user(ctx, file, user)
             } else if words.contains(&"sense=allow") {
-                !list_has_user(file, user)
+                !list_has_user(ctx, file, user)
             } else {
                 false
             }
@@ -234,14 +235,14 @@ fn pam_denies(service: &str, user: &str) -> bool {
 
 /// Check that `root` cannot log in: no local users, denied by the
 /// `userlist_file`, or by a `pam_listfile` line of the PAM service.
-pub fn check_root_login() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_root_login(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         if !config.bool("local_enable", false) {
             return None;
         }
         if config.bool("userlist_enable", false) {
             let file = config.get("userlist_file").unwrap_or(DEFAULT_USERLIST_FILE);
-            let listed = list_has_user(file, "root");
+            let listed = list_has_user(ctx, file, "root");
             if listed == config.bool("userlist_deny", true) {
                 return None;
             }
@@ -249,7 +250,7 @@ pub fn check_root_login() -> check::CheckReturn {
         let service = config
             .get("pam_service_name")
             .unwrap_or(DEFAULT_PAM_SERVICE);
-        (!pam_denies(service, "root")).then(|| {
+        (!pam_denies(ctx, service, "root")).then(|| {
             format!(
                 "`root` is neither denied by `userlist_file` nor by `pam_listfile` in `/etc/pam.d/{}`",
                 service
@@ -259,8 +260,8 @@ pub fn check_root_login() -> check::CheckReturn {
 }
 
 /// Check that local users are jailed in their home directory.
-pub fn check_chroot_local_user() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_chroot_local_user(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         (config.bool("local_enable", false) && !config.bool("chroot_local_user", false))
             .then(|| "`chroot_local_user` is not YES".to_string())
     })
@@ -268,23 +269,23 @@ pub fn check_chroot_local_user() -> check::CheckReturn {
 
 /// Check that the banner does not show the version: `ftpd_banner` or
 /// `banner_file` replaces the default `(vsFTPd x.y.z)`.
-pub fn check_banner() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_banner(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         (config.get("ftpd_banner").is_none() && config.get("banner_file").is_none())
             .then(|| "neither `ftpd_banner` nor `banner_file` is set".to_string())
     })
 }
 
 /// Check that the transfers are logged.
-pub fn check_xferlog() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_xferlog(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         (!config.bool("xferlog_enable", false)).then(|| "`xferlog_enable` is not YES".to_string())
     })
 }
 
 /// Check that the connection origin checks are not disabled.
-pub fn check_no_promiscuous() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_promiscuous(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let on: Vec<&str> = ["pasv_promiscuous", "port_promiscuous"]
             .into_iter()
             .filter(|name| config.bool(name, false))
@@ -295,8 +296,8 @@ pub fn check_no_promiscuous() -> check::CheckReturn {
 
 /// Check that files uploaded by local users are not writable by group and
 /// others: `local_umask` has the `022` bits, the default is `077`.
-pub fn check_local_umask() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_local_umask(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let value = config.get("local_umask")?;
         match u32::from_str_radix(value, 8) {
             Ok(umask) if umask & 0o022 == 0o022 => None,
@@ -307,10 +308,10 @@ pub fn check_local_umask() -> check::CheckReturn {
 
 /// Check that the configuration file is owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let path = config.file.display();
-        match rootfs::metadata(&config.file) {
+        match ctx.metadata(&config.file) {
             Ok(m) if m.uid() != 0 => Some(format!("`{}` is owned by uid {}", path, m.uid())),
             Ok(m) if m.mode() & 0o022 != 0 => Some(format!(
                 "`{}` has permissions {:o}",
@@ -323,19 +324,19 @@ pub fn check_config_permissions() -> check::CheckReturn {
     })
 }
 
-fn get_vsftpd_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library_at(&VSFTPD_BINARY_PATHS)
+fn get_vsftpd_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library_at(ctx, &VSFTPD_BINARY_PATHS)
 }
 
 /// Init the TLS library vsftpd is linked against.
-pub fn init_vsftpd_tls_library() {
-    VSFTPD_TLS_LIBRARY.init(get_vsftpd_tls_library);
+pub fn init_vsftpd_tls_library(ctx: &Ctx) {
+    VSFTPD_TLS_LIBRARY.init(ctx, || get_vsftpd_tls_library(ctx));
 }
 
 /// Check that vsftpd is linked against a TLS library offering ML-KEM by
 /// default, vsftpd has no option to set the key exchange groups.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    VSFTPD_TLS_LIBRARY.with(|library| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    VSFTPD_TLS_LIBRARY.with(ctx, |library| {
         if library.mlkem_by_default() {
             (check::CheckState::Pass, Some(library.name()))
         } else {

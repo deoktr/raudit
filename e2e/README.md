@@ -1,6 +1,7 @@
 # End-to-end tests
 
-Two kinds of e2e tests, both compare raudit JSON output against baselines:
+Two kinds of e2e tests, both compare raudit JSON output against lists of
+expected check statuses:
 
 - **QEMU VM**: full-system audit of hardened and insecure Ubuntu, Debian and
   AlmaLinux VMs.
@@ -23,10 +24,10 @@ surfaced in [findings_almalinux.md](findings_almalinux.md).
 
 ```bash
 just e2e_install_deps   # install QEMU and dependencies
-just e2e_hardened       # test hardened VM and compare JSON to baseline
-just e2e_insecure       # test insecure VM and compare JSON to baseline
-just e2e_all            # test both VMs and compare JSON to baselines
-just e2e_update         # test both VMs and save output as new baselines
+just e2e_hardened       # test hardened VM against its expected list
+just e2e_insecure       # test insecure VM against its expected list
+just e2e_all            # test both VMs against their expected lists
+just e2e_update         # test both VMs and review proposed lists
 ```
 
 Or directly:
@@ -41,7 +42,7 @@ python3 e2e/qemu_test.py all --update-baselines
 
 Each distro has one directory under `e2e/qemu/<distro>/`, with its setup scripts
 (`hardened-setup.sh`, `insecure-setup.sh`), its generated SSH keys (`keys/`) and
-its expected baselines (`expected/`):
+its expected check lists (`expected/`):
 
 | distro             | release         | cloud image                                     | notes                                                   |
 | ------------------ | --------------- | ----------------------------------------------- | ------------------------------------------------------- |
@@ -100,7 +101,7 @@ python3 e2e/qemu_test.py all --distro debian_13 --update-baselines
 ```
 
 The hardened scripts are not tuned per distro: they harden as far as the system
-allows, so the baselines show which measures rAudit sees as effective. Every
+allows, so the expected lists show which measures rAudit sees as effective. Every
 hardened profile:
 
 - configures the OpenSSH client (`SSC_*`) in
@@ -148,7 +149,7 @@ hardened profile:
    (so `SYT_010` does not race it), then runs it
 8. Collects JSON output
 9. Shuts down VMs
-10. Compares JSON output against expected baselines in
+10. Compares the check statuses against the expected lists in
     `e2e/qemu/<distro>/expected/`
 
 ### Requirements
@@ -162,23 +163,34 @@ hardened profile:
   release CI, so the same binary runs in every guest)
 - KVM support (`/dev/kvm`) recommended for performance
 
-### Baselines
+### Expected lists
 
-Expected JSON outputs are stored in `e2e/qemu/<distro>/expected/`. Each profile
-has a baseline file (`hardened.json`, `insecure.json`). Tests fail if the output
-differs from the baseline.
+Each profile has a hand-checked list of the checks raudit must report and their
+status, `e2e/qemu/<distro>/expected/<profile>.txt` (`hardened.txt`,
+`insecure.txt`), one check per line:
 
-Timestamps, the audit object (`start_time`, `end_time`, `duration`, `username`),
-the reporter host, the affected resources (their `name`/`hostname` is the
-per-run container id or the machine hostname), and the raudit version
-(`metadata.product.version`) are stripped before saving, so baselines only
-change when check results actually change.
+```
+# id  status  reason (why the check does not pass)
+SSH_001  pass
+SSH_038  fail     openssh 9.2 has no mlkem768x25519-sha256
+```
 
-To generate or update baselines after intentional changes:
+The status is `pass`, `fail` or `warning`, the optional reason documents why a
+check does not pass. Only the status is compared, not messages, titles,
+severities or order. A test fails on a wrong status, on a check reported but
+not listed (a new check must be added on purpose) and on a listed check that is
+no longer reported.
+
+To review the lists after intentional changes:
 
 ```bash
 just e2e_update
 ```
+
+`--update-baselines` shows the diff between each list and the one the new
+output gives (keeping the reasons of the checks whose status did not change)
+and asks before writing it. Check every changed status against the setup
+scripts before accepting.
 
 ### Adding a new distro
 
@@ -186,9 +198,10 @@ just e2e_update
    (`hardened-setup.sh`, `insecure-setup.sh`).
 2. Register it in the `DISTROS` dict of `e2e/qemu_test.py` (release, cloud image
    URL and file name, SSH user and password).
-3. Generate the baselines:
+3. Generate the expected lists:
    `python3 e2e/qemu_test.py all --distro <distro> --update-baselines`, they are
-   saved in `e2e/qemu/<distro>/expected/`.
+   saved in `e2e/qemu/<distro>/expected/`. Check every status against the setup
+   scripts and give a reason for each check that does not pass.
 
 ## Container tests (single application)
 
@@ -197,12 +210,13 @@ build context per distro, `e2e/container/<app>/<distro>/` (`alpine`, `ubuntu`,
 `debian` and `almalinux`), built as a minimal image that runs the app with one
 of several profiles (`hardened`, `weak`). raudit is uploaded into the container
 and runs only the checks targeting that app (e.g. `--tags openssh-server` for
-OpenSSH). The expected baselines live next to the distro Containerfile, in
-`e2e/container/<app>/<distro>/expected/<profile>.json`.
+OpenSSH). The expected lists live next to the distro Containerfile, in
+`e2e/container/<app>/<distro>/expected/<profile>.txt`, same format as the QEMU
+ones.
 
 Apps listing `variants` in `APPS` are also audited with `--variant <variant>` in
-the same container, baselines `expected/<profile>-<variant>.json` (e.g.
-`hardened-pqc.json`). Apps can pass extra raudit arguments per profile with
+the same container, lists `expected/<profile>-<variant>.txt` (e.g.
+`hardened-pqc.txt`). Apps can pass extra raudit arguments per profile with
 `args` (the OpenSSH client `user` profile runs with `--user alice,bob`), and
 extra container runtime arguments with `run_args`.
 
@@ -302,8 +316,8 @@ just e2e_container_alpine     # every app and profile on Alpine
 just e2e_container_ubuntu     # every app and profile on Ubuntu
 just e2e_container_debian     # every app and profile on Debian
 just e2e_container_almalinux  # every app and profile on AlmaLinux
-just e2e_container_all        # every app, profile and distro vs baselines
-just e2e_container_update     # save outputs as new baselines
+just e2e_container_all        # every app, profile and distro vs expected lists
+just e2e_container_update     # review proposed expected lists
 ```
 
 Or directly:
@@ -327,9 +341,8 @@ python3 e2e/container_test.py openssh all --runtime podman
    pure configuration)
 4. Copies the release raudit binary into the container
 5. Runs `raudit --format json --tags <app tags>` inside it
-6. Compares the JSON against the baselines in
-   `e2e/container/<app>/<distro>/expected/` (`<profile>.json`), with the same
-   volatile-field stripping as the QEMU tests
+6. Compares the check statuses against the expected lists in
+   `e2e/container/<app>/<distro>/expected/` (`<profile>.txt`)
 
 ### Requirements
 
@@ -340,8 +353,8 @@ python3 e2e/container_test.py openssh all --runtime podman
 
 ### Checks that cannot pass in containers
 
-Some checks can never reach `Pass` inside a container, they are recorded as such
-in the baselines (see [findings.md](findings.md) and
+Some checks can never reach `Pass` inside a container, they are recorded as such,
+with their reason, in the expected lists (see [findings.md](findings.md) and
 [findings_ubuntu.md](findings_ubuntu.md) for the details):
 
 - OpenSSH on Alpine: `SSH_016`..`SSH_020` (Kerberos/GSSAPI), `SSH_044` (PAM) and
@@ -354,8 +367,20 @@ in the baselines (see [findings.md](findings.md) and
   `/etc/anacrontab`, `CRN_202`/`CRN_203` run there).
 - sudo: `SUD_900` warns without auditctl, auditd cannot run in an unprivileged
   container.
+- docker: `DCK_011` (no authorization plugin), `DCK_042`/`DCK_043` (userns
+  remap, rootless) fail with Docker in Docker, `DCK_028`/`DCK_029` (embedded
+  containerd, no socket) and the audit rules `DCK_1xx` (no auditctl) warn.
+- podman: `PDM_006` fails, the image has no AppArmor profile while
+  `PDM_005` follows the host (AppArmor enabled on the host kernel).
+- dnf: `DNF_007` runs `dnf check-update --security` and depends on the network
+  and on the updates published when the test runs.
+- post-quantum key exchange: the OpenSSL 3.0 of Ubuntu 24.04 has no ML-KEM
+  (`APA_017`, `NGX_007`, `HAP_004`, `SQD_014`, `PFT_011`, `VSF_015`, `OVP_017`,
+  `MYS_012`, `PGS_013`, `RDS_009`...), PostgreSQL older than 18 takes a single
+  `ssl_ecdh_curve` (`PGS_005`), openssh older than 10.6 has no ML-DSA
+  (`SSH_202`, `SSC_202`).
 
-Every other check passes in every hardened profile, except `SSH_038` on Ubuntu.
+The expected lists give the reason of every hardened check that does not pass.
 
 ### Adding a new application
 
@@ -367,9 +392,11 @@ Every other check passes in every hardened profile, except `SSH_038` on Ubuntu.
    profiles, readiness probe command of each distro). An app that only exists on
    some distros (apt) creates only those contexts and lists them in `distros`.
    Optionally `variants` (extra runs with `--variant`) and per-profile `args`.
-3. Generate the baselines:
+3. Generate the expected lists:
    `python3 e2e/container_test.py <app> all --update-baselines`, they are saved
-   in `e2e/container/<app>/<distro>/expected/`.
+   in `e2e/container/<app>/<distro>/expected/`. Check every status against the
+   Containerfile and entrypoint and give a reason for each check that does not
+   pass.
 
 ## TODO
 

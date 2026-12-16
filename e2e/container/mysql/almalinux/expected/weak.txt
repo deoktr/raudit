@@ -1,0 +1,13 @@
+# id  status  reason (why the check does not pass)
+MYS_001  fail
+MYS_002  fail
+MYS_003  fail
+MYS_004  fail
+MYS_005  fail
+MYS_006  pass
+MYS_007  fail
+MYS_008  fail
+MYS_009  fail
+MYS_010  fail
+MYS_011  fail
+MYS_012  pass

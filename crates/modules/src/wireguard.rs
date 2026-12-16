@@ -1,13 +1,13 @@
 //! WireGuard interface configuration collection.
 
+use raudit_core::Ctx;
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::utils;
 
@@ -116,27 +116,29 @@ fn parse_wg(content: &str, flavor: Flavor) -> Option<(Entries, Vec<Entries>)> {
 }
 
 /// Regular files of `dir` with the extension `ext`, sorted.
-fn files_with_ext(dir: &str, ext: &str) -> Vec<PathBuf> {
-    let Ok(entries) = rootfs::read_dir(dir) else {
+fn files_with_ext(ctx: &Ctx, dir: &str, ext: &str) -> Vec<PathBuf> {
+    let Ok(entries) = ctx.read_dir(dir) else {
         return Vec::new();
     };
     let mut paths: Vec<PathBuf> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.rooted().is_file() && path.extension().is_some_and(|e| e == ext))
+        .filter(|path| path.rooted(ctx).is_file() && path.extension().is_some_and(|e| e == ext))
         .collect();
     paths.sort();
     paths
 }
 
-fn read_file(path: PathBuf, flavor: Flavor) -> Result<Option<WgFile>, String> {
-    let content = rootfs::read_to_string(&path)
+fn read_file(ctx: &Ctx, path: PathBuf, flavor: Flavor) -> Result<Option<WgFile>, String> {
+    let content = ctx
+        .read_to_string(&path)
         .map_err(|err| format!("failed to read {:?}: {}", path, err))?;
     let Some((interface, peers)) = parse_wg(&content, flavor) else {
         return Ok(None);
     };
-    let metadata =
-        rootfs::metadata(&path).map_err(|err| format!("failed to stat {:?}: {}", path, err))?;
+    let metadata = ctx
+        .metadata(&path)
+        .map_err(|err| format!("failed to stat {:?}: {}", path, err))?;
     Ok(Some(WgFile {
         path,
         flavor,
@@ -148,17 +150,18 @@ fn read_file(path: PathBuf, flavor: Flavor) -> Result<Option<WgFile>, String> {
     }))
 }
 
-fn get_wg_config() -> Result<WgConfig, String> {
+fn get_wg_config(ctx: &Ctx) -> Result<WgConfig, String> {
     let mut files = Vec::new();
-    for path in files_with_ext(WG_QUICK_DIR, "conf") {
-        files.extend(read_file(path, Flavor::Quick)?);
+    for path in files_with_ext(ctx, WG_QUICK_DIR, "conf") {
+        files.extend(read_file(ctx, path, Flavor::Quick)?);
     }
     for dir in NETDEV_DIRS {
-        for path in files_with_ext(dir, "netdev") {
-            files.extend(read_file(path, Flavor::Netdev)?);
+        for path in files_with_ext(ctx, dir, "netdev") {
+            files.extend(read_file(ctx, path, Flavor::Netdev)?);
         }
     }
-    let dir = rootfs::metadata(WG_QUICK_DIR)
+    let dir = ctx
+        .metadata(WG_QUICK_DIR)
         .ok()
         .filter(|metadata| metadata.is_dir())
         .map(|metadata| WgDir {
@@ -170,17 +173,17 @@ fn get_wg_config() -> Result<WgConfig, String> {
 }
 
 /// Init the WireGuard configuration files.
-pub fn init_wireguard_config() {
-    WG_CONFIG.init(get_wg_config);
+pub fn init_wireguard_config(ctx: &Ctx) {
+    WG_CONFIG.init(ctx, || get_wg_config(ctx));
 }
 
 /// Skip if the WireGuard tools are not installed and no interface is
 /// configured.
-pub fn skip_no_wireguard() -> bool {
+pub fn skip_no_wireguard(ctx: &Ctx) -> bool {
     ["wg", "wg-quick"]
         .iter()
-        .all(|bin| utils::which(bin).is_none())
-        && get_wg_config().is_ok_and(|config| config.files.is_empty() && config.dir.is_none())
+        .all(|bin| utils::which(ctx, bin).is_none())
+        && get_wg_config(ctx).is_ok_and(|config| config.files.is_empty() && config.dir.is_none())
 }
 
 fn get<'a>(entries: &'a Entries, key: &str) -> Option<&'a str> {
@@ -264,11 +267,11 @@ fn result(failures: Vec<String>) -> check::CheckReturn {
 
 /// Run `checker` on every configuration file, collect the failure messages,
 /// pass with a message when no interface is configured.
-fn for_each_file<F>(checker: F) -> check::CheckReturn
+fn for_each_file<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&WgFile) -> Option<String>,
 {
-    WG_CONFIG.with(|config| {
+    WG_CONFIG.with(ctx, |config| {
         if config.files.is_empty() {
             return (
                 check::CheckState::Pass,
@@ -287,8 +290,8 @@ where
 
 /// Check that every configuration file is owned by root. A `.netdev` may
 /// belong to the `systemd-network` group.
-pub fn check_config_owner() -> check::CheckReturn {
-    for_each_file(|file| {
+pub fn check_config_owner(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, |file| {
         let bad_group = file.flavor == Flavor::Quick && file.gid != 0;
         (file.uid != 0 || bad_group).then(|| format!("is owned by {}:{}", file.uid, file.gid))
     })
@@ -306,8 +309,8 @@ fn forbidden_config_bits(file: &WgFile) -> u32 {
 
 /// Check that every configuration file is not writable by group or others,
 /// nor accessible by others when it holds a key inline.
-pub fn check_config_permissions() -> check::CheckReturn {
-    for_each_file(|file| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, |file| {
         (file.mode & forbidden_config_bits(file) != 0).then(|| {
             format!(
                 "has permissions {:o}{}",
@@ -324,12 +327,12 @@ pub fn check_config_permissions() -> check::CheckReturn {
 
 /// Check that the private and pre-shared key files are not accessible by
 /// other users nor writable by their group.
-pub fn check_key_permissions() -> check::CheckReturn {
-    for_each_file(|file| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, |file| {
         let failures: Vec<String> = file
             .key_files()
             .iter()
-            .filter_map(|path| match rootfs::metadata(path) {
+            .filter_map(|path| match ctx.metadata(path) {
                 Ok(metadata) => {
                     let mode = metadata.mode() & 0o777;
                     (mode & 0o027 != 0 || metadata.uid() != 0).then(|| {
@@ -349,8 +352,8 @@ pub fn check_key_permissions() -> check::CheckReturn {
 }
 
 /// Check that `/etc/wireguard` is owned by root and only accessible by it.
-pub fn check_dir_permissions() -> check::CheckReturn {
-    WG_CONFIG.with(|config| match &config.dir {
+pub fn check_dir_permissions(ctx: &Ctx) -> check::CheckReturn {
+    WG_CONFIG.with(ctx, |config| match &config.dir {
         None => (
             check::CheckState::Pass,
             Some(format!("`{}` does not exist", WG_QUICK_DIR)),
@@ -383,8 +386,8 @@ fn peers_without_psk(file: &WgFile) -> usize {
 
 /// Check that every peer uses a pre-shared key, the WireGuard mitigation
 /// against a quantum computer recording the handshakes.
-pub fn check_preshared_key() -> check::CheckReturn {
-    for_each_file(|file| {
+pub fn check_preshared_key(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, |file| {
         let missing = peers_without_psk(file);
         (missing > 0).then(|| format!("has {} peer(s) without a pre-shared key", missing))
     })
@@ -405,16 +408,16 @@ fn reused_psks(file: &WgFile) -> usize {
 
 /// Check that a pre-shared key is not shared by several peers of an
 /// interface.
-pub fn check_unique_preshared_key() -> check::CheckReturn {
-    for_each_file(|file| {
+pub fn check_unique_preshared_key(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, |file| {
         let reused = reused_psks(file);
         (reused > 0).then(|| format!("reuses {} pre-shared key(s) across peers", reused))
     })
 }
 
 /// Check that `wg-quick` does not overwrite its configuration on shutdown.
-pub fn check_save_config() -> check::CheckReturn {
-    for_each_file(|file| {
+pub fn check_save_config(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, |file| {
         (file.flavor == Flavor::Quick
             && get(&file.interface, "SaveConfig").is_some_and(|v| v.eq_ignore_ascii_case("true")))
         .then(|| "sets `SaveConfig = true`".to_string())
@@ -422,8 +425,8 @@ pub fn check_save_config() -> check::CheckReturn {
 }
 
 /// Check that no two interfaces share a private key.
-pub fn check_unique_private_key() -> check::CheckReturn {
-    WG_CONFIG.with(|config| {
+pub fn check_unique_private_key(ctx: &Ctx) -> check::CheckReturn {
+    WG_CONFIG.with(ctx, |config| {
         let mut by_key: BTreeMap<&str, Vec<String>> = BTreeMap::new();
         for file in &config.files {
             if let Some(key) = file.private_key() {

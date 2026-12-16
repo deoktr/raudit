@@ -1,0 +1,3 @@
+// automatic security updates (APT_022), as dpkg-reconfigure unattended-upgrades writes it
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";

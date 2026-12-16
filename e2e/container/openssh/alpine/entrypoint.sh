@@ -18,6 +18,7 @@ cp "${src}"/sshd_config.d/*.conf /etc/ssh/sshd_config.d/
 chmod 644 /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf
 
 if [ "${profile}" = "hardened" ]; then
+    printf 'Authorized access only. Activity is monitored.\n' >/etc/issue.net
     chown -R root:root /etc/ssh
     chmod 755 /etc/ssh /etc/ssh/sshd_config.d
     chmod 644 /etc/ssh/ssh_host_*.pub

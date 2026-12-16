@@ -3,6 +3,7 @@
 //! Reads `timesyncd.conf` and its `timesyncd.conf.d` drop-ins in the order
 //! systemd applies them, keeping the `[Time]` section.
 
+use raudit_core::Ctx;
 use raudit_core::check;
 use raudit_core::check::State;
 
@@ -13,24 +14,24 @@ use crate::utils::pass_or_fail as result;
 static TIMESYNCD_CONFIG: State<SystemdConf> = State::new("systemd-timesyncd configuration");
 
 /// Skip if the systemd-timesyncd service is not enabled.
-pub fn skip_no_timesyncd() -> bool {
-    !utils::service_enabled("systemd-timesyncd")
+pub fn skip_no_timesyncd(ctx: &Ctx) -> bool {
+    !utils::service_enabled(ctx, "systemd-timesyncd")
 }
 
-fn read_config() -> Result<SystemdConf, String> {
-    utils::read_systemd_conf("timesyncd.conf", "Time")
+fn read_config(ctx: &Ctx) -> Result<SystemdConf, String> {
+    utils::read_systemd_conf(ctx, "timesyncd.conf", "Time")
 }
 
 /// Init the systemd-timesyncd configuration.
-pub fn init_timesyncd_config() {
-    TIMESYNCD_CONFIG.init(read_config);
+pub fn init_timesyncd_config(ctx: &Ctx) {
+    TIMESYNCD_CONFIG.init(ctx, || read_config(ctx));
 }
 
 /// Check that the NTP servers are set: without `NTP=`, timesyncd uses the
 /// servers of the network configuration, then `FallbackNTP=` or the
 /// compiled-in public servers.
-pub fn check_ntp_servers() -> check::CheckReturn {
-    TIMESYNCD_CONFIG.with(|config| {
+pub fn check_ntp_servers(ctx: &Ctx) -> check::CheckReturn {
+    TIMESYNCD_CONFIG.with(ctx, |config| {
         result(!config.list("NTP").is_empty(), || {
             match config.get("FallbackNTP") {
                 Some(v) if !v.is_empty() => format!(
@@ -48,10 +49,10 @@ const OTHER_DAEMONS: [&str; 6] = ["chronyd", "chrony", "ntpd", "ntp", "ntpsec", 
 
 /// Check that no other time synchronization service is enabled alongside
 /// timesyncd.
-pub fn check_single_daemon() -> check::CheckReturn {
+pub fn check_single_daemon(ctx: &Ctx) -> check::CheckReturn {
     let others: Vec<String> = OTHER_DAEMONS
         .iter()
-        .filter(|name| utils::service_enabled(name))
+        .filter(|name| utils::service_enabled(ctx, name))
         .map(|name| format!("`{}`", name))
         .collect();
     result(others.is_empty(), || {
@@ -97,8 +98,8 @@ const ROOT_DISTANCE_MAX: f64 = 5.0;
 
 /// Check that `RootDistanceMaxSec` is not raised above its default, which
 /// makes timesyncd accept inaccurate or far away servers.
-pub fn check_root_distance() -> check::CheckReturn {
-    TIMESYNCD_CONFIG.with(|config| match config.get("RootDistanceMaxSec") {
+pub fn check_root_distance(ctx: &Ctx) -> check::CheckReturn {
+    TIMESYNCD_CONFIG.with(ctx, |config| match config.get("RootDistanceMaxSec") {
         Some(value) if !value.is_empty() => result(
             parse_timespan(value).is_some_and(|s| s <= ROOT_DISTANCE_MAX),
             || format!("`RootDistanceMaxSec={}`", value),

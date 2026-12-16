@@ -1,5 +1,5 @@
+use raudit_core::Ctx;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
 
 const PROC_MOUNTS_PATH: &str = "/proc/mounts";
 
@@ -90,24 +90,23 @@ fn parse_mounts(mounts: String) -> MountConfig {
 }
 
 /// Get mounts configuration by reading `/proc/mounts`.
-fn get_mounts() -> Result<MountConfig, String> {
-    Ok(parse_mounts(
-        rootfs::read_to_string(PROC_MOUNTS_PATH)
-            .map_err(|err| format!("failed to read `{}`: {}", PROC_MOUNTS_PATH, err))?,
-    ))
+fn get_mounts(ctx: &Ctx) -> Result<MountConfig, String> {
+    Ok(parse_mounts(ctx.read_to_string(PROC_MOUNTS_PATH).map_err(
+        |err| format!("failed to read `{}`: {}", PROC_MOUNTS_PATH, err),
+    )?))
 }
 
 /// Init mounts configuration by reading `/proc/mounts`.
-pub fn init_mounts() {
-    MOUNT_CONFIG.init(get_mounts);
+pub fn init_mounts(ctx: &Ctx) {
+    MOUNT_CONFIG.init(ctx, || get_mounts(ctx));
 }
 
 /// Run `check` on the mounts collected by [`init_mounts`].
-pub(crate) fn with_mounts<F>(check: F) -> check::CheckReturn
+pub(crate) fn with_mounts<F>(ctx: &Ctx, check: F) -> check::CheckReturn
 where
     F: FnOnce(&[Mount]) -> check::CheckReturn,
 {
-    MOUNT_CONFIG.with(|mounts| check(mounts))
+    MOUNT_CONFIG.with(ctx, |mounts| check(mounts))
 }
 
 /// Get mount from a collected configuration.
@@ -116,8 +115,8 @@ fn get_mount<'a>(mounts: &'a MountConfig, target: &str) -> Option<&'a Mount> {
 }
 
 /// Ensure that mount exist.
-pub fn check_mount_present(target: &str) -> check::CheckReturn {
-    MOUNT_CONFIG.with(|mounts| match get_mount(mounts, target) {
+pub fn check_mount_present(ctx: &Ctx, target: &str) -> check::CheckReturn {
+    MOUNT_CONFIG.with(ctx, |mounts| match get_mount(mounts, target) {
         Some(_) => (check::CheckState::Pass, None),
         None => (check::CheckState::Fail, None),
     })
@@ -129,8 +128,8 @@ fn get_mount_options(mounts: &MountConfig, target: &str) -> Option<MountOptions>
 }
 
 /// Ensure that option is set on mount target.
-pub fn check_mount_option(target: &str, option: &str) -> check::CheckReturn {
-    MOUNT_CONFIG.with(|mounts| match get_mount_options(mounts, target) {
+pub fn check_mount_option(ctx: &Ctx, target: &str, option: &str) -> check::CheckReturn {
+    MOUNT_CONFIG.with(ctx, |mounts| match get_mount_options(mounts, target) {
         Some(options) => {
             if options.contains(&option.to_string()) {
                 (check::CheckState::Pass, None)

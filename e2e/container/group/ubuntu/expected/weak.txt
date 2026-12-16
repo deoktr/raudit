@@ -1,0 +1,15 @@
+# id  status  reason (why the check does not pass)
+GRP_001  fail
+GRP_002  fail
+GRP_003  fail
+GRP_004  fail
+GRP_005  fail
+GRP_006  fail
+GRP_100  fail
+GRP_101  fail
+GRP_102  fail
+GRP_103  fail
+GRP_104  fail
+GRP_105  fail
+GRP_106  pass
+GRP_107  pass

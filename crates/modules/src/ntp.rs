@@ -1,3 +1,4 @@
+use raudit_core::Ctx;
 use std::io;
 
 use raudit_core::check::{self, State};
@@ -27,8 +28,8 @@ impl ClockSync {
 static CLOCK_SYNC: State<ClockSync> = State::new("clock synchronization state");
 
 /// Read the kernel clock synchronization state with `adjtimex(2)`.
-fn get_clock_sync() -> Result<ClockSync, String> {
-    raudit_core::rootfs::live()?;
+fn get_clock_sync(ctx: &Ctx) -> Result<ClockSync, String> {
+    ctx.live()?;
     // `modes = 0` only reads the state, it does not modify the clock and does
     // not require any privilege.
     let mut tx: libc::timex = unsafe { std::mem::zeroed() };
@@ -47,13 +48,13 @@ fn get_clock_sync() -> Result<ClockSync, String> {
 }
 
 /// Init the kernel clock synchronization state.
-pub fn init_clock_sync() {
-    CLOCK_SYNC.init(get_clock_sync);
+pub fn init_clock_sync(ctx: &Ctx) {
+    CLOCK_SYNC.init(ctx, || get_clock_sync(ctx));
 }
 
 /// Ensure the system clock is synchronized by an NTP client.
-pub fn check_clock_synchronized() -> check::CheckReturn {
-    CLOCK_SYNC.with(|sync| {
+pub fn check_clock_synchronized(ctx: &Ctx) -> check::CheckReturn {
+    CLOCK_SYNC.with(ctx, |sync| {
         if sync.is_synchronized() {
             (
                 check::CheckState::Pass,
@@ -96,7 +97,8 @@ mod tests {
 
     #[test]
     fn read_kernel_state() {
+        let ctx = &raudit_core::Ctx::new();
         // reading the state is unprivileged, it must succeed on any Linux host
-        assert!(get_clock_sync().is_ok());
+        assert!(get_clock_sync(ctx).is_ok());
     }
 }

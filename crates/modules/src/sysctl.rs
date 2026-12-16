@@ -1,9 +1,9 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::path::Path;
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 static SYSCTL_CONFIG: State<SysctlConfig> = State::new("sysctl configuration");
 
@@ -38,8 +38,8 @@ fn read_proc_sys(dir: &Path) -> SysctlConfig {
 }
 
 /// Get sysctl configuration from the `/proc/sys` tree of the audited root.
-fn get_sysctl_config() -> Result<SysctlConfig, String> {
-    let dir = rootfs::resolve("/proc/sys");
+fn get_sysctl_config(ctx: &Ctx) -> Result<SysctlConfig, String> {
+    let dir = ctx.resolve("/proc/sys");
     let config = read_proc_sys(&dir);
     if config.is_empty() {
         return Err(format!("no sysctl key under `{}`", dir.display()));
@@ -48,18 +48,18 @@ fn get_sysctl_config() -> Result<SysctlConfig, String> {
 }
 
 /// Init sysctl configuration from `/proc/sys`.
-pub fn init_sysctl_config() {
-    SYSCTL_CONFIG.init(get_sysctl_config);
+pub fn init_sysctl_config(ctx: &Ctx) {
+    SYSCTL_CONFIG.init(ctx, || get_sysctl_config(ctx));
 }
 
 pub trait SysctlValue {
-    fn check_sysctl(&self, key: &str) -> check::CheckReturn;
+    fn check_sysctl(&self, ctx: &Ctx, key: &str) -> check::CheckReturn;
 }
 
 impl SysctlValue for &str {
     /// Get sysctl value from a collected configuration and compare it to &str.
-    fn check_sysctl(&self, key: &str) -> check::CheckReturn {
-        SYSCTL_CONFIG.with(|config| match config.get(key) {
+    fn check_sysctl(&self, ctx: &Ctx, key: &str) -> check::CheckReturn {
+        SYSCTL_CONFIG.with(ctx, |config| match config.get(key) {
             Some(value) if value == self => (check::CheckState::Pass, None),
             Some(value) => (
                 check::CheckState::Fail,
@@ -75,8 +75,8 @@ impl SysctlValue for &str {
 
 impl SysctlValue for i32 {
     /// Get sysctl value from a collected configuration and compare it to i32.
-    fn check_sysctl(&self, key: &str) -> check::CheckReturn {
-        SYSCTL_CONFIG.with(|config| match config.get(key) {
+    fn check_sysctl(&self, ctx: &Ctx, key: &str) -> check::CheckReturn {
+        SYSCTL_CONFIG.with(ctx, |config| match config.get(key) {
             Some(value) => match value.parse::<i32>() {
                 Ok(val) if val == *self => (check::CheckState::Pass, None),
                 Ok(val) => (
@@ -96,20 +96,21 @@ impl SysctlValue for i32 {
     }
 }
 
-pub fn check_sysctl<T: SysctlValue>(key: &str, value: T) -> check::CheckReturn {
-    value.check_sysctl(key)
+pub fn check_sysctl<T: SysctlValue>(ctx: &Ctx, key: &str, value: T) -> check::CheckReturn {
+    value.check_sysctl(ctx, key)
 }
 
 /// Like [`check_sysctl`], but a missing key passes with `reason`: for keys whose
 /// absence removes the risk (the feature is not built into the kernel) instead
 /// of the protection.
 pub fn check_sysctl_or_absent<T: SysctlValue>(
+    ctx: &Ctx,
     key: &str,
     value: T,
     reason: &str,
 ) -> check::CheckReturn {
-    SYSCTL_CONFIG.with(|config| match config.contains_key(key) {
-        true => value.check_sysctl(key),
+    SYSCTL_CONFIG.with(ctx, |config| match config.contains_key(key) {
+        true => value.check_sysctl(ctx, key),
         false => (check::CheckState::Pass, Some(reason.to_string())),
     })
 }
@@ -118,16 +119,17 @@ pub fn check_sysctl_or_absent<T: SysctlValue>(
 /// on an older kernel fails with `reason` (the protection does not exist on the
 /// running kernel), instead of the generic `missing key` warning.
 pub fn check_sysctl_since(
+    ctx: &Ctx,
     key: &str,
     since: (u32, u32, u32),
     reason: &str,
     check: impl FnOnce() -> check::CheckReturn,
 ) -> check::CheckReturn {
     let missing = SYSCTL_CONFIG
-        .try_get()
+        .try_get(ctx)
         .is_ok_and(|config| !config.contains_key(key));
     if missing
-        && let Ok(running) = crate::kernel::kernel_version()
+        && let Ok(running) = crate::kernel::kernel_version(ctx)
         && running < since
     {
         return (
@@ -144,13 +146,13 @@ pub fn check_sysctl_since(
 /// Skip a check when the running kernel does not provide the sysctl `key`
 /// (ex: a knob that only comes from a distribution kernel patch), detected by
 /// its file under `/proc/sys`.
-pub fn skip_no_key(key: &str) -> bool {
+pub fn skip_no_key(ctx: &Ctx, key: &str) -> bool {
     let path = format!("/proc/sys/{}", key.replace('.', "/"));
-    !Path::new(&path).rooted().exists()
+    !Path::new(&path).rooted(ctx).exists()
 }
 
-pub fn get_sysctl_i32_value(key: &str) -> Result<i32, String> {
-    let config = SYSCTL_CONFIG.try_get()?;
+pub fn get_sysctl_i32_value(ctx: &Ctx, key: &str) -> Result<i32, String> {
+    let config = SYSCTL_CONFIG.try_get(ctx)?;
 
     match config.get(key) {
         Some(value) => match value.parse::<i32>() {
@@ -161,8 +163,8 @@ pub fn get_sysctl_i32_value(key: &str) -> Result<i32, String> {
     }
 }
 
-pub fn get_sysctl_str_value(key: &str) -> Result<String, String> {
-    let config = SYSCTL_CONFIG.try_get()?;
+pub fn get_sysctl_str_value(ctx: &Ctx, key: &str) -> Result<String, String> {
+    let config = SYSCTL_CONFIG.try_get(ctx)?;
 
     match config.get(key) {
         Some(value) => Ok(value.clone()),

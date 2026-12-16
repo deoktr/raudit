@@ -1,0 +1,11 @@
+# id  status  reason (why the check does not pass)
+CDM_003  fail  no `* hard core 0` in limits.conf, profile does not set it
+LDF_002  fail
+PAM_001  fail
+PAM_002  fail
+PAM_003  fail
+PAM_004  fail
+PAM_005  fail
+PAM_015  fail
+PAM_024  fail
+PAM_030  fail

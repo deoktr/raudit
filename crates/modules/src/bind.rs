@@ -7,13 +7,13 @@
 //! `zone` and `acl` blocks are looked up from it, a setting of a zone
 //! overriding the one of its view, overriding the one of `options`.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::{ps, utils};
 
@@ -210,8 +210,8 @@ fn is_yes(value: &str) -> bool {
 }
 
 /// Skip if BIND is not installed.
-pub fn skip_no_bind() -> bool {
-    utils::which("named").is_none()
+pub fn skip_no_bind(ctx: &Ctx) -> bool {
+    utils::which(ctx, "named").is_none()
 }
 
 #[derive(Debug, PartialEq)]
@@ -388,31 +388,32 @@ pub fn parse_config(
     }
 }
 
-fn read_config() -> Result<Config, String> {
-    let path = utils::first_existing(&NAMED_CONF_PATHS)
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
+    let path = utils::first_existing(ctx, &NAMED_CONF_PATHS)
         .ok_or_else(|| format!("no configuration found in {}", NAMED_CONF_PATHS.join(", ")))?;
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read `{}`: {}", path, err))?;
     let read = |pattern: &str| {
-        utils::glob(pattern)
+        utils::glob(ctx, pattern)
             .into_iter()
-            .filter_map(|p| rootfs::read_to_string(&p).ok().map(|c| (p, c)))
+            .filter_map(|p| ctx.read_to_string(&p).ok().map(|c| (p, c)))
             .collect()
     };
     Ok(parse_config(Path::new(path), &content, &read))
 }
 
 /// Init the BIND configuration.
-pub fn init_bind_config() {
-    BIND_CONFIG.init(read_config);
+pub fn init_bind_config(ctx: &Ctx) {
+    BIND_CONFIG.init(ctx, || read_config(ctx));
 }
 
 /// Run `failures` on the configuration, fail with the messages returned.
-fn check_config<F>(failures: F) -> check::CheckReturn
+fn check_config<F>(ctx: &Ctx, failures: F) -> check::CheckReturn
 where
     F: Fn(&Config) -> Vec<String>,
 {
-    BIND_CONFIG.with(|config| {
+    BIND_CONFIG.with(ctx, |config| {
         let failures = failures(config);
         utils::pass_or_fail(failures.is_empty(), || failures.join(", "))
     })
@@ -420,8 +421,8 @@ where
 
 /// Check that `version` is set in `options`, hiding the version from
 /// `version.bind` CHAOS queries.
-pub fn check_version_hidden() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_version_hidden(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         if find(config.options(), "version").is_some() {
             Vec::new()
         } else {
@@ -432,8 +433,8 @@ pub fn check_version_hidden() -> check::CheckReturn {
 
 /// Check that `hostname` is set in `options`, hiding the host name from
 /// `hostname.bind` and `id.server` CHAOS queries.
-pub fn check_hostname_hidden() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_hostname_hidden(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         if find(config.options(), "hostname").is_some() {
             Vec::new()
         } else {
@@ -445,8 +446,8 @@ pub fn check_hostname_hidden() -> check::CheckReturn {
 /// Check that no view with recursion lets every client recurse or read the
 /// cache. `recursion` defaults to yes, `allow-recursion` and
 /// `allow-query-cache` to `localnets; localhost;`.
-pub fn check_no_open_recursion() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_open_recursion(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let mut failures = Vec::new();
         for (scope, scopes) in config.scopes() {
             let recursion = lookup(&scopes, "recursion").and_then(|s| s.word(1));
@@ -465,8 +466,8 @@ pub fn check_no_open_recursion() -> check::CheckReturn {
 
 /// Check that every primary and secondary zone restricts zone transfers.
 /// `allow-transfer` defaults to `any` before BIND 9.20, `none` since.
-pub fn check_transfer_restricted() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_transfer_restricted(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         config
             .zones()
             .iter()
@@ -485,8 +486,8 @@ pub fn check_transfer_restricted() -> check::CheckReturn {
 
 /// Check that no zone accepts dynamic updates, or forwards them, from any
 /// client.
-pub fn check_update_restricted() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_update_restricted(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let mut failures = Vec::new();
         for zone in config.zones() {
             for name in ["allow-update", "allow-update-forwarding"] {
@@ -504,8 +505,8 @@ pub fn check_update_restricted() -> check::CheckReturn {
 
 /// Check that DNSSEC validation is not disabled, `dnssec-validation`
 /// defaults to `auto`.
-pub fn check_dnssec_validation() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_dnssec_validation(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         config
             .scopes()
             .into_iter()
@@ -519,8 +520,8 @@ pub fn check_dnssec_validation() -> check::CheckReturn {
     })
 }
 
-fn file_failure(path: &Path, check_owner: bool, mask: u32) -> Option<String> {
-    match rootfs::metadata(path) {
+fn file_failure(ctx: &Ctx, path: &Path, check_owner: bool, mask: u32) -> Option<String> {
+    match ctx.metadata(path) {
         Ok(m) if check_owner && m.uid() != 0 => {
             Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
         }
@@ -536,30 +537,30 @@ fn file_failure(path: &Path, check_owner: bool, mask: u32) -> Option<String> {
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         config
             .files
             .iter()
-            .filter_map(|path| file_failure(path, true, 0o022))
+            .filter_map(|path| file_failure(ctx, path, true, 0o022))
             .collect()
     })
 }
 
 /// Check that the files holding a TSIG or `rndc` secret are not accessible
 /// to others.
-pub fn check_key_permissions() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let mut paths = config.secret_files.clone();
         for path in RNDC_KEY_PATHS {
             let path = PathBuf::from(path);
-            if rootfs::metadata(&path).is_ok() && !paths.contains(&path) {
+            if ctx.metadata(&path).is_ok() && !paths.contains(&path) {
                 paths.push(path);
             }
         }
         paths
             .iter()
-            .filter_map(|path| file_failure(path, false, 0o007))
+            .filter_map(|path| file_failure(ctx, path, false, 0o007))
             .collect()
     })
 }
@@ -580,16 +581,16 @@ fn status_uids(status: &str) -> Vec<u32> {
 
 /// Check that the running `named` processes do not keep root, `named -u`
 /// switches to an unprivileged user after binding the ports.
-pub fn check_not_root() -> check::CheckReturn {
-    let pids = match ps::pids() {
+pub fn check_not_root(ctx: &Ctx) -> check::CheckReturn {
+    let pids = match ps::pids(ctx) {
         Ok(pids) => pids,
         Err(err) => return (check::CheckState::Warning, Some(err)),
     };
     let named: Vec<(String, Vec<u32>)> = pids
         .into_iter()
-        .filter(|pid| ps::name(pid).as_deref() == Some("named"))
+        .filter(|pid| ps::name(ctx, pid).as_deref() == Some("named"))
         .filter_map(|pid| {
-            let status = rootfs::read_to_string(format!("/proc/{}/status", pid)).ok()?;
+            let status = ctx.read_to_string(format!("/proc/{}/status", pid)).ok()?;
             Some((pid, status_uids(&status)))
         })
         .collect();
@@ -609,8 +610,8 @@ pub fn check_not_root() -> check::CheckReturn {
 
 /// Check that response rate limiting is configured in `options`, or in
 /// every view.
-pub fn check_rate_limit() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_rate_limit(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         config
             .scopes()
             .into_iter()

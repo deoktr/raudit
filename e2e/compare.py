@@ -1,263 +1,155 @@
 #!/usr/bin/env python3
+"""Compare a raudit JSON output against a list of expected check statuses.
+
+The expected list is a text file, one check per line:
+
+    # id       status   reason (optional)
+    SSH_001    pass
+    SSH_038    fail     openssh 9.2 has no mlkem768x25519-sha256
+
+`status` is `pass`, `fail` or `warning`; the reason is free text explaining why
+a check does not pass. Blank lines and `#` comments are ignored. Every check
+raudit reports must be listed with the right status, and every listed check
+must be reported.
+"""
 
 import argparse
+import difflib
 import json
 import logging
-import re
 import sys
 
 logger = logging.getLogger(__name__)
 
-# LUK_001 to LUK_003 name devices, `sda` or `sdb` depending on the order QEMU
-# enumerates the disks.
-SKIP_MESSAGE = ["UPT_001", "AAR_004", "AUD_001", "SYT_010", "LUK_001", "LUK_002", "LUK_003"]
-
-# Findings whose messages list container ids (short or full), random on every
-# run: the ids are replaced by a placeholder.
-CONTAINER_ID_PREFIXES = ("DCK_", "PDM_")
-CONTAINER_ID_RE = re.compile(r"\b[0-9a-f]{12}(?:[0-9a-f]{52})?\b")
+STATUSES = ("pass", "fail", "warning")
 
 
-def normalize_message(uid, message):
-    """Replace the container ids in the message of a container finding."""
+def finding_status(finding) -> str:
+    """Status of a finding: pass, fail or warning (OCSF compliance status)."""
 
-    if isinstance(message, str) and uid and uid.startswith(CONTAINER_ID_PREFIXES):
-        return CONTAINER_ID_RE.sub("<container>", message)
-    return message
-
-VOLATILE_KEYS = [
-    "time",
-    "start_time",
-    "end_time",
-    "duration",
-    "username",
-    "audit",
-    "reporter",
-    "resources",
-]
+    return finding["compliance"]["status"].lower()
 
 
-def finding_uid(data) -> str | None:
-    """Return the uid of a finding, or None if data is not a finding."""
+def output_statuses(output) -> tuple[dict[str, str], list[str]]:
+    """Map check id to status from a raudit JSON output, and the duplicate ids."""
 
-    if not isinstance(data, dict):
-        return None
-    finding_info = data.get("finding_info")
-    if not isinstance(finding_info, dict):
-        return None
-    return finding_info.get("uid")
+    statuses = {}
+    duplicates = []
+    for finding in output["findings"]:
+        uid = finding["finding_info"]["uid"]
+        if uid in statuses:
+            duplicates.append(uid)
+        statuses[uid] = finding_status(finding)
+    return statuses, duplicates
 
 
-def strip_volatile(data):
-    """Recursively drop timestamps, volatile metadata and the raudit version.
+def parse_expected(text, path="<expected>") -> dict[str, tuple[str, str]]:
+    """Parse an expected list into a map of check id to (status, reason)."""
 
-    Timestamps, the audit object (duration, username, start and end time), the
-    reporter host, the affected resources (name and hostname are the per-run
-    container id or the machine hostname), the raudit product version and the
-    messages of findings listed in SKIP_MESSAGE (pids, uptime, ...) change on
-    every run or release, so they are stripped to keep baselines stable in git.
+    expected = {}
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(None, 2)
+        if len(parts) < 2:
+            raise ValueError(f"{path}:{lineno}: missing status: {raw!r}")
+        uid, status = parts[0], parts[1].lower()
+        reason = parts[2] if len(parts) > 2 else ""
+        if status not in STATUSES:
+            raise ValueError(f"{path}:{lineno}: invalid status {status!r} for {uid}")
+        if uid in expected:
+            raise ValueError(f"{path}:{lineno}: duplicate check {uid}")
+        expected[uid] = (status, reason)
+    return expected
+
+
+def load_expected(path) -> dict[str, tuple[str, str]]:
+    with open(path) as f:
+        return parse_expected(f.read(), path)
+
+
+def compare_expected(expected, output) -> int:
+    """Compare a raudit JSON output against the expected statuses.
+
+    Return the number of differences: wrong status, unexpected check (reported
+    but not listed), missing check (listed but not reported), duplicate id.
     """
 
-    if isinstance(data, dict):
-        uid = finding_uid(data)
-        out = {}
-        for key, value in data.items():
-            if key in VOLATILE_KEYS:
-                continue
-            if key == "message" and uid in SKIP_MESSAGE:
-                continue
-            if key == "message":
-                value = normalize_message(uid, value)
-            if key == "product" and isinstance(value, dict) and "version" in value:
-                value = {**value, "version": ""}
-            out[key] = strip_volatile(value)
-        return out
-    if isinstance(data, list):
-        return [strip_volatile(item) for item in data]
-    return data
+    actual, duplicates = output_statuses(output)
+    errors = 0
+
+    for uid in duplicates:
+        logger.warning(f"duplicate finding id: {uid}")
+        errors += 1
+
+    for uid, (status, reason) in expected.items():
+        if uid not in actual:
+            logger.warning(f"missing check {uid}: expected {status}, not reported")
+            errors += 1
+        elif actual[uid] != status:
+            why = f" ({reason})" if reason else ""
+            logger.warning(f"check {uid}: expected {status}{why}, got {actual[uid]}")
+            errors += 1
+
+    for uid, status in actual.items():
+        if uid not in expected:
+            logger.warning(f"unexpected check {uid}: {status}, not in the expected list")
+            errors += 1
+
+    return errors
 
 
-def save_json(path, data):
-    """Write data as indented json, without timestamps or raudit version."""
+def render_expected(output, previous=None) -> str:
+    """Render the expected list for an output, keeping the reasons of a
+    previous list for the checks whose status did not change."""
 
+    previous = previous or {}
+    actual, _ = output_statuses(output)
+    lines = ["# id  status  reason (why the check does not pass)"]
+    width = max((len(uid) for uid in actual), default=0)
+    for uid in sorted(actual):
+        status = actual[uid]
+        reason = ""
+        if uid in previous and previous[uid][0] == status:
+            reason = previous[uid][1]
+        line = f"{uid:<{width}}  {status:<7}  {reason}".rstrip()
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def propose_expected(path, output, tag) -> bool:
+    """Show the diff between the expected list and the one the output gives,
+    and write it when the user accepts. Return True if written."""
+
+    try:
+        with open(path) as f:
+            old_text = f.read()
+    except FileNotFoundError:
+        old_text = ""
+    previous = parse_expected(old_text, path) if old_text else {}
+    new_text = render_expected(output, previous)
+
+    if new_text == old_text:
+        logger.info(f"[{tag}] expected list unchanged: {path}")
+        return False
+
+    diff = difflib.unified_diff(
+        old_text.splitlines(keepends=True),
+        new_text.splitlines(keepends=True),
+        fromfile=f"{path} (current)",
+        tofile=f"{path} (proposed)",
+    )
+    sys.stdout.writelines(diff)
+    if not sys.stdin.isatty():
+        logger.warning(f"[{tag}] not a terminal, proposed list not written")
+        return False
+    if input(f"\nWrite proposed list for {tag}? y/[n] ").lower() != "y":
+        return False
     with open(path, "w") as f:
-        json.dump(strip_volatile(data), f, indent=2)
-
-
-def compare_stat(base, target, stat_name) -> int:
-    """Compare a single stat."""
-
-    if "stats" not in base:
-        logger.error("wrong json format, missing stats from base")
-        return 1
-    if "stats" not in target:
-        logger.error("wrong json format, missing stats from target")
-        return 1
-
-    if stat_name not in base["stats"]:
-        logger.error(f"wrong json format, missing stat '{stat_name}' from base")
-        return 1
-    if stat_name not in target["stats"]:
-        logger.error(f"wrong json format, missing stat '{stat_name}' from target")
-        return 1
-
-    base_stat = base["stats"][stat_name]
-    target_stat = target["stats"][stat_name]
-
-    if base_stat != target_stat:
-        logger.warning(
-            f"stat {stat_name} are not the same: '{base_stat}' != '{target_stat}'"
-        )
-        return 1
-    else:
-        logger.debug(f"valid stat '{stat_name}'")
-        return 0
-
-
-def compare_number_of_findings(base, target) -> int:
-    """Compare the total amount of findings."""
-
-    if "findings" not in base:
-        logger.error("wrong json format, missing findings from base")
-        return 1
-    if "findings" not in target:
-        logger.error("wrong json format, missing findings from target")
-        return 1
-
-    num_base = len(base["findings"])
-    num_target = len(target["findings"])
-    if num_base != num_target:
-        logger.warning(
-            f"number of findings are not the same: '{num_base}' != '{num_target}'"
-        )
-        return 1
-    else:
-        logger.debug(f"valid number of findings '{num_base}'")
-        return 0
-
-
-def compare_findings(base, target) -> int:
-    """Compare all findings, one by one.
-
-    Ensure they have the same id, title, message, status, and severity.
-    """
-
-    out = 0
-    for index in range(len(base["findings"])):
-        base_finding = base["findings"][index]
-
-        if len(target["findings"]) < index + 1:
-            out += 1
-            continue
-
-        target_finding = target["findings"][index]
-
-        base_id = base_finding["finding_info"]["uid"]
-        target_id = target_finding["finding_info"]["uid"]
-
-        if base_id != target_id:
-            logger.warning(
-                f"finding at index {index} do not have same id: '{base_id}' != '{target_id}'"
-            )
-            out += 1
-            continue
-
-        finding_id = base_id
-
-        base_title = base_finding["finding_info"]["title"]
-        target_title = target_finding["finding_info"]["title"]
-        if base_title != target_title:
-            logger.warning(
-                f"finding {finding_id} do not have same title: '{base_title}' != '{target_title}'"
-            )
-            out += 1
-
-        base_message = normalize_message(finding_id, base_finding.get("message"))
-        target_message = normalize_message(finding_id, target_finding.get("message"))
-        if finding_id not in SKIP_MESSAGE and base_message != target_message:
-            logger.warning(
-                f"finding {finding_id} do not have same message: '{base_message}' != '{target_message}'"
-            )
-            out += 1
-
-        if base_finding["status"] != target_finding["status"]:
-            logger.warning(
-                f"finding {finding_id} do not have same status: '{base_finding['status']}' != '{target_finding['status']}'"
-            )
-            out += 1
-
-        if base_finding["severity"] != target_finding["severity"]:
-            logger.warning(
-                f"finding {finding_id} do not have same severity: '{base_finding['severity']}' != '{target_finding['severity']}'"
-            )
-            out += 1
-
-    return out
-
-
-def unique_finding_id(base) -> int:
-    out = 0
-    ids = []
-    for finding in base["findings"]:
-        finding_id = finding["finding_info"]["uid"]
-        if finding_id in ids:
-            logger.warning(f"duplicate finding id: {finding_id}")
-            out += 1
-        else:
-            ids.append(finding_id)
-    return out
-
-
-def compare(base, target) -> int:
-    check_sum = sum(
-        [
-            compare_stat(base, target, "total"),
-            compare_stat(base, target, "pass"),
-            compare_stat(base, target, "fail"),
-            compare_stat(base, target, "warning"),
-            compare_stat(base, target, "unknown"),
-            compare_stat(base, target, "fail_critical"),
-            compare_stat(base, target, "fail_high"),
-            compare_stat(base, target, "fail_medium"),
-            compare_stat(base, target, "fail_low"),
-            compare_stat(base, target, "fail_informational"),
-            compare_number_of_findings(base, target),
-            compare_findings(base, target),
-            unique_finding_id(base),
-        ]
-    )
-    return check_sum
-
-
-def handle(args) -> int:
-    logger.info(
-        f"comparing raudit json {args.base_json.name} to {args.target_json.name}"
-    )
-
-    if args.base_json.name == args.target_json.name:
-        logger.error(f"comparing the same file: {args.base_json.name}")
-        return 1
-
-    base_raw = args.base_json.read()
-    base = json.loads(base_raw)
-    logger.debug(f"loaded raudit base json from: {args.base_json.name}")
-
-    target_raw = args.target_json.read()
-    target = json.loads(target_raw)
-    logger.debug(f"loaded raudit target json from: {args.target_json.name}")
-
-    check_sum = compare(base, target)
-    if check_sum == 0:
-        logger.info("valid, all checks passed")
-        return 0
-
-    logger.error(f"invalid, {check_sum} checks failed")
-    if (
-        not args.no_ask_changes
-        and input("\nDo you want to accept changes? y/[n] ").lower() == "y"
-    ):
-        save_json(args.base_json.name, target)
-    return 0
+        f.write(new_text)
+    logger.info(f"[{tag}] expected list written: {path}")
+    return True
 
 
 def setup_logging(log_level: str = "INFO"):
@@ -274,44 +166,33 @@ def setup_logging(log_level: str = "INFO"):
 
 def cli() -> int:
     parser = argparse.ArgumentParser(
-        description="%(prog)s raudit JSON comparator.",
+        description="%(prog)s compare a raudit JSON output to an expected list."
     )
-
+    parser.add_argument("--logging", default="info", help="logging level")
+    parser.add_argument("-e", "--expected", required=True, help="expected list (.txt)")
+    parser.add_argument("-o", "--output", required=True, help="raudit JSON output")
     parser.add_argument(
-        "--logging",
-        help="logging level, debug, info, error, critical",
-        default="info",
+        "--update", action="store_true", help="propose an updated expected list"
     )
-
-    parser.add_argument(
-        "-b",
-        "--base-json",
-        help="base json file",
-        type=argparse.FileType("r"),
-        default="base.json",
-    )
-    parser.add_argument(
-        "-t",
-        "--target-json",
-        help="target json file",
-        type=argparse.FileType("r"),
-        default="target.json",
-    )
-    parser.add_argument(
-        "--no-ask-changes",
-        help="do not ask to accept changes",
-        action="store_true",
-    )
-
     args = parser.parse_args()
-
     setup_logging(args.logging)
 
     try:
-        return handle(args)
+        with open(args.output) as f:
+            output = json.load(f)
+        if args.update:
+            propose_expected(args.expected, output, args.expected)
+            return 0
+        errors = compare_expected(load_expected(args.expected), output)
     except Exception as e:
         logger.error(str(e))
         return 1
+
+    if errors:
+        logger.error(f"invalid, {errors} differences")
+        return 1
+    logger.info("valid, all checks have the expected status")
+    return 0
 
 
 if __name__ == "__main__":

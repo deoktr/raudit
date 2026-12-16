@@ -4,15 +4,15 @@
 //! its `include` files, its `confdir` folders (`*.conf`) and its `sourcedir`
 //! folders (`*.sources`), in the order chronyd reads them.
 
+use raudit_core::Ctx;
 use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::utils;
 use crate::utils::pass_or_fail as result;
@@ -52,10 +52,10 @@ impl Config {
 static CHRONY_CONFIG: State<Config> = State::new("chrony configuration");
 
 /// Skip when chronyd is not installed.
-pub fn skip_no_chrony() -> bool {
+pub fn skip_no_chrony(ctx: &Ctx) -> bool {
     !["/usr/sbin/chronyd", "/usr/bin/chronyd", "/sbin/chronyd"]
         .iter()
-        .any(|p| rootfs::metadata(p).is_ok())
+        .any(|p| ctx.metadata(p).is_ok())
 }
 
 /// Directive and arguments of a line, `None` for a blank or comment line.
@@ -71,10 +71,13 @@ fn parse_line(line: &str) -> Option<(String, Vec<String>)> {
 
 /// Files with `extension` of `dirs`, sorted by name, a name in an earlier
 /// folder masking the same name in a later one (chrony `confdir`).
-fn dir_files(dirs: &[String], extension: &str) -> Vec<PathBuf> {
+fn dir_files(ctx: &Ctx, dirs: &[String], extension: &str) -> Vec<PathBuf> {
     let mut files: BTreeMap<String, PathBuf> = BTreeMap::new();
     for dir in dirs {
-        for path in utils::glob(&format!("{}/*.{}", dir.trim_end_matches('/'), extension)) {
+        for path in utils::glob(
+            ctx,
+            &format!("{}/*.{}", dir.trim_end_matches('/'), extension),
+        ) {
             if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
                 files.entry(name.to_string()).or_insert(path);
             }
@@ -86,6 +89,7 @@ fn dir_files(dirs: &[String], extension: &str) -> Vec<PathBuf> {
 /// Read a configuration file into `config`, following `include` and
 /// `confdir`. `sourcedir` folders are collected in `sourcedirs`.
 fn read_file(
+    ctx: &Ctx,
     path: &Path,
     config: &mut Config,
     sourcedirs: &mut Vec<String>,
@@ -94,7 +98,8 @@ fn read_file(
     if depth > 10 {
         return Err(format!("`{}`: too many nested includes", path.display()));
     }
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read `{}`: {}", path.display(), err))?;
     config.files.push(path.to_path_buf());
     for (name, args) in content.lines().filter_map(parse_line) {
@@ -102,17 +107,17 @@ fn read_file(
             "include" => {
                 for file in args
                     .first()
-                    .map(|p| utils::glob(p))
+                    .map(|p| utils::glob(ctx, p))
                     .unwrap_or_default()
                     .into_iter()
-                    .filter(|p| p.rooted().is_file())
+                    .filter(|p| p.rooted(ctx).is_file())
                 {
-                    read_file(&file, config, sourcedirs, depth + 1)?;
+                    read_file(ctx, &file, config, sourcedirs, depth + 1)?;
                 }
             }
             "confdir" => {
-                for file in dir_files(&args, "conf") {
-                    read_file(&file, config, sourcedirs, depth + 1)?;
+                for file in dir_files(ctx, &args, "conf") {
+                    read_file(ctx, &file, config, sourcedirs, depth + 1)?;
                 }
             }
             "sourcedir" => sourcedirs.extend(args.iter().cloned()),
@@ -126,18 +131,18 @@ fn read_file(
     Ok(())
 }
 
-fn read_config() -> Result<Config, String> {
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
     let path = CONFIG_PATHS
         .iter()
-        .find(|p| rootfs::metadata(p).is_ok())
+        .find(|p| ctx.metadata(p).is_ok())
         .ok_or_else(|| format!("no chrony configuration in {}", CONFIG_PATHS.join(", ")))?;
     let mut config = Config::default();
     let mut sourcedirs = Vec::new();
-    read_file(Path::new(path), &mut config, &mut sourcedirs, 0)?;
+    read_file(ctx, Path::new(path), &mut config, &mut sourcedirs, 0)?;
     // `sourcedir` files only hold sources, and are not configuration files
     // owned by the administrator (`/run/chrony-dhcp`)
-    for file in dir_files(&sourcedirs, "sources") {
-        let Ok(content) = rootfs::read_to_string(&file) else {
+    for file in dir_files(ctx, &sourcedirs, "sources") {
+        let Ok(content) = ctx.read_to_string(&file) else {
             continue;
         };
         for (name, args) in content.lines().filter_map(parse_line) {
@@ -154,15 +159,15 @@ fn read_config() -> Result<Config, String> {
 }
 
 /// Init the chrony configuration.
-pub fn init_chrony_config() {
-    CHRONY_CONFIG.init(read_config);
+pub fn init_chrony_config(ctx: &Ctx) {
+    CHRONY_CONFIG.init(ctx, || read_config(ctx));
 }
 
 const SOURCES: [&str; 4] = ["server", "pool", "peer", "refclock"];
 
 /// Check that at least one time source is configured.
-pub fn check_sources() -> check::CheckReturn {
-    CHRONY_CONFIG.with(|config| {
+pub fn check_sources(ctx: &Ctx) -> check::CheckReturn {
+    CHRONY_CONFIG.with(ctx, |config| {
         let ok = config
             .directives
             .iter()
@@ -175,8 +180,8 @@ pub fn check_sources() -> check::CheckReturn {
 
 /// Check that every network source is authenticated, with NTS or a
 /// symmetric key.
-pub fn check_sources_authenticated() -> check::CheckReturn {
-    CHRONY_CONFIG.with(|config| {
+pub fn check_sources_authenticated(ctx: &Ctx) -> check::CheckReturn {
+    CHRONY_CONFIG.with(ctx, |config| {
         let unauthenticated: Vec<String> = config
             .directives
             .iter()
@@ -199,8 +204,8 @@ fn directive(d: &Directive) -> String {
 
 /// Check that chronyd does not serve time to NTP clients: no `allow`
 /// directive.
-pub fn check_no_ntp_server() -> check::CheckReturn {
-    CHRONY_CONFIG.with(|config| {
+pub fn check_no_ntp_server(ctx: &Ctx) -> check::CheckReturn {
+    CHRONY_CONFIG.with(ctx, |config| {
         let allows: Vec<String> = config.all("allow").map(directive).collect();
         result(allows.is_empty(), || allows.join(", "))
     })
@@ -214,8 +219,8 @@ fn local_cmd_address(value: &str) -> bool {
 
 /// Check that the command port is not reachable from the network: disabled
 /// (`cmdport 0`), or only bound to loopback (default) with no `cmdallow`.
-pub fn check_cmd_local() -> check::CheckReturn {
-    CHRONY_CONFIG.with(|config| {
+pub fn check_cmd_local(ctx: &Ctx) -> check::CheckReturn {
+    CHRONY_CONFIG.with(ctx, |config| {
         if config.value("cmdport") == Some("0") {
             return (check::CheckState::Pass, None);
         }
@@ -231,8 +236,8 @@ pub fn check_cmd_local() -> check::CheckReturn {
 }
 
 /// Check that chronyd drops root privileges: `user` is not `root`.
-pub fn check_user() -> check::CheckReturn {
-    CHRONY_CONFIG.with(|config| match config.value("user") {
+pub fn check_user(ctx: &Ctx) -> check::CheckReturn {
+    CHRONY_CONFIG.with(ctx, |config| match config.value("user") {
         Some(user) => result(user != "root", || "`user root`".to_string()),
         None => (check::CheckState::Pass, None),
     })
@@ -240,12 +245,12 @@ pub fn check_user() -> check::CheckReturn {
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others, and that the key file is not readable by others.
-pub fn check_permissions() -> check::CheckReturn {
-    CHRONY_CONFIG.with(|config| {
+pub fn check_permissions(ctx: &Ctx) -> check::CheckReturn {
+    CHRONY_CONFIG.with(ctx, |config| {
         let mut failures: Vec<String> = config
             .files
             .iter()
-            .filter_map(|path| match rootfs::metadata(path) {
+            .filter_map(|path| match ctx.metadata(path) {
                 Ok(m) if m.uid() != 0 => {
                     Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
                 }
@@ -259,7 +264,7 @@ pub fn check_permissions() -> check::CheckReturn {
             })
             .collect();
         if let Some(keyfile) = config.value("keyfile")
-            && let Ok(m) = rootfs::metadata(keyfile)
+            && let Ok(m) = ctx.metadata(keyfile)
             && m.mode() & 0o007 != 0
         {
             failures.push(format!(

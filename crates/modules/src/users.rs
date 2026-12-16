@@ -1,9 +1,9 @@
+use raudit_core::Ctx;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::base;
 
@@ -102,15 +102,16 @@ fn parse_passwd(content: String) -> PasswdConfig {
 }
 
 /// Get the system's users from `/etc/passwd`.
-fn get_passwd() -> Result<PasswdConfig, String> {
-    let content = rootfs::read_to_string(PASSWD_PATH)
+fn get_passwd(ctx: &Ctx) -> Result<PasswdConfig, String> {
+    let content = ctx
+        .read_to_string(PASSWD_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", PASSWD_PATH, err))?;
     Ok(parse_passwd(content))
 }
 
 /// Init the system's users from `/etc/passwd`.
-pub fn init_passwd() {
-    PASSWD_CONFIG.init(get_passwd);
+pub fn init_passwd(ctx: &Ctx) {
+    PASSWD_CONFIG.init(ctx, || get_passwd(ctx));
 }
 
 /// Parse the content of `/etc/passwd`.
@@ -179,41 +180,42 @@ fn parse_shadow(content: String) -> ShadowConfig {
 /// Its presence tells how the shadow files are meant to be read: through the
 /// `shadow` group (`unix_chkpwd`, `chage`, ... are setgid `shadow`), or by root
 /// only.
-fn shadow_gid() -> Option<u32> {
-    raudit_core::utils::gid_from_name("shadow")
+fn shadow_gid(ctx: &Ctx) -> Option<u32> {
+    raudit_core::utils::gid_from_name(ctx, "shadow")
 }
 
 /// Expected group owner of the shadow files (`/etc/shadow`, `/etc/gshadow` and
 /// their `-` backups): the `shadow` group when it exists, `root` otherwise.
-pub fn shadow_files_gid() -> u32 {
-    shadow_gid().unwrap_or(0)
+pub fn shadow_files_gid(ctx: &Ctx) -> u32 {
+    shadow_gid(ctx).unwrap_or(0)
 }
 
 /// Expected mode of the shadow files (`/etc/shadow`, `/etc/gshadow` and their
 /// `-` backups), meant to be matched "or stricter": `0640` when a `shadow`
 /// group exists to read them, `0600` otherwise (`0000` also passes).
-pub fn shadow_files_mode() -> u32 {
-    match shadow_gid() {
+pub fn shadow_files_mode(ctx: &Ctx) -> u32 {
+    match shadow_gid(ctx) {
         Some(_) => 0o640,
         None => 0o600,
     }
 }
 
 /// Get the system's users from `/etc/shadow`.
-fn get_shadow() -> Result<ShadowConfig, String> {
-    let content = rootfs::read_to_string(SHADOW_PATH)
+fn get_shadow(ctx: &Ctx) -> Result<ShadowConfig, String> {
+    let content = ctx
+        .read_to_string(SHADOW_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", SHADOW_PATH, err))?;
     Ok(parse_shadow(content))
 }
 
 /// Init the system's users from `/etc/shadow`.
-pub fn init_shadow() {
-    SHADOW_CONFIG.init(get_shadow);
+pub fn init_shadow(ctx: &Ctx) {
+    SHADOW_CONFIG.init(ctx, || get_shadow(ctx));
 }
 
 /// Verify if any user has a password in passwd, not equal to `x`.
-pub fn no_password_in_passwd() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_password_in_passwd(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let g: Vec<String> = passwd
             .iter()
             .filter(|entry| entry.password != "x")
@@ -229,8 +231,8 @@ pub fn no_password_in_passwd() -> check::CheckReturn {
 }
 
 /// Verify that only root has UID 0.
-pub fn no_uid_zero() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_uid_zero(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let g: Vec<String> = passwd
             .iter()
             .filter(|entry| entry.uid == 0 && entry.username != "root")
@@ -246,8 +248,8 @@ pub fn no_uid_zero() -> check::CheckReturn {
 }
 
 /// Ensure all passwords are hashed with yescrypt.
-pub fn yescrypt_hashes() -> check::CheckReturn {
-    SHADOW_CONFIG.with(|shadow| {
+pub fn yescrypt_hashes(ctx: &Ctx) -> check::CheckReturn {
+    SHADOW_CONFIG.with(ctx, |shadow| {
         // the full yescrypt format is:
         // \$y\$[./A-Za-z0-9]+\$[./A-Za-z0-9]{,86}\$[./A-Za-z0-9]{43}
         let usernames: Vec<String> = shadow
@@ -271,7 +273,7 @@ pub fn yescrypt_hashes() -> check::CheckReturn {
             .iter()
             .filter(|entry| usernames.contains(&entry.username))
             .all(|entry| entry.password.starts_with("$6$"));
-        if all_sha512 && crate::login_defs::shadow_supports_yescrypt() == Some(false) {
+        if all_sha512 && crate::login_defs::shadow_supports_yescrypt(ctx) == Some(false) {
             return (
                 check::CheckState::Warning,
                 Some(format!(
@@ -298,9 +300,9 @@ fn is_human_account(passwd: &PasswdConfig, username: &str) -> bool {
 ///
 /// Reports user accounts (UID >= 1000) whose shadow expiration date has
 /// passed, system accounts are ignored.
-pub fn no_expired_account() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
-        SHADOW_CONFIG.with(|shadow| {
+pub fn no_expired_account(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
+        SHADOW_CONFIG.with(ctx, |shadow| {
             let now = match SystemTime::now().duration_since(UNIX_EPOCH) {
                 Ok(c) => c,
                 Err(err) => return (check::CheckState::Warning, Some(format!("{}", err))),
@@ -328,8 +330,8 @@ pub fn no_expired_account() -> check::CheckReturn {
 }
 
 /// Ensure that all home directories exist.
-pub fn no_missing_home() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_missing_home(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let mut usernames: Vec<String> = vec![];
         for user in passwd.iter() {
             if (user.uid > 0 && user.uid < UID_MIN)
@@ -340,7 +342,7 @@ pub fn no_missing_home() -> check::CheckReturn {
             }
 
             let p = Path::new(&user.home);
-            if !p.rooted().exists() || !p.rooted().is_dir() {
+            if !p.rooted(ctx).exists() || !p.rooted(ctx).is_dir() {
                 usernames.push(user.username.clone());
             }
         }
@@ -359,8 +361,8 @@ pub fn no_missing_home() -> check::CheckReturn {
 // TODO: Ensure that root account is locked
 
 /// Ensure no duplicate UIDs exist.
-pub fn no_dup_uid() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_dup_uid(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let usernames: Vec<String> = passwd
             .iter()
             .filter(|entry| passwd.iter().filter(|u| u.uid == entry.uid).count() > 1)
@@ -376,8 +378,8 @@ pub fn no_dup_uid() -> check::CheckReturn {
 }
 
 /// Ensure no duplicate user names exist.
-pub fn no_dup_username() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_dup_username(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let usernames: Vec<String> = passwd
             .iter()
             .filter(|entry| {
@@ -404,8 +406,8 @@ pub fn no_dup_username() -> check::CheckReturn {
 /// have `nologin`, or `false` as shell. The administrative shells that
 /// immediately act and exit (`/sbin/shutdown`, `/sbin/halt`, ...) shipped by
 /// the distros for the matching accounts are not login shells either.
-pub fn no_login_sys_users() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_login_sys_users(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let usernames: Vec<String> = passwd
             .iter()
             .filter(|user| {
@@ -436,8 +438,8 @@ pub fn no_login_sys_users() -> check::CheckReturn {
 ///
 /// An account with an empty password field means that anybody may log in as
 /// that user without providing a password.
-pub fn no_empty_shadow_password() -> check::CheckReturn {
-    SHADOW_CONFIG.with(|shadow| {
+pub fn no_empty_shadow_password(ctx: &Ctx) -> check::CheckReturn {
+    SHADOW_CONFIG.with(ctx, |shadow| {
         let usernames: Vec<String> = shadow
             .iter()
             .filter(|user| user.password.is_empty())
@@ -456,8 +458,8 @@ pub fn no_empty_shadow_password() -> check::CheckReturn {
 ///
 /// An account with an empty password field means that anybody may log in as
 /// that user without providing a password.
-pub fn no_empty_passwd_password() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_empty_passwd_password(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let usernames: Vec<String> = passwd
             .iter()
             .filter(|user| user.password.is_empty())
@@ -477,14 +479,14 @@ pub fn no_empty_passwd_password() -> check::CheckReturn {
 /// The file, `/etc/securetty` specifies where you are allowed to login as root
 /// from. This file should be kept empty so that nobody can do so from a
 /// terminal.
-pub fn empty_securetty() -> check::CheckReturn {
-    base::empty_or_missing_file(SECURETTY_PATH)
+pub fn empty_securetty(ctx: &Ctx) -> check::CheckReturn {
+    base::empty_or_missing_file(ctx, SECURETTY_PATH)
 }
 
 /// Ensure root account is disabled.
-pub fn root_account_disabled() -> check::CheckReturn {
-    SHADOW_CONFIG.with(|shadow| {
-        PASSWD_CONFIG.with(|passwd| {
+pub fn root_account_disabled(ctx: &Ctx) -> check::CheckReturn {
+    SHADOW_CONFIG.with(ctx, |shadow| {
+        PASSWD_CONFIG.with(ctx, |passwd| {
             let root_shadow = shadow.iter().find(|entry| entry.username == "root");
             let root_passwd = passwd.iter().find(|entry| entry.username == "root");
 
@@ -523,8 +525,8 @@ fn has_usable_password(password: &str) -> bool {
 
 /// Report the accounts with a usable password failing `bad`, as
 /// `user (detail)` entries.
-fn check_shadow_entries(bad: impl Fn(&Shadow) -> Option<String>) -> check::CheckReturn {
-    SHADOW_CONFIG.with(|shadow| {
+fn check_shadow_entries(ctx: &Ctx, bad: impl Fn(&Shadow) -> Option<String>) -> check::CheckReturn {
+    SHADOW_CONFIG.with(ctx, |shadow| {
         let found: Vec<String> = shadow
             .iter()
             .filter(|entry| has_usable_password(&entry.password))
@@ -539,8 +541,8 @@ fn check_shadow_entries(bad: impl Fn(&Shadow) -> Option<String>) -> check::Check
 }
 
 /// Ensure every account with a password expires it after at most `max` days.
-pub fn shadow_max_age(max: u32) -> check::CheckReturn {
-    check_shadow_entries(|entry| match entry.max_age {
+pub fn shadow_max_age(ctx: &Ctx, max: u32) -> check::CheckReturn {
+    check_shadow_entries(ctx, |entry| match entry.max_age {
         Some(age) if age <= max => None,
         Some(age) => Some(format!("{age} days")),
         None => Some("no maximum".to_string()),
@@ -549,26 +551,28 @@ pub fn shadow_max_age(max: u32) -> check::CheckReturn {
 
 /// Ensure every account with a password waits at least `min` days between
 /// changes.
-pub fn shadow_min_age(min: u32) -> check::CheckReturn {
-    check_shadow_entries(|entry| (entry.min_age < min).then(|| format!("{} days", entry.min_age)))
+pub fn shadow_min_age(ctx: &Ctx, min: u32) -> check::CheckReturn {
+    check_shadow_entries(ctx, |entry| {
+        (entry.min_age < min).then(|| format!("{} days", entry.min_age))
+    })
 }
 
 /// Ensure every account with a password is warned at least `min` days before
 /// its password expires.
-pub fn shadow_warn_period(min: u32) -> check::CheckReturn {
-    check_shadow_entries(|entry| {
+pub fn shadow_warn_period(ctx: &Ctx, min: u32) -> check::CheckReturn {
+    check_shadow_entries(ctx, |entry| {
         (entry.warn_period < min).then(|| format!("{} days", entry.warn_period))
     })
 }
 
 /// Ensure no account with a password has a last change date in the future,
 /// which would postpone its expiry.
-pub fn shadow_last_change_past() -> check::CheckReturn {
+pub fn shadow_last_change_past(ctx: &Ctx) -> check::CheckReturn {
     let now = match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(now) => now.as_secs() / 86400,
         Err(err) => return (check::CheckState::Warning, Some(format!("{}", err))),
     };
-    check_shadow_entries(|entry| {
+    check_shadow_entries(ctx, |entry| {
         (entry.last_change > now).then(|| format!("day {}", entry.last_change))
     })
 }
@@ -579,8 +583,8 @@ const GID_ZERO_ALLOWED: &[&str] = &["root", "sync", "shutdown", "halt", "operato
 
 /// Verify that only root (and the historical `sync`, `shutdown`, `halt`,
 /// `operator` accounts) has GID 0 as primary group.
-pub fn no_gid_zero() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_gid_zero(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let found: Vec<String> = passwd
             .iter()
             .filter(|entry| entry.gid == 0 && !GID_ZERO_ALLOWED.contains(&entry.username.as_str()))
@@ -594,8 +598,8 @@ pub fn no_gid_zero() -> check::CheckReturn {
     })
 }
 
-pub fn no_rhosts_files() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_rhosts_files(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let mut found: Vec<String> = vec![];
         for user in passwd.iter() {
             if user.home.is_empty() || user.home == "/" {
@@ -603,10 +607,10 @@ pub fn no_rhosts_files() -> check::CheckReturn {
             }
             let rhosts = Path::new(&user.home).join(".rhosts");
             let shosts = Path::new(&user.home).join(".shosts");
-            if rhosts.rooted().exists() {
+            if rhosts.rooted(ctx).exists() {
                 found.push(format!("{}:{}", user.username, rhosts.display()));
             }
-            if shosts.rooted().exists() {
+            if shosts.rooted(ctx).exists() {
                 found.push(format!("{}:{}", user.username, shosts.display()));
             }
         }
@@ -619,18 +623,18 @@ pub fn no_rhosts_files() -> check::CheckReturn {
     })
 }
 
-pub fn home_dirs_correct_ownership() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn home_dirs_correct_ownership(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let mut wrong: Vec<String> = vec![];
         for user in passwd.iter() {
             if user.uid < UID_MIN || user.home.is_empty() || user.home == "/" {
                 continue;
             }
             let home = Path::new(&user.home);
-            if !home.rooted().exists() {
+            if !home.rooted(ctx).exists() {
                 continue;
             }
-            if let Ok(meta) = rootfs::metadata(home) {
+            if let Ok(meta) = ctx.metadata(home) {
                 use std::os::unix::fs::MetadataExt;
                 if meta.uid() != user.uid {
                     wrong.push(format!("`{}`: uid {}", user.username, meta.uid()));
@@ -647,18 +651,18 @@ pub fn home_dirs_correct_ownership() -> check::CheckReturn {
 }
 
 /// Ensure all users' home directories have permissions 750 or stricter.
-pub fn home_dirs_permissions() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn home_dirs_permissions(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let mut wrong: Vec<String> = vec![];
         for user in passwd.iter() {
             if user.uid < UID_MIN || user.home.is_empty() || user.home == "/" {
                 continue;
             }
             let home = Path::new(&user.home);
-            if !home.rooted().exists() {
+            if !home.rooted(ctx).exists() {
                 continue;
             }
-            if let Ok(meta) = rootfs::metadata(home) {
+            if let Ok(meta) = ctx.metadata(home) {
                 use std::os::unix::fs::MetadataExt;
                 let mode = meta.mode() & 0o777;
                 if mode & 0o022 != 0 {
@@ -675,18 +679,18 @@ pub fn home_dirs_permissions() -> check::CheckReturn {
     })
 }
 
-pub fn no_world_writable_in_homes() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
+pub fn no_world_writable_in_homes(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
         let mut found: Vec<String> = vec![];
         for user in passwd.iter() {
             if user.uid < UID_MIN || user.home.is_empty() || user.home == "/" {
                 continue;
             }
             let home = Path::new(&user.home);
-            if !home.rooted().exists() {
+            if !home.rooted(ctx).exists() {
                 continue;
             }
-            walk_dir_world_writable(home, &mut found, 3);
+            walk_dir_world_writable(ctx, home, &mut found, 3);
         }
 
         if !found.is_empty() {
@@ -707,38 +711,38 @@ pub fn no_world_writable_in_homes() -> check::CheckReturn {
     })
 }
 
-fn walk_dir_world_writable(dir: &Path, found: &mut Vec<String>, depth: u32) {
+fn walk_dir_world_writable(ctx: &Ctx, dir: &Path, found: &mut Vec<String>, depth: u32) {
     if depth == 0 {
         return;
     }
-    let entries = match rootfs::read_dir(dir) {
+    let entries = match ctx.read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if let Ok(meta) = rootfs::metadata(&path) {
+        if let Ok(meta) = ctx.metadata(&path) {
             use std::os::unix::fs::MetadataExt;
             let mode = meta.mode() & 0o777;
             if meta.is_file() && mode & 0o002 != 0 {
                 found.push(path.display().to_string());
             }
             if meta.is_dir() {
-                walk_dir_world_writable(&path, found, depth - 1);
+                walk_dir_world_writable(ctx, &path, found, depth - 1);
             }
         }
     }
 }
 
 /// Get the useradd configuration from `/etc/default/useradd`.
-fn get_useradd() -> Result<String, String> {
-    rootfs::read_to_string(USERADD_PATH)
+fn get_useradd(ctx: &Ctx) -> Result<String, String> {
+    ctx.read_to_string(USERADD_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", USERADD_PATH, err))
 }
 
 /// Verify that useradd is configured with `INACTIVE=0`.
-pub fn useradd_inactive() -> check::CheckReturn {
-    let useradd = match get_useradd() {
+pub fn useradd_inactive(ctx: &Ctx) -> check::CheckReturn {
+    let useradd = match get_useradd(ctx) {
         Ok(c) => c,
         Err(err) => {
             return (check::CheckState::Warning, Some(err));
@@ -765,9 +769,9 @@ pub fn useradd_inactive() -> check::CheckReturn {
 ///
 /// System accounts (UID < 1000) are ignored, they don't login with a password,
 /// an inactivity period is meaningless for them.
-pub fn inactivity_is_set() -> check::CheckReturn {
-    PASSWD_CONFIG.with(|passwd| {
-        SHADOW_CONFIG.with(|shadow| {
+pub fn inactivity_is_set(ctx: &Ctx) -> check::CheckReturn {
+    PASSWD_CONFIG.with(ctx, |passwd| {
+        SHADOW_CONFIG.with(ctx, |shadow| {
             let g: Vec<String> = shadow
                 .iter()
                 .filter(|entry| is_human_account(passwd, &entry.username))

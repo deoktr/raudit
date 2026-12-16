@@ -1,8 +1,8 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 const PROC_PATH: &str = "/proc/";
 
@@ -13,14 +13,15 @@ type Proc = HashMap<String, String>;
 
 static PROCESSES: State<Proc> = State::new("processes");
 
-fn get_proc() -> Result<Proc, String> {
+fn get_proc(ctx: &Ctx) -> Result<Proc, String> {
     let mut output = Proc::new();
 
-    let entries = rootfs::read_dir(PROC_PATH)
+    let entries = ctx
+        .read_dir(PROC_PATH)
         .map_err(|err| format!("failed to open {}: {}", PROC_PATH, err))?;
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.rooted().is_dir() {
+        if !path.rooted(ctx).is_dir() {
             continue;
         }
 
@@ -33,7 +34,7 @@ fn get_proc() -> Result<Proc, String> {
             continue;
         }
         let mut name: String = String::new();
-        match rootfs::read_to_string(format!("/proc/{pid}/status")) {
+        match ctx.read_to_string(format!("/proc/{pid}/status")) {
             Ok(status) => {
                 for line in status.lines() {
                     if line.starts_with("Name:") {
@@ -51,8 +52,9 @@ fn get_proc() -> Result<Proc, String> {
 
 /// PIDs of the processes in `/proc`, sorted numerically. An error when
 /// `/proc` cannot be read or holds no process (an offline `--root`).
-pub fn pids() -> Result<Vec<String>, String> {
-    let entries = rootfs::read_dir(PROC_PATH)
+pub fn pids(ctx: &Ctx) -> Result<Vec<String>, String> {
+    let entries = ctx
+        .read_dir(PROC_PATH)
         .map_err(|err| format!("failed to open {}: {}", PROC_PATH, err))?;
     let mut pids: Vec<u32> = entries
         .filter_map(Result::ok)
@@ -66,8 +68,8 @@ pub fn pids() -> Result<Vec<String>, String> {
 }
 
 /// Name of a process, from the `Name:` line of `/proc/<pid>/status`.
-pub fn name(pid: &str) -> Option<String> {
-    rootfs::read_to_string(format!("/proc/{pid}/status"))
+pub fn name(ctx: &Ctx, pid: &str) -> Option<String> {
+    ctx.read_to_string(format!("/proc/{pid}/status"))
         .ok()?
         .lines()
         .find_map(|l| l.strip_prefix("Name:"))
@@ -75,8 +77,8 @@ pub fn name(pid: &str) -> Option<String> {
 }
 
 /// Init proc.
-pub fn init_proc() {
-    PROCESSES.init(get_proc);
+pub fn init_proc(ctx: &Ctx) {
+    PROCESSES.init(ctx, || get_proc(ctx));
 }
 
 /// Get the list of PID with this name.
@@ -93,13 +95,13 @@ pub fn get_pids(config: &Proc, name: &str) -> Option<Vec<String>> {
 }
 
 /// Check if a process is running from it's name.
-pub fn is_running(name: &str) -> Result<bool, String> {
-    Ok(get_pids(PROCESSES.try_get()?, name).is_some())
+pub fn is_running(ctx: &Ctx, name: &str) -> Result<bool, String> {
+    Ok(get_pids(PROCESSES.try_get(ctx)?, name).is_some())
 }
 
 /// Check if a process is running from it's name.
-pub fn check_is_running(name: &str) -> check::CheckReturn {
-    let procs = match PROCESSES.get() {
+pub fn check_is_running(ctx: &Ctx, name: &str) -> check::CheckReturn {
+    let procs = match PROCESSES.get(ctx) {
         Ok(procs) => procs,
         Err(err) => return err,
     };
@@ -117,8 +119,8 @@ pub fn check_is_running(name: &str) -> check::CheckReturn {
 }
 
 /// Get the command line arguments of the single process named `name`.
-pub fn get_proc_flags(name: &str) -> Result<Vec<String>, check::CheckReturn> {
-    let procs = PROCESSES.get()?;
+pub fn get_proc_flags(ctx: &Ctx, name: &str) -> Result<Vec<String>, check::CheckReturn> {
+    let procs = PROCESSES.get(ctx)?;
 
     let pids = match get_pids(procs, name) {
         Some(pids) => pids,
@@ -142,7 +144,7 @@ pub fn get_proc_flags(name: &str) -> Result<Vec<String>, check::CheckReturn> {
     }
 
     let path = format!("/proc/{}/cmdline", pids[0]);
-    let content = match rootfs::read_to_string(path) {
+    let content = match ctx.read_to_string(path) {
         Ok(content) => content,
         Err(err) => {
             return Err((
@@ -182,8 +184,8 @@ fn get_proc_flag_value(cmd: Vec<String>, flag: &str) -> Result<String, check::Ch
 }
 
 /// Check if a process is running with the specified flag.
-pub fn is_running_with_flag(name: &str, flag: &str) -> check::CheckReturn {
-    let cmd = match get_proc_flags(name) {
+pub fn is_running_with_flag(ctx: &Ctx, name: &str, flag: &str) -> check::CheckReturn {
+    let cmd = match get_proc_flags(ctx, name) {
         Ok(flags) => flags,
         Err(err) => return err,
     };
@@ -199,8 +201,8 @@ pub fn is_running_with_flag(name: &str, flag: &str) -> check::CheckReturn {
 }
 
 /// Check if a process is running without the specified flag.
-pub fn is_running_without_flag(name: &str, flag: &str) -> check::CheckReturn {
-    let cmd = match get_proc_flags(name) {
+pub fn is_running_without_flag(ctx: &Ctx, name: &str, flag: &str) -> check::CheckReturn {
+    let cmd = match get_proc_flags(ctx, name) {
         Ok(flags) => flags,
         Err(err) => return err,
     };
@@ -216,8 +218,13 @@ pub fn is_running_without_flag(name: &str, flag: &str) -> check::CheckReturn {
 }
 
 /// Check if a process is running with the specified flag with value.
-pub fn is_running_with_flag_value(name: &str, flag: &str, value: &str) -> check::CheckReturn {
-    let cmd = match get_proc_flags(name) {
+pub fn is_running_with_flag_value(
+    ctx: &Ctx,
+    name: &str,
+    flag: &str,
+    value: &str,
+) -> check::CheckReturn {
+    let cmd = match get_proc_flags(ctx, name) {
         Ok(c) => c,
         Err(err) => return err,
     };
@@ -241,8 +248,13 @@ pub fn is_running_with_flag_value(name: &str, flag: &str, value: &str) -> check:
 }
 
 /// Check if a process is running without the specified flag with value.
-pub fn is_running_without_flag_value(name: &str, flag: &str, value: &str) -> check::CheckReturn {
-    let cmd = match get_proc_flags(name) {
+pub fn is_running_without_flag_value(
+    ctx: &Ctx,
+    name: &str,
+    flag: &str,
+    value: &str,
+) -> check::CheckReturn {
+    let cmd = match get_proc_flags(ctx, name) {
         Ok(c) => c,
         Err(err) => return err,
     };

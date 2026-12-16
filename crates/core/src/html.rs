@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use std::fmt::Write as _;
 
-use crate::check::{Check, ReportStats};
+use crate::check::ReportStats;
 use crate::ocsf;
 use crate::utils;
 
@@ -529,14 +529,8 @@ impl HtmlReport {
             .or_else(|| audit.username.clone());
     }
 
-    /// Build a report from the checks currently registered and executed.
-    pub fn from_checks(checks: &[Check], stats: ReportStats, host: &str, timestamp: i64) -> Self {
-        let report = ocsf::build_ocsf_report_with_host(checks, stats, timestamp, host);
-        Self::from_ocsf(report)
-    }
-
     /// Convert an in-memory OCSF report.
-    pub fn from_ocsf(report: ocsf::OcsfReport) -> Self {
+    pub(crate) fn from_ocsf(report: ocsf::OcsfReport) -> Self {
         let reporter = report
             .metadata
             .reporter
@@ -1515,7 +1509,13 @@ mod tests {
             pass: 1,
             ..ReportStats::default()
         };
-        let report = HtmlReport::from_checks(&[], stats, "live-host", 1_700_000_000_000);
+        let report = HtmlReport::from_ocsf(crate::ocsf::build_ocsf_report(
+            &[],
+            stats,
+            1_700_000_000_000,
+            1_700_000_000_000,
+            "live-host",
+        ));
 
         assert_eq!(report.hostname(), Some("live-host"));
         assert_eq!(report.stats.total, 1);

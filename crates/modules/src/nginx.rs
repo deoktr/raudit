@@ -1,3 +1,4 @@
+use raudit_core::Ctx;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -5,7 +6,6 @@ use std::process::Stdio;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem};
 use crate::utils;
@@ -50,8 +50,8 @@ struct NginxConfig {
 }
 
 /// Skip if nginx is not installed
-pub fn skip_no_nginx() -> bool {
-    utils::which("nginx").is_none()
+pub fn skip_no_nginx(ctx: &Ctx) -> bool {
+    utils::which(ctx, "nginx").is_none()
 }
 
 /// Parse nginx -T output into a structured config.
@@ -132,8 +132,8 @@ fn parse_block_contents(lines: &[&str], pos: &mut usize) -> (Vec<NginxDirective>
 
 /// Get the first directive with the given name, searching recursively.
 #[allow(dead_code)]
-pub fn get_directive(name: &str) -> Option<String> {
-    let config = NGINX_CONFIG.try_get().ok()?;
+pub fn get_directive(ctx: &Ctx, name: &str) -> Option<String> {
+    let config = NGINX_CONFIG.try_get(ctx).ok()?;
     find_directive_in_config(config, name)
 }
 
@@ -169,8 +169,8 @@ fn find_directive_in_block(block: &NginxBlock, name: &str) -> Option<String> {
 
 /// Get all directives with the given name, searching recursively.
 #[allow(dead_code)]
-pub fn get_directives(name: &str) -> Vec<String> {
-    let config = match NGINX_CONFIG.try_get() {
+pub fn get_directives(ctx: &Ctx, name: &str) -> Vec<String> {
+    let config = match NGINX_CONFIG.try_get(ctx) {
         Ok(c) => c,
         Err(_) => return vec![],
     };
@@ -205,15 +205,15 @@ fn collect_directives_from_block(block: &NginxBlock, name: &str, results: &mut V
 
 /// Check if an add_header directive exists with the given header name.
 #[allow(dead_code)]
-pub fn has_header(header_name: &str) -> bool {
-    let headers = get_directives("add_header");
+pub fn has_header(ctx: &Ctx, header_name: &str) -> bool {
+    let headers = get_directives(ctx, "add_header");
     headers.iter().any(|v| v.starts_with(header_name))
 }
 
 /// Check a directive value against an expected value.
 #[allow(dead_code)]
-pub fn check_directive(name: &str, expected: &str) -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| match find_directive_in_config(config, name) {
+pub fn check_directive(ctx: &Ctx, name: &str, expected: &str) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| match find_directive_in_config(config, name) {
         Some(value) => {
             if value == expected {
                 (check::CheckState::Pass, None)
@@ -233,8 +233,8 @@ pub fn check_directive(name: &str, expected: &str) -> check::CheckReturn {
 
 /// Check that a directive does NOT contain a forbidden substring.
 #[allow(dead_code)]
-pub fn check_directive_not_contains(name: &str, forbidden: &str) -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| match find_directive_in_config(config, name) {
+pub fn check_directive_not_contains(ctx: &Ctx, name: &str, forbidden: &str) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| match find_directive_in_config(config, name) {
         Some(value) => {
             if value.contains(forbidden) {
                 (
@@ -257,8 +257,8 @@ pub fn check_directive_not_contains(name: &str, forbidden: &str) -> check::Check
 /// Unlike [`check_directive`] which returns the first match, a per-server
 /// override is reported, for example `server_tokens off` in http and
 /// `server_tokens on` in one server leaks the version for that vhost.
-pub fn check_all_directives(name: &str, expected: &str) -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| {
+pub fn check_all_directives(ctx: &Ctx, name: &str, expected: &str) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
         let mut values = Vec::new();
         collect_directives_from_config(config, name, &mut values);
 
@@ -303,10 +303,12 @@ fn header_value_has_always(value: &str) -> bool {
 /// silently drops the http-level security headers. Walking the tree with the
 /// inheritance rules catches it, and the `always` flag is required so the
 /// header is also sent on 4xx/5xx responses.
-pub fn check_header_present(header_name: &str) -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| match config_missing_header(config, header_name) {
-        Some(message) => (check::CheckState::Fail, Some(message)),
-        None => (check::CheckState::Pass, None),
+pub fn check_header_present(ctx: &Ctx, header_name: &str) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
+        match config_missing_header(config, header_name) {
+            Some(message) => (check::CheckState::Fail, Some(message)),
+            None => (check::CheckState::Pass, None),
+        }
     })
 }
 
@@ -457,8 +459,8 @@ fn server_name(server: &NginxBlock) -> String {
 /// Every server listening on the port 80 must hold the redirect, a `return`
 /// in an unrelated vhost does not protect the others. A configuration
 /// without any port 80 listener serves no plaintext HTTP and passes.
-pub fn check_https_redirect() -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| {
+pub fn check_https_redirect(ctx: &Ctx) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
         let mut servers: Vec<&NginxBlock> = Vec::new();
         for block in &config.blocks {
             collect_server_blocks(block, &mut servers);
@@ -487,8 +489,8 @@ pub fn check_https_redirect() -> check::CheckReturn {
 }
 
 /// Get nginx config by running `nginx -T`.
-fn get_nginx_config() -> Result<NginxConfig, String> {
-    rootfs::live()?;
+fn get_nginx_config(ctx: &Ctx) -> Result<NginxConfig, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("nginx");
     cmd.stdin(Stdio::null());
     cmd.args(["-c", NGINX_CONF_PATH, "-T"]);
@@ -515,8 +517,8 @@ fn get_nginx_config() -> Result<NginxConfig, String> {
 }
 
 /// Init nginx configuration by running `nginx -T`.
-pub fn init_nginx_config() {
-    NGINX_CONFIG.init(get_nginx_config);
+pub fn init_nginx_config(ctx: &Ctx) {
+    NGINX_CONFIG.init(ctx, || get_nginx_config(ctx));
 }
 
 fn result(failures: Vec<String>) -> check::CheckReturn {
@@ -541,13 +543,13 @@ fn config_file_failure(path: &Path, uid: u32, mode: u32) -> Option<String> {
 
 /// Check that every configuration file is owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
         result(
             config
                 .files
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => {
                         config_file_failure(path, metadata.uid(), metadata.mode() & 0o7777)
                     }
@@ -578,12 +580,12 @@ fn key_files(config: &NginxConfig) -> Vec<PathBuf> {
 
 /// Check that the TLS private key files are not accessible by other users,
 /// nor writable by their group.
-pub fn check_key_permissions() -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
         result(
             key_files(config)
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => {
                         let mode = metadata.mode() & 0o777;
                         (mode & 0o037 != 0)
@@ -616,8 +618,8 @@ fn parse_tls_library(output: &str) -> Option<TlsLibrary> {
 }
 
 /// Get the nginx TLS library by running `nginx -V`.
-fn get_nginx_tls_library() -> Result<TlsLibrary, String> {
-    rootfs::live()?;
+fn get_nginx_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    ctx.live()?;
     let output = process::Command::new("nginx")
         .stdin(Stdio::null())
         .arg("-V")
@@ -632,13 +634,13 @@ fn get_nginx_tls_library() -> Result<TlsLibrary, String> {
 }
 
 /// Init the nginx TLS library by running `nginx -V`.
-pub fn init_nginx_tls_library() {
-    NGINX_TLS_LIBRARY.init(get_nginx_tls_library);
+pub fn init_nginx_tls_library(ctx: &Ctx) {
+    NGINX_TLS_LIBRARY.init(ctx, || get_nginx_tls_library(ctx));
 }
 
 /// Check that nginx runs with a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    NGINX_TLS_LIBRARY.with(|library| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    NGINX_TLS_LIBRARY.with(ctx, |library| {
         if library.supports_mlkem() {
             (check::CheckState::Pass, Some(library.name()))
         } else {
@@ -721,8 +723,8 @@ fn protocols_allow_tls13(value: Option<&str>) -> bool {
 
 /// Check that every TLS server allows TLS 1.3, the hybrid ML-KEM key
 /// exchange only exists in TLS 1.3.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
         let offenders: Vec<String> = tls_server_values(config, "ssl_protocols")
             .into_iter()
             .filter(|(_, value)| !protocols_allow_tls13(value.as_deref()))
@@ -744,9 +746,9 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
 ///
 /// An unset or `auto` `ssl_ecdh_curve` uses the TLS library defaults, which
 /// include X25519MLKEM768 with OpenSSL 3.5+.
-pub fn check_ecdh_curve_pqc() -> check::CheckReturn {
-    NGINX_CONFIG.with(|config| {
-        let library = NGINX_TLS_LIBRARY.try_get().ok();
+pub fn check_ecdh_curve_pqc(ctx: &Ctx) -> check::CheckReturn {
+    NGINX_CONFIG.with(ctx, |config| {
+        let library = NGINX_TLS_LIBRARY.try_get(ctx).ok();
 
         let mut offenders = Vec::new();
         for (server, value) in tls_server_values(config, "ssl_ecdh_curve") {

@@ -3,13 +3,13 @@
 //! Reads `/etc/usbguard/usbguard-daemon.conf`, then the rule file and rule
 //! folder it names.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::utils;
 
@@ -37,8 +37,8 @@ impl Config {
 }
 
 /// Skip if the USBGuard daemon configuration is missing.
-pub fn skip_no_usbguard() -> bool {
-    rootfs::metadata(DAEMON_CONF).is_err()
+pub fn skip_no_usbguard(ctx: &Ctx) -> bool {
+    ctx.metadata(DAEMON_CONF).is_err()
 }
 
 /// Parse `Key=Value` lines, `#` starts a comment line.
@@ -62,8 +62,9 @@ pub fn parse_rules(content: &str) -> Vec<String> {
         .collect()
 }
 
-fn read_config() -> Result<Config, String> {
-    let content = rootfs::read_to_string(DAEMON_CONF)
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
+    let content = ctx
+        .read_to_string(DAEMON_CONF)
         .map_err(|err| format!("failed to read `{}`: {}", DAEMON_CONF, err))?;
     let mut config = Config {
         settings: parse_settings(&content),
@@ -74,7 +75,7 @@ fn read_config() -> Result<Config, String> {
         files.push(PathBuf::from(file));
     }
     if let Some(dir) = config.get("RuleFolder")
-        && let Ok(entries) = rootfs::read_dir(dir)
+        && let Ok(entries) = ctx.read_dir(dir)
     {
         let mut entries: Vec<PathBuf> = entries
             .filter_map(Result::ok)
@@ -86,7 +87,7 @@ fn read_config() -> Result<Config, String> {
     }
     for file in files {
         // a missing rule file is valid, the daemon starts with no rules
-        if let Ok(content) = rootfs::read_to_string(&file) {
+        if let Ok(content) = ctx.read_to_string(&file) {
             config.rules.extend(parse_rules(&content));
             config.rule_files.push(file);
         }
@@ -95,8 +96,8 @@ fn read_config() -> Result<Config, String> {
 }
 
 /// Init the daemon configuration and its rules.
-pub fn init_usbguard_config() {
-    USBGUARD_CONFIG.init(read_config);
+pub fn init_usbguard_config(ctx: &Ctx) {
+    USBGUARD_CONFIG.init(ctx, || read_config(ctx));
 }
 
 fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn {
@@ -108,41 +109,46 @@ fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn
 }
 
 /// Check that USBGuard is installed.
-pub fn check_installed() -> check::CheckReturn {
-    let installed = !skip_no_usbguard() || utils::which("usbguard-daemon").is_some();
+pub fn check_installed(ctx: &Ctx) -> check::CheckReturn {
+    let installed = !skip_no_usbguard(ctx) || utils::which(ctx, "usbguard-daemon").is_some();
     result(installed, || "USBGuard is not installed".to_string())
 }
 
 /// Check that the USBGuard daemon starts at boot.
-pub fn check_service_enabled() -> check::CheckReturn {
-    result(utils::service_enabled("usbguard"), || {
+pub fn check_service_enabled(ctx: &Ctx) -> check::CheckReturn {
+    result(utils::service_enabled(ctx, "usbguard"), || {
         "`usbguard` service is not enabled".to_string()
     })
 }
 
 /// Check that a setting, or its default, is not one of `bad` values.
-fn check_policy(key: &str, default: &str, bad: &[&str]) -> check::CheckReturn {
-    USBGUARD_CONFIG.with(|config| {
+fn check_policy(ctx: &Ctx, key: &str, default: &str, bad: &[&str]) -> check::CheckReturn {
+    USBGUARD_CONFIG.with(ctx, |config| {
         let value = config.get(key).unwrap_or(default);
         result(!bad.contains(&value), || format!("`{}={}`", key, value))
     })
 }
 
 /// Check that devices matching no rule are blocked.
-pub fn check_implicit_policy() -> check::CheckReturn {
-    check_policy("ImplicitPolicyTarget", "block", &["allow"])
+pub fn check_implicit_policy(ctx: &Ctx) -> check::CheckReturn {
+    check_policy(ctx, "ImplicitPolicyTarget", "block", &["allow"])
 }
 
 /// Check that devices already connected when the daemon starts are not all
 /// authorized.
-pub fn check_present_device_policy() -> check::CheckReturn {
-    check_policy("PresentDevicePolicy", "apply-policy", &["allow", "keep"])
+pub fn check_present_device_policy(ctx: &Ctx) -> check::CheckReturn {
+    check_policy(
+        ctx,
+        "PresentDevicePolicy",
+        "apply-policy",
+        &["allow", "keep"],
+    )
 }
 
 /// Check that controllers connected when the daemon starts are not all
 /// authorized.
-pub fn check_present_controller_policy() -> check::CheckReturn {
-    check_policy("PresentControllerPolicy", "keep", &["allow"])
+pub fn check_present_controller_policy(ctx: &Ctx) -> check::CheckReturn {
+    check_policy(ctx, "PresentControllerPolicy", "keep", &["allow"])
 }
 
 /// Whether a rule allows any device: `allow` with no attribute, or only a
@@ -153,8 +159,8 @@ fn allows_any(rule: &str) -> bool {
 }
 
 /// Check that no rule allows every device.
-pub fn check_no_allow_all_rule() -> check::CheckReturn {
-    USBGUARD_CONFIG.with(|config| {
+pub fn check_no_allow_all_rule(ctx: &Ctx) -> check::CheckReturn {
+    USBGUARD_CONFIG.with(ctx, |config| {
         let rules: Vec<String> = config
             .rules
             .iter()
@@ -168,10 +174,10 @@ pub fn check_no_allow_all_rule() -> check::CheckReturn {
 }
 
 /// Check that the IPC interface, which can allow devices, is restricted.
-pub fn check_ipc_restricted() -> check::CheckReturn {
-    USBGUARD_CONFIG.with(|config| {
+pub fn check_ipc_restricted(ctx: &Ctx) -> check::CheckReturn {
+    USBGUARD_CONFIG.with(ctx, |config| {
         let folder_used = config.get("IPCAccessControlFolder").is_some_and(|dir| {
-            rootfs::read_dir(dir).is_ok_and(|mut e| e.any(|e| e.is_ok()))
+            ctx.read_dir(dir).is_ok_and(|mut e| e.any(|e| e.is_ok()))
         });
         let restricted = config.get("IPCAllowedUsers").is_some()
             || config.get("IPCAllowedGroups").is_some()
@@ -184,11 +190,11 @@ pub fn check_ipc_restricted() -> check::CheckReturn {
 
 /// Check that the daemon configuration and rule files are owned by root and
 /// readable only by it.
-pub fn check_permissions() -> check::CheckReturn {
-    USBGUARD_CONFIG.with(|config| {
+pub fn check_permissions(ctx: &Ctx) -> check::CheckReturn {
+    USBGUARD_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = std::iter::once(PathBuf::from(DAEMON_CONF))
             .chain(config.rule_files.iter().cloned())
-            .filter_map(|path| match rootfs::metadata(&path) {
+            .filter_map(|path| match ctx.metadata(&path) {
                 Ok(m) if m.uid() != 0 => {
                     Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
                 }

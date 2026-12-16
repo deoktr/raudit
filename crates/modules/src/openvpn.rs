@@ -1,14 +1,14 @@
 //! OpenVPN configuration and version collection.
 
+use raudit_core::Ctx;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process;
 use std::process::Stdio;
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -67,8 +67,8 @@ static OPENVPN_CONFIG: State<Vec<OpenvpnFile>> = State::new("openvpn configurati
 static OPENVPN_VERSION: State<OpenvpnVersion> = State::new("openvpn version");
 
 /// Skip if OpenVPN is not installed.
-pub fn skip_no_openvpn() -> bool {
-    utils::which("openvpn").is_none()
+pub fn skip_no_openvpn(ctx: &Ctx) -> bool {
+    utils::which(ctx, "openvpn").is_none()
 }
 
 /// Split a configuration line in words, honoring quotes and backslash
@@ -146,24 +146,26 @@ fn parse_openvpn_config(content: &str) -> (Vec<Vec<String>>, Vec<String>) {
 }
 
 /// Read every `*.conf` file of the configuration directories.
-fn get_openvpn_config() -> Result<Vec<OpenvpnFile>, String> {
+fn get_openvpn_config(ctx: &Ctx) -> Result<Vec<OpenvpnFile>, String> {
     let mut files = Vec::new();
     for dir in OPENVPN_CONF_DIRS {
-        let Ok(entries) = rootfs::read_dir(dir) else {
+        let Ok(entries) = ctx.read_dir(dir) else {
             continue;
         };
         let mut paths: Vec<PathBuf> = entries
             .filter_map(Result::ok)
             .map(|entry| entry.path())
             .filter(|path| {
-                path.rooted().is_file() && path.extension().is_some_and(|ext| ext == "conf")
+                path.rooted(ctx).is_file() && path.extension().is_some_and(|ext| ext == "conf")
             })
             .collect();
         paths.sort();
         for path in paths {
-            let content = rootfs::read_to_string(&path)
+            let content = ctx
+                .read_to_string(&path)
                 .map_err(|err| format!("failed to read {:?}: {}", path, err))?;
-            let metadata = rootfs::metadata(&path)
+            let metadata = ctx
+                .metadata(&path)
                 .map_err(|err| format!("failed to stat {:?}: {}", path, err))?;
             let (directives, inline) = parse_openvpn_config(&content);
             files.push(OpenvpnFile {
@@ -180,8 +182,8 @@ fn get_openvpn_config() -> Result<Vec<OpenvpnFile>, String> {
 }
 
 /// Init the OpenVPN configuration files.
-pub fn init_openvpn_config() {
-    OPENVPN_CONFIG.init(get_openvpn_config);
+pub fn init_openvpn_config(ctx: &Ctx) {
+    OPENVPN_CONFIG.init(ctx, || get_openvpn_config(ctx));
 }
 
 impl OpenvpnFile {
@@ -243,12 +245,12 @@ fn result(failures: Vec<String>) -> check::CheckReturn {
 
 /// Run `checker` on every configuration file matching `filter`, collect the
 /// failure messages, pass with a message when no file matches.
-fn for_each_file<P, F>(filter: P, checker: F) -> check::CheckReturn
+fn for_each_file<P, F>(ctx: &Ctx, filter: P, checker: F) -> check::CheckReturn
 where
     P: Fn(&OpenvpnFile) -> bool,
     F: Fn(&OpenvpnFile) -> Option<String>,
 {
-    OPENVPN_CONFIG.with(|files| {
+    OPENVPN_CONFIG.with(ctx, |files| {
         let files: Vec<&OpenvpnFile> = files.iter().filter(|file| filter(file)).collect();
         if files.is_empty() {
             return (
@@ -306,17 +308,17 @@ fn tls_version_min_failure(file: &OpenvpnFile, version: Option<(u32, u32)>) -> O
 }
 
 /// Check that no TLS instance accepts a protocol older than TLS 1.2.
-pub fn check_tls_version_min() -> check::CheckReturn {
+pub fn check_tls_version_min(ctx: &Ctx) -> check::CheckReturn {
     let version = OPENVPN_VERSION
-        .try_get()
+        .try_get(ctx)
         .ok()
         .and_then(|version| version.version);
-    for_each_file(is_tls, |file| tls_version_min_failure(file, version))
+    for_each_file(ctx, is_tls, |file| tls_version_min_failure(file, version))
 }
 
 /// Check that the control channel TLS 1.2 cipher list has no weak cipher.
-pub fn check_tls_cipher() -> check::CheckReturn {
-    for_each_file(is_tls, |file| {
+pub fn check_tls_cipher(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_tls, |file| {
         let weak = file
             .value("tls-cipher")
             .map(weak_ciphers)
@@ -357,16 +359,16 @@ fn weak_data_ciphers(file: &OpenvpnFile) -> Vec<String> {
 }
 
 /// Check that the data channel never negotiates a weak cipher.
-pub fn check_data_ciphers() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_data_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         let weak = weak_data_ciphers(file);
         (!weak.is_empty()).then(|| format!("enables weak data ciphers `{}`", weak.join("`, `")))
     })
 }
 
 /// Check that the HMAC digest is not broken.
-pub fn check_auth_digest() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_auth_digest(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         file.value("auth")
             .filter(|digest| {
                 WEAK_DIGESTS
@@ -378,8 +380,8 @@ pub fn check_auth_digest() -> check::CheckReturn {
 }
 
 /// Check that the control channel is authenticated with a pre-shared key.
-pub fn check_tls_auth() -> check::CheckReturn {
-    for_each_file(is_tls, |file| {
+pub fn check_tls_auth(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_tls, |file| {
         (!["tls-auth", "tls-crypt", "tls-crypt-v2"]
             .iter()
             .any(|name| file.has_key_material(name)))
@@ -388,8 +390,8 @@ pub fn check_tls_auth() -> check::CheckReturn {
 }
 
 /// Check that a server requires a client certificate.
-pub fn check_verify_client_cert() -> check::CheckReturn {
-    for_each_file(is_server, |file| {
+pub fn check_verify_client_cert(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_server, |file| {
         if file.has("client-cert-not-required") {
             return Some("sets `client-cert-not-required`".to_string());
         }
@@ -400,8 +402,8 @@ pub fn check_verify_client_cert() -> check::CheckReturn {
 }
 
 /// Check that a client verifies the server certificate is a server one.
-pub fn check_remote_cert_tls() -> check::CheckReturn {
-    for_each_file(is_client, |file| {
+pub fn check_remote_cert_tls(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_client, |file| {
         let verified = file.value("remote-cert-tls") == Some("server")
             || file.has("verify-x509-name")
             || file.has("peer-fingerprint")
@@ -412,8 +414,8 @@ pub fn check_remote_cert_tls() -> check::CheckReturn {
 }
 
 /// Check that a server drops its root privileges after startup.
-pub fn check_drop_privileges() -> check::CheckReturn {
-    for_each_file(is_server, |file| {
+pub fn check_drop_privileges(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_server, |file| {
         let missing: Vec<&str> = ["user", "group"]
             .into_iter()
             .filter(|name| !file.has(name))
@@ -424,8 +426,8 @@ pub fn check_drop_privileges() -> check::CheckReturn {
 
 /// Check that external scripts cannot receive passwords through the
 /// environment.
-pub fn check_script_security() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_script_security(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         file.value("script-security")
             .filter(|level| level.parse::<u32>().is_ok_and(|level| level >= 3))
             .map(|level| format!("sets `script-security {}`", level))
@@ -433,8 +435,8 @@ pub fn check_script_security() -> check::CheckReturn {
 }
 
 /// Check that a server does not let several clients share a certificate.
-pub fn check_duplicate_cn() -> check::CheckReturn {
-    for_each_file(is_server, |file| {
+pub fn check_duplicate_cn(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_server, |file| {
         file.has("duplicate-cn")
             .then(|| "sets `duplicate-cn`".to_string())
     })
@@ -465,8 +467,8 @@ fn compression(file: &OpenvpnFile) -> Option<String> {
 }
 
 /// Check that compression is disabled on the encrypted tunnel (VORACLE).
-pub fn check_compression() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_compression(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         compression(file).map(|value| format!("enables compression with `{}`", value))
     })
 }
@@ -495,29 +497,29 @@ fn is_loopback(addr: &str) -> bool {
     addr == "localhost" || addr.starts_with("127.") || addr == "::1"
 }
 
-pub fn check_management() -> check::CheckReturn {
-    for_each_file(any, management_failure)
+pub fn check_management(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, management_failure)
 }
 
 /// Check that no instance uses the static key mode, without forward secrecy.
-pub fn check_no_static_key() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_no_static_key(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         file.is_static_key()
             .then(|| "uses the static key mode (`secret`)".to_string())
     })
 }
 
 /// Check that every configuration file is owned by root.
-pub fn check_config_owner() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_config_owner(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         (file.uid != 0 || file.gid != 0).then(|| format!("is owned by {}:{}", file.uid, file.gid))
     })
 }
 
 /// Check that every configuration file is not writable by group or others,
 /// nor readable by others when it holds inline keys.
-pub fn check_config_permissions() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         let secret = file
             .inline
             .iter()
@@ -551,11 +553,11 @@ fn key_files(file: &OpenvpnFile) -> Vec<PathBuf> {
 
 /// Check that the private key files are not accessible by other users, nor
 /// writable by their group.
-pub fn check_key_permissions() -> check::CheckReturn {
-    for_each_file(any, |file| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, any, |file| {
         let failures: Vec<String> = key_files(file)
             .iter()
-            .filter_map(|path| match rootfs::metadata(path) {
+            .filter_map(|path| match ctx.metadata(path) {
                 Ok(metadata) => {
                     let mode = metadata.mode() & 0o777;
                     (mode & 0o037 != 0)
@@ -570,12 +572,12 @@ pub fn check_key_permissions() -> check::CheckReturn {
 
 /// Check that every TLS instance offers an ML-KEM hybrid group, an unset
 /// `tls-groups` uses the TLS library defaults.
-pub fn check_tls_groups_pqc() -> check::CheckReturn {
+pub fn check_tls_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
     let library = OPENVPN_VERSION
-        .try_get()
+        .try_get(ctx)
         .ok()
         .map(|version| version.library.clone());
-    for_each_file(is_tls, |file| match file.value("tls-groups") {
+    for_each_file(ctx, is_tls, |file| match file.value("tls-groups") {
         Some(groups) => (!curve_list_has_mlkem(groups))
             .then(|| format!("has no ML-KEM hybrid group in `tls-groups {}`", groups)),
         None => (!library.as_ref().is_some_and(TlsLibrary::mlkem_by_default)).then(|| {
@@ -590,8 +592,8 @@ pub fn check_tls_groups_pqc() -> check::CheckReturn {
 }
 
 /// Check that every TLS instance keeps TLS 1.3 enabled.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    for_each_file(is_tls, |file| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    for_each_file(ctx, is_tls, |file| {
         file.value("tls-version-max")
             .and_then(tls::parse_major_minor)
             .filter(|max| *max < (1, 3))
@@ -619,9 +621,9 @@ fn parse_version(output: &str) -> OpenvpnVersion {
     OpenvpnVersion { version, library }
 }
 
-fn get_openvpn_version() -> Result<OpenvpnVersion, String> {
-    rootfs::live()?;
-    let binary = utils::which("openvpn").ok_or("openvpn not found")?;
+fn get_openvpn_version(ctx: &Ctx) -> Result<OpenvpnVersion, String> {
+    ctx.live()?;
+    let binary = utils::which(ctx, "openvpn").ok_or("openvpn not found")?;
     let output = process::Command::new(Path::new(&binary))
         .stdin(Stdio::null())
         .arg("--version")
@@ -633,13 +635,13 @@ fn get_openvpn_version() -> Result<OpenvpnVersion, String> {
 }
 
 /// Init the OpenVPN version and TLS library.
-pub fn init_openvpn_version() {
-    OPENVPN_VERSION.init(get_openvpn_version);
+pub fn init_openvpn_version(ctx: &Ctx) {
+    OPENVPN_VERSION.init(ctx, || get_openvpn_version(ctx));
 }
 
 /// Check that OpenVPN is linked against a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    OPENVPN_VERSION.with(|version| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    OPENVPN_VERSION.with(ctx, |version| {
         let library = &version.library;
         if library.supports_mlkem() {
             (check::CheckState::Pass, Some(library.name()))

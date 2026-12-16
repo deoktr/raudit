@@ -7,7 +7,7 @@ distro (`alpine`, `ubuntu`, `debian` and `almalinux`, each with its own build co
 e2e/container/<app>/<distro>/). raudit is uploaded into the container and only
 runs the checks targeting that app, then the JSON output is compared against
 the baselines stored next to the distro Containerfile, in
-e2e/container/<app>/<distro>/expected/<profile>.json.
+e2e/container/<app>/<distro>/expected/<profile>.txt.
 
 Works with docker or podman.
 """
@@ -30,7 +30,7 @@ CONTAINER_DIR = os.path.join(SCRIPT_DIR, "container")
 WORK_DIR_ROOT = os.path.join(PROJECT_DIR, "target", "container-e2e")
 
 sys.path.insert(0, SCRIPT_DIR)
-from compare import compare, save_json
+from compare import compare_expected, load_expected, propose_expected
 
 # Readiness probe for apps that are pure configuration (no daemon to wait
 # for): their entrypoints touch /run/app-ready once the profile is applied.
@@ -47,7 +47,7 @@ DISTROS = ["alpine", "ubuntu", "debian", "almalinux"]
 # only exists on some distros lists them in `distros` (default: DISTROS).
 # Optional keys:
 # - `variants`: check variants (`--variant`) each profile is also run with,
-#   baselines `expected/<profile>-<variant>.json`.
+#   baselines `expected/<profile>-<variant>.txt`.
 # - `args`: extra raudit arguments per profile (e.g. `--user`).
 # - `run_args`: extra container runtime arguments (e.g. `--privileged` for the
 #   container engines running nested containers).
@@ -544,31 +544,28 @@ def run_one(
 def baseline_path(app, distro, profile):
     """Path of the expected baseline, stored next to the distro Containerfile."""
 
-    return os.path.join(app_context(app, distro), "expected", f"{profile}.json")
+    return os.path.join(app_context(app, distro), "expected", f"{profile}.txt")
 
 
 def compare_against_baseline(app, distro, profile, output_path):
+    tag = f"{app}/{distro}/{profile}"
     expected_path = baseline_path(app, distro, profile)
 
     if not os.path.exists(expected_path):
-        log_warn(f"no baseline found for {app}/{distro}/{profile}: {expected_path}")
-        log_warn("run with --update-baselines to create it")
+        log_warn(f"no expected list for {tag}: {expected_path}")
+        log_warn("run with --update-baselines to propose one")
         return False
 
-    with open(expected_path) as f:
-        baseline = json.load(f)
     with open(output_path) as f:
         output = json.load(f)
 
-    errors = compare(baseline, output)
+    errors = compare_expected(load_expected(expected_path), output)
     if errors == 0:
-        log(f"[{app}/{distro}/{profile}] JSON matches baseline")
+        log(f"[{tag}] all checks have the expected status")
         return True
 
-    log_err(
-        f"[{app}/{distro}/{profile}] JSON differs from baseline: {errors} differences"
-    )
-    log_err(f"baseline: {expected_path}")
+    log_err(f"[{tag}] {errors} differences with the expected list")
+    log_err(f"expected: {expected_path}")
     log_err(f"output:   {output_path}")
     return False
 
@@ -578,8 +575,7 @@ def update_baseline(app, distro, profile, output_path):
     os.makedirs(os.path.dirname(expected_path), exist_ok=True)
     with open(output_path) as f:
         output = json.load(f)
-    save_json(expected_path, output)
-    log(f"[{app}/{distro}/{profile}] baseline updated: {expected_path}")
+    propose_expected(expected_path, output, f"{app}/{distro}/{profile}")
 
 
 def main():
@@ -609,7 +605,7 @@ def main():
     parser.add_argument(
         "--update-baselines",
         action="store_true",
-        help="save output as expected baselines instead of comparing",
+        help="show the expected lists the output gives and ask to write them",
     )
     parser.add_argument(
         "--log-level", default="info", choices=["debug", "info", "warning", "error"]

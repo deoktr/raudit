@@ -1,12 +1,12 @@
 //! Helpers shared by the host data collection modules.
 
+use raudit_core::Ctx;
 use std::env;
 use std::ffi::CStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
+use raudit_core::Rooted;
 
 /// Length of a `struct utsname` field, `UTS_LEN` characters plus the null byte.
 const UTS_FIELD_LEN: usize = 65;
@@ -31,10 +31,10 @@ unsafe extern "C" {
 ///
 /// Like a shell lookup, a non-executable file of the same name is skipped, so
 /// the `skip_no_*` predicates agree with what `Command` can actually spawn.
-pub fn which(bin: &str) -> Option<PathBuf> {
+pub fn which(ctx: &Ctx, bin: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
     for dir in env::split_paths(&path) {
-        let candidate = rootfs::resolve(dir.join(bin));
+        let candidate = ctx.resolve(dir.join(bin));
         if is_executable(&candidate) {
             return Some(candidate);
         }
@@ -97,24 +97,24 @@ pub fn check_algos_value(val: &str, allowed: &str) -> raudit_core::check::CheckR
 
 /// Whether a file exists in a sub directory of `dir`, without following the
 /// link: its target may be absolute, outside `--root`.
-fn linked_in(dir: &str, file: &str) -> bool {
-    rootfs::read_dir(dir).is_ok_and(|entries| {
+fn linked_in(ctx: &Ctx, dir: &str, file: &str) -> bool {
+    ctx.read_dir(dir).is_ok_and(|entries| {
         entries
             .filter_map(Result::ok)
-            .any(|entry| rootfs::symlink_metadata(entry.path().join(file)).is_ok())
+            .any(|entry| ctx.symlink_metadata(entry.path().join(file)).is_ok())
     })
 }
 
 /// Whether a systemd unit (`name.service`, `name.socket`...) is enabled: a
 /// `*.wants/` or `*.requires/` link in `/etc/systemd/system`.
-pub fn unit_enabled(unit: &str) -> bool {
-    linked_in("/etc/systemd/system", unit)
+pub fn unit_enabled(ctx: &Ctx, unit: &str) -> bool {
+    linked_in(ctx, "/etc/systemd/system", unit)
 }
 
 /// Whether a service is enabled at boot: a systemd `*.wants/` link or an
 /// OpenRC runlevel link.
-pub fn service_enabled(name: &str) -> bool {
-    unit_enabled(&format!("{}.service", name)) || linked_in("/etc/runlevels", name)
+pub fn service_enabled(ctx: &Ctx, name: &str) -> bool {
+    unit_enabled(ctx, &format!("{}.service", name)) || linked_in(ctx, "/etc/runlevels", name)
 }
 
 /// Assignments of a systemd configuration file (`resolved.conf`,
@@ -173,7 +173,7 @@ pub fn parse_systemd_section(content: &str, section: &str) -> Vec<(String, Strin
 /// them: the first main file found, then the drop-ins sorted by file name
 /// across folders, a name in an earlier folder masking the same name in a
 /// later one.
-pub fn read_systemd_conf(name: &str, section: &str) -> Result<SystemdConf, String> {
+pub fn read_systemd_conf(ctx: &Ctx, name: &str, section: &str) -> Result<SystemdConf, String> {
     const BASES: &[&str] = &[
         "/etc/systemd",
         "/run/systemd",
@@ -183,12 +183,12 @@ pub fn read_systemd_conf(name: &str, section: &str) -> Result<SystemdConf, Strin
     let mut files: Vec<PathBuf> = BASES
         .iter()
         .map(|b| PathBuf::from(b).join(name))
-        .find(|p| rootfs::metadata(p).is_ok())
+        .find(|p| ctx.metadata(p).is_ok())
         .into_iter()
         .collect();
     let mut dropins: std::collections::BTreeMap<String, PathBuf> = Default::default();
     for base in BASES {
-        let Ok(entries) = rootfs::read_dir(format!("{}/{}.d", base, name)) else {
+        let Ok(entries) = ctx.read_dir(format!("{}/{}.d", base, name)) else {
             continue;
         };
         for path in entries.filter_map(Result::ok).map(|e| e.path()) {
@@ -203,7 +203,8 @@ pub fn read_systemd_conf(name: &str, section: &str) -> Result<SystemdConf, Strin
 
     let mut conf = SystemdConf::default();
     for file in files {
-        let content = rootfs::read_to_string(&file)
+        let content = ctx
+            .read_to_string(&file)
             .map_err(|err| format!("failed to read `{}`: {}", file.display(), err))?;
         conf.entries
             .extend(parse_systemd_section(&content, section));
@@ -234,9 +235,9 @@ pub fn pass_or_fail(
 
 /// Why a file fails a permission check: not owned by root (when
 /// `check_owner`), a bit of `mask` set in its mode, or not readable.
-pub fn file_failure(path: &Path, check_owner: bool, mask: u32) -> Option<String> {
+pub fn file_failure(ctx: &Ctx, path: &Path, check_owner: bool, mask: u32) -> Option<String> {
     use std::os::unix::fs::MetadataExt;
-    match rootfs::metadata(path) {
+    match ctx.metadata(path) {
         Ok(m) if check_owner && m.uid() != 0 => {
             Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
         }
@@ -252,14 +253,14 @@ pub fn file_failure(path: &Path, check_owner: bool, mask: u32) -> Option<String>
 
 /// First path of `paths` that exists (a file installed by a package, at
 /// one of its locations across distributions).
-pub fn first_existing<'a>(paths: &[&'a str]) -> Option<&'a str> {
-    paths.iter().copied().find(|p| rootfs::metadata(p).is_ok())
+pub fn first_existing<'a>(ctx: &Ctx, paths: &[&'a str]) -> Option<&'a str> {
+    paths.iter().copied().find(|p| ctx.metadata(p).is_ok())
 }
 
 /// Regular files matching `pattern`, sorted by name: a `*` in the file name
 /// matches any characters. A pattern without `*` is returned as-is, whether
 /// the file exists or not.
-pub fn glob(pattern: &str) -> Vec<PathBuf> {
+pub fn glob(ctx: &Ctx, pattern: &str) -> Vec<PathBuf> {
     let path = Path::new(pattern);
     let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
         return Vec::new();
@@ -268,7 +269,8 @@ pub fn glob(pattern: &str) -> Vec<PathBuf> {
         return vec![path.to_path_buf()];
     };
     let dir = path.parent().unwrap_or(Path::new("/"));
-    let mut paths: Vec<PathBuf> = rootfs::read_dir(dir)
+    let mut paths: Vec<PathBuf> = ctx
+        .read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
@@ -279,7 +281,7 @@ pub fn glob(pattern: &str) -> Vec<PathBuf> {
                         && n.ends_with(suffix)
                 })
                 .map(|entry| entry.path())
-                .filter(|path| path.rooted().is_file())
+                .filter(|path| path.rooted(ctx).is_file())
                 .collect()
         })
         .unwrap_or_default();
@@ -289,17 +291,18 @@ pub fn glob(pattern: &str) -> Vec<PathBuf> {
 
 /// Files of an `Include` path: a folder includes every regular file in it,
 /// sorted by name, anything else goes through [`glob`].
-pub fn expand_include(pattern: &str) -> Vec<PathBuf> {
+pub fn expand_include(ctx: &Ctx, pattern: &str) -> Vec<PathBuf> {
     let path = Path::new(pattern);
-    if !path.rooted().is_dir() {
-        return glob(pattern);
+    if !path.rooted(ctx).is_dir() {
+        return glob(ctx, pattern);
     }
-    let mut paths: Vec<PathBuf> = rootfs::read_dir(path)
+    let mut paths: Vec<PathBuf> = ctx
+        .read_dir(path)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
                 .map(|e| e.path())
-                .filter(|p| p.rooted().is_file())
+                .filter(|p| p.rooted(ctx).is_file())
                 .collect()
         })
         .unwrap_or_default();
@@ -328,6 +331,7 @@ mod tests {
 
     #[test]
     fn test_check_algos_value() {
+        let _ctx = &raudit_core::Ctx::new();
         let allowed = "a,b,c";
         assert_eq!(
             check_algos_value("a,b,c", allowed).0,

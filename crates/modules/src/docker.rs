@@ -1,3 +1,4 @@
+use raudit_core::Ctx;
 use serde_json::Value;
 
 use std::collections::HashMap;
@@ -6,7 +7,6 @@ use std::path::Path;
 
 use raudit_core::check::{self, State};
 use raudit_core::log_debug;
-use raudit_core::rootfs;
 
 use crate::{mount, ps, utils};
 
@@ -26,8 +26,8 @@ type Containers = HashMap<String, Value>;
 type DaemonConfig = Value;
 
 /// Skip when the docker is not installed.
-pub fn skip_no_docker() -> bool {
-    utils::which("docker").is_none()
+pub fn skip_no_docker(ctx: &Ctx) -> bool {
+    utils::which(ctx, "docker").is_none()
 }
 
 /// A daemon option lookup error, as a message.
@@ -36,15 +36,20 @@ fn option_error((_, message): check::CheckReturn) -> String {
 }
 
 /// Last value of a daemon option, from its command line or `daemon.json`.
-fn daemon_option(flags: &[&str], bool_flag: bool, key: &str) -> Result<Option<String>, String> {
-    Ok(daemon_option_values(flags, bool_flag, key)
+fn daemon_option(
+    ctx: &Ctx,
+    flags: &[&str],
+    bool_flag: bool,
+    key: &str,
+) -> Result<Option<String>, String> {
+    Ok(daemon_option_values(ctx, flags, bool_flag, key)
         .map_err(option_error)?
         .pop())
 }
 
 /// Whether a boolean daemon option is enabled.
-fn daemon_flag(flags: &[&str], key: &str) -> Result<bool, String> {
-    Ok(daemon_option(flags, true, key)?.as_deref() == Some("true"))
+fn daemon_flag(ctx: &Ctx, flags: &[&str], key: &str) -> Result<bool, String> {
+    Ok(daemon_option(ctx, flags, true, key)?.as_deref() == Some("true"))
 }
 
 /// The running `dockerd`, from `/proc`.
@@ -56,9 +61,9 @@ struct Dockerd {
 }
 
 /// Find the running `dockerd` in `/proc`.
-fn dockerd_process() -> Option<Dockerd> {
-    rootfs::read_dir("/proc").ok()?.flatten().find_map(|entry| {
-        let status = rootfs::read_to_string(entry.path().join("status")).ok()?;
+fn dockerd_process(ctx: &Ctx) -> Option<Dockerd> {
+    ctx.read_dir("/proc").ok()?.flatten().find_map(|entry| {
+        let status = ctx.read_to_string(entry.path().join("status")).ok()?;
         let field = |name: &str| {
             status
                 .lines()
@@ -81,8 +86,8 @@ fn dockerd_process() -> Option<Dockerd> {
 }
 
 /// Variable of the environment of process `pid`.
-fn process_env(pid: &str, name: &str) -> Option<String> {
-    let environ = rootfs::read(format!("/proc/{}/environ", pid)).ok()?;
+fn process_env(ctx: &Ctx, pid: &str, name: &str) -> Option<String> {
+    let environ = ctx.read(format!("/proc/{}/environ", pid)).ok()?;
     environ.split(|b| *b == 0).find_map(|var| {
         let var = std::str::from_utf8(var).ok()?;
         var.strip_prefix(name)?
@@ -93,15 +98,15 @@ fn process_env(pid: &str, name: &str) -> Option<String> {
 
 /// Docker root directory, `--data-root` or its default: `/var/lib/docker`, or
 /// `$XDG_DATA_HOME/docker` for a rootless daemon.
-fn docker_root_dir(dockerd: Option<&Dockerd>) -> Result<String, String> {
-    if let Some(root) = daemon_option(&["--data-root", "-g", "--graph"], false, "data-root")? {
+fn docker_root_dir(ctx: &Ctx, dockerd: Option<&Dockerd>) -> Result<String, String> {
+    if let Some(root) = daemon_option(ctx, &["--data-root", "-g", "--graph"], false, "data-root")? {
         return Ok(root);
     }
     if let Some(dockerd) = dockerd
         && dockerd.uid != 0
     {
-        let data_home = process_env(&dockerd.pid, "XDG_DATA_HOME").or_else(|| {
-            process_env(&dockerd.pid, "HOME").map(|home| format!("{}/.local/share", home))
+        let data_home = process_env(ctx, &dockerd.pid, "XDG_DATA_HOME").or_else(|| {
+            process_env(ctx, &dockerd.pid, "HOME").map(|home| format!("{}/.local/share", home))
         });
         if let Some(data_home) = data_home {
             return Ok(format!("{}/docker", data_home));
@@ -113,58 +118,73 @@ fn docker_root_dir(dockerd: Option<&Dockerd>) -> Result<String, String> {
 /// Get the parts of `docker info` the checks use, derived like dockerd does
 /// from its options (command line and `daemon.json`) and the host, without
 /// running `docker info`, a ~40 MB process.
-fn get_docker_info() -> Result<DockerInfo, String> {
-    ps::init_proc();
-    init_daemon_config();
+fn get_docker_info(ctx: &Ctx) -> Result<DockerInfo, String> {
+    ps::init_proc(ctx);
+    init_daemon_config(ctx);
 
-    let dockerd = dockerd_process().ok_or("no dockerd process found")?;
-    let root_dir = docker_root_dir(Some(&dockerd))?;
+    let dockerd = dockerd_process(ctx).ok_or("no dockerd process found")?;
+    let root_dir = docker_root_dir(ctx, Some(&dockerd))?;
 
-    let driver = daemon_option(&["-s", "--storage-driver"], false, "storage-driver")?
+    let driver = daemon_option(ctx, &["-s", "--storage-driver"], false, "storage-driver")?
         .unwrap_or_else(|| "overlay2".to_string());
 
-    let authorization =
-        daemon_option_values(&["--authorization-plugin"], false, "authorization-plugins")
-            .map_err(option_error)?;
+    let authorization = daemon_option_values(
+        ctx,
+        &["--authorization-plugin"],
+        false,
+        "authorization-plugins",
+    )
+    .map_err(option_error)?;
 
     let mut security_options = Vec::new();
-    if rootfs::read_to_string("/sys/module/apparmor/parameters/enabled")
+    if ctx
+        .read_to_string("/sys/module/apparmor/parameters/enabled")
         .is_ok_and(|v| v.starts_with('Y'))
     {
         security_options.push("name=apparmor".to_string());
     }
     // seccomp is supported when the kernel reports it for processes
     if dockerd.status.contains("\nSeccomp:") {
-        let profile =
-            match daemon_option(&["--seccomp-profile"], false, "seccomp-profile")?.as_deref() {
-                None | Some("") | Some("builtin") => "builtin",
-                Some("unconfined") => "unconfined",
-                Some(_) => "custom",
-            };
+        let profile = match daemon_option(ctx, &["--seccomp-profile"], false, "seccomp-profile")?
+            .as_deref()
+        {
+            None | Some("") | Some("builtin") => "builtin",
+            Some("unconfined") => "unconfined",
+            Some(_) => "custom",
+        };
         security_options.push(format!("name=seccomp,profile={}", profile));
     }
-    if daemon_flag(&["--selinux-enabled"], "selinux-enabled")? {
+    if daemon_flag(ctx, &["--selinux-enabled"], "selinux-enabled")? {
         security_options.push("name=selinux".to_string());
     }
-    if daemon_option(&["--userns-remap"], false, "userns-remap")?.is_some_and(|v| !v.is_empty()) {
+    if daemon_option(ctx, &["--userns-remap"], false, "userns-remap")?
+        .is_some_and(|v| !v.is_empty())
+    {
         security_options.push("name=userns".to_string());
     }
     if dockerd.uid != 0 {
         security_options.push("name=rootless".to_string());
     }
-    if rootfs::metadata("/sys/fs/cgroup/cgroup.controllers").is_ok()
-        && daemon_option(&["--default-cgroupns-mode"], false, "default-cgroupns-mode")?.as_deref()
+    if ctx.metadata("/sys/fs/cgroup/cgroup.controllers").is_ok()
+        && daemon_option(
+            ctx,
+            &["--default-cgroupns-mode"],
+            false,
+            "default-cgroupns-mode",
+        )?
+        .as_deref()
             != Some("host")
     {
         security_options.push("name=cgroupns".to_string());
     }
-    if daemon_flag(&["--no-new-privileges"], "no-new-privileges")? {
+    if daemon_flag(ctx, &["--no-new-privileges"], "no-new-privileges")? {
         security_options.push("name=no-new-privileges".to_string());
     }
 
     // only managers hold the raft store of the swarm
-    let swarm_manager =
-        rootfs::metadata(Path::new(&root_dir).join("swarm/raft")).is_ok_and(|m| m.is_dir());
+    let swarm_manager = ctx
+        .metadata(Path::new(&root_dir).join("swarm/raft"))
+        .is_ok_and(|m| m.is_dir());
 
     Ok(serde_json::json!({
         "Driver": driver,
@@ -173,20 +193,20 @@ fn get_docker_info() -> Result<DockerInfo, String> {
             "Authorization": if authorization.is_empty() { Value::Null } else { authorization.into() },
         },
         "SecurityOptions": security_options,
-        "LiveRestoreEnabled": daemon_flag(&["--live-restore"], "live-restore")?,
-        "ExperimentalBuild": daemon_flag(&["--experimental"], "experimental")?,
+        "LiveRestoreEnabled": daemon_flag(ctx, &["--live-restore"], "live-restore")?,
+        "ExperimentalBuild": daemon_flag(ctx, &["--experimental"], "experimental")?,
         "Swarm": { "ControlAvailable": swarm_manager },
     }))
 }
 
 /// Init docker info from the daemon options and the host.
-pub fn init_docker_info() {
-    DOCKER_INFO.init(get_docker_info);
+pub fn init_docker_info(ctx: &Ctx) {
+    DOCKER_INFO.init(ctx, || get_docker_info(ctx));
 }
 
 /// Read `/etc/docker/daemon.json`, a missing file is an empty config.
-fn get_daemon_config() -> Result<DaemonConfig, String> {
-    match rootfs::read_to_string(DAEMON_CONFIG_PATH) {
+fn get_daemon_config(ctx: &Ctx) -> Result<DaemonConfig, String> {
+    match ctx.read_to_string(DAEMON_CONFIG_PATH) {
         Ok(content) => parse_daemon_config(&content),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(Value::Object(Default::default())),
         Err(e) => Err(format!("failed to read `{}`: {}", DAEMON_CONFIG_PATH, e)),
@@ -202,16 +222,17 @@ fn parse_daemon_config(content: &str) -> Result<DaemonConfig, String> {
 }
 
 /// Init docker daemon config by reading `/etc/docker/daemon.json`.
-pub fn init_daemon_config() {
-    DAEMON_CONFIG.init(get_daemon_config);
+pub fn init_daemon_config(ctx: &Ctx) {
+    DAEMON_CONFIG.init(ctx, || get_daemon_config(ctx));
 }
 
 /// The `docker inspect` fields of a container, from the files dockerd keeps
 /// it in: `config.v2.json` and `hostconfig.json`. `None` when not running.
-fn read_container(dir: &Path) -> Result<Option<Value>, String> {
+fn read_container(ctx: &Ctx, dir: &Path) -> Result<Option<Value>, String> {
     let read = |name: &str| -> Result<Value, String> {
         let path = dir.join(name);
-        let content = rootfs::read_to_string(&path)
+        let content = ctx
+            .read_to_string(&path)
             .map_err(|e| format!("failed to read `{}`: {}", path.display(), e))?;
         serde_json::from_str(&content)
             .map_err(|e| format!("failed to parse `{}`: {}", path.display(), e))
@@ -240,18 +261,19 @@ fn read_container(dir: &Path) -> Result<Option<Value>, String> {
 /// Get the running containers from the files of the docker root directory,
 /// what `docker ps` then `docker inspect` would return, without running the
 /// docker client, a ~40 MB process.
-fn get_containers_inspect() -> Result<Containers, String> {
-    ps::init_proc();
-    init_daemon_config();
+fn get_containers_inspect(ctx: &Ctx) -> Result<Containers, String> {
+    ps::init_proc(ctx);
+    init_daemon_config(ctx);
 
-    let dockerd = dockerd_process().ok_or("no dockerd process found")?;
-    let dir = Path::new(&docker_root_dir(Some(&dockerd))?).join("containers");
-    let entries =
-        rootfs::read_dir(&dir).map_err(|e| format!("failed to read `{}`: {}", dir.display(), e))?;
+    let dockerd = dockerd_process(ctx).ok_or("no dockerd process found")?;
+    let dir = Path::new(&docker_root_dir(ctx, Some(&dockerd))?).join("containers");
+    let entries = ctx
+        .read_dir(&dir)
+        .map_err(|e| format!("failed to read `{}`: {}", dir.display(), e))?;
 
     let mut containers = Containers::new();
     for entry in entries.flatten() {
-        if let Some(container) = read_container(&entry.path())? {
+        if let Some(container) = read_container(ctx, &entry.path())? {
             let id = container["Id"].as_str().unwrap_or_default().to_string();
             containers.insert(id, container);
         }
@@ -261,13 +283,13 @@ fn get_containers_inspect() -> Result<Containers, String> {
 }
 
 /// Init the running containers from the files of the docker root directory.
-pub fn init_containers_inspect() {
-    CONTAINERS.init(get_containers_inspect);
+pub fn init_containers_inspect(ctx: &Ctx) {
+    CONTAINERS.init(ctx, || get_containers_inspect(ctx));
 }
 
 /// Check a configuration from Docker, the pointer are defined by RFC6901.
-pub fn check_docker_info(pointer: &str, expected: Value) -> check::CheckReturn {
-    DOCKER_INFO.with(|docker_info| match docker_info.pointer(pointer) {
+pub fn check_docker_info(ctx: &Ctx, pointer: &str, expected: Value) -> check::CheckReturn {
+    DOCKER_INFO.with(ctx, |docker_info| match docker_info.pointer(pointer) {
         Some(val) => {
             if *val != expected {
                 (
@@ -287,8 +309,8 @@ pub fn check_docker_info(pointer: &str, expected: Value) -> check::CheckReturn {
 
 /// Check a configuration from Docker is not equal (_ne), the pointer are
 /// defined by RFC6901.
-pub fn check_docker_info_ne(pointer: &str, expected: Value) -> check::CheckReturn {
-    DOCKER_INFO.with(|docker_info| match docker_info.pointer(pointer) {
+pub fn check_docker_info_ne(ctx: &Ctx, pointer: &str, expected: Value) -> check::CheckReturn {
+    DOCKER_INFO.with(ctx, |docker_info| match docker_info.pointer(pointer) {
         Some(val) => {
             if *val == expected {
                 (check::CheckState::Fail, None)
@@ -308,8 +330,8 @@ pub fn check_docker_info_ne(pointer: &str, expected: Value) -> check::CheckRetur
 
 /// Check a configuration from Docker to contain a value, the pointer are
 /// defined by RFC6901.
-pub fn check_docker_info_contains(pointer: &str, expected: Value) -> check::CheckReturn {
-    DOCKER_INFO.with(|docker_info| {
+pub fn check_docker_info_contains(ctx: &Ctx, pointer: &str, expected: Value) -> check::CheckReturn {
+    DOCKER_INFO.with(ctx, |docker_info| {
         if let Some(Value::Array(arr)) = docker_info.pointer(pointer) {
             if arr.contains(&expected) {
                 (check::CheckState::Pass, None)
@@ -330,9 +352,9 @@ pub fn check_docker_info_contains(pointer: &str, expected: Value) -> check::Chec
 
 /// Check that Docker security options contain one starting with `prefix`
 /// (e.g. `name=userns`), options can carry extra fields after the name.
-pub fn check_docker_security_option(prefix: &str) -> check::CheckReturn {
-    DOCKER_INFO.with(
-        |docker_info| match docker_info["SecurityOptions"].as_array() {
+pub fn check_docker_security_option(ctx: &Ctx, prefix: &str) -> check::CheckReturn {
+    DOCKER_INFO.with(ctx, |docker_info| {
+        match docker_info["SecurityOptions"].as_array() {
             Some(opts) => {
                 let found = opts
                     .iter()
@@ -351,23 +373,23 @@ pub fn check_docker_security_option(prefix: &str) -> check::CheckReturn {
                 check::CheckState::Warning,
                 Some("pointer `/SecurityOptions` not found".to_string()),
             ),
-        },
-    )
+        }
+    })
 }
 
 /// Check that the Docker root directory (`DockerRootDir`, usually
 /// `/var/lib/docker`) is a separate mount point.
 ///
 /// Requires `init_docker_info` and `mount::init_mounts`.
-pub fn check_root_dir_mount() -> check::CheckReturn {
-    let root_dir = match DOCKER_INFO.get() {
+pub fn check_root_dir_mount(ctx: &Ctx) -> check::CheckReturn {
+    let root_dir = match DOCKER_INFO.get(ctx) {
         Ok(info) => info["DockerRootDir"]
             .as_str()
             .unwrap_or("/var/lib/docker")
             .to_string(),
         Err(err) => return err,
     };
-    mount::check_mount_present(&root_dir)
+    mount::check_mount_present(ctx, &root_dir)
 }
 
 /// Option values from a daemon command line: every value of `flags`
@@ -412,12 +434,13 @@ fn config_option_values(config: &Value, key: &str) -> Vec<String> {
 ///
 /// Requires `ps::init_proc` and `init_daemon_config`.
 fn daemon_option_values(
+    ctx: &Ctx,
     flags: &[&str],
     bool_flag: bool,
     key: &str,
 ) -> Result<Vec<String>, check::CheckReturn> {
-    let cmd = ps::get_proc_flags("dockerd")?;
-    let config = DAEMON_CONFIG.get()?;
+    let cmd = ps::get_proc_flags(ctx, "dockerd")?;
+    let config = DAEMON_CONFIG.get(ctx)?;
     let mut values = cmdline_option_values(&cmd, flags, bool_flag);
     values.extend(config_option_values(config, key));
     Ok(values)
@@ -426,13 +449,14 @@ fn daemon_option_values(
 /// Check that a daemon option is set to `expected`, `default` is used when
 /// the option is set neither on the command line nor in `daemon.json`.
 pub fn check_daemon_option(
+    ctx: &Ctx,
     flags: &[&str],
     bool_flag: bool,
     key: &str,
     default: &str,
     expected: &str,
 ) -> check::CheckReturn {
-    let values = match daemon_option_values(flags, bool_flag, key) {
+    let values = match daemon_option_values(ctx, flags, bool_flag, key) {
         Ok(v) => v,
         Err(err) => return err,
     };
@@ -449,12 +473,13 @@ pub fn check_daemon_option(
 
 /// Check that no value of a daemon option matches `forbidden`.
 pub fn check_daemon_option_not(
+    ctx: &Ctx,
     flags: &[&str],
     bool_flag: bool,
     key: &str,
     forbidden: fn(&str) -> bool,
 ) -> check::CheckReturn {
-    let values = match daemon_option_values(flags, bool_flag, key) {
+    let values = match daemon_option_values(ctx, flags, bool_flag, key) {
         Ok(v) => v,
         Err(err) => return err,
     };
@@ -470,18 +495,20 @@ pub fn check_daemon_option_not(
 }
 
 /// TCP addresses the daemon listens on.
-fn daemon_tcp_hosts() -> Result<Vec<String>, check::CheckReturn> {
-    Ok(daemon_option_values(&["-H", "--host"], false, "hosts")?
-        .into_iter()
-        .filter(|h| h.starts_with("tcp://"))
-        .collect())
+fn daemon_tcp_hosts(ctx: &Ctx) -> Result<Vec<String>, check::CheckReturn> {
+    Ok(
+        daemon_option_values(ctx, &["-H", "--host"], false, "hosts")?
+            .into_iter()
+            .filter(|h| h.starts_with("tcp://"))
+            .collect(),
+    )
 }
 
 /// Ensure TLS client verification is enabled when the daemon listens on TCP.
 ///
 /// Requires `ps::init_proc` and `init_daemon_config`.
-pub fn check_daemon_tcp_tls() -> check::CheckReturn {
-    let tcp = match daemon_tcp_hosts() {
+pub fn check_daemon_tcp_tls(ctx: &Ctx) -> check::CheckReturn {
+    let tcp = match daemon_tcp_hosts(ctx) {
         Ok(v) => v,
         Err(err) => return err,
     };
@@ -491,7 +518,7 @@ pub fn check_daemon_tcp_tls() -> check::CheckReturn {
             Some("not listening on TCP".to_string()),
         );
     }
-    match daemon_option_values(&["--tlsverify"], true, "tlsverify") {
+    match daemon_option_values(ctx, &["--tlsverify"], true, "tlsverify") {
         Ok(v) if v.last().map(String::as_str) == Some("true") => (check::CheckState::Pass, None),
         Ok(_) => (
             check::CheckState::Fail,
@@ -527,8 +554,8 @@ fn leading_number(bytes: &[u8]) -> Option<(u32, &[u8])> {
 /// key exchange: Go enables it by default since 1.24.
 ///
 /// Requires `ps::init_proc` and `init_daemon_config`.
-pub fn check_daemon_tls_pqc() -> check::CheckReturn {
-    let tcp = match daemon_tcp_hosts() {
+pub fn check_daemon_tls_pqc(ctx: &Ctx) -> check::CheckReturn {
+    let tcp = match daemon_tcp_hosts(ctx) {
         Ok(v) => v,
         Err(err) => return err,
     };
@@ -538,13 +565,13 @@ pub fn check_daemon_tls_pqc() -> check::CheckReturn {
             Some("not listening on TCP".to_string()),
         );
     }
-    let Some(dockerd) = utils::which("dockerd") else {
+    let Some(dockerd) = utils::which(ctx, "dockerd") else {
         return (
             check::CheckState::Warning,
             Some("dockerd not found".to_string()),
         );
     };
-    let content = match rootfs::read(&dockerd) {
+    let content = match ctx.read(&dockerd) {
         Ok(c) => c,
         Err(e) => {
             return (
@@ -574,8 +601,12 @@ pub fn check_daemon_tls_pqc() -> check::CheckReturn {
 
 /// Run `is_bad` on every running container, fail with the list of IDs (and
 /// reason) of the containers that match.
-fn failing_containers(name: &str, is_bad: impl Fn(&Value) -> Option<String>) -> check::CheckReturn {
-    CONTAINERS.with(|containers| {
+fn failing_containers(
+    ctx: &Ctx,
+    name: &str,
+    is_bad: impl Fn(&Value) -> Option<String>,
+) -> check::CheckReturn {
+    CONTAINERS.with(ctx, |containers| {
         if containers.is_empty() {
             return (check::CheckState::Pass, Some("no containers".to_string()));
         }
@@ -608,8 +639,8 @@ fn failing_containers(name: &str, is_bad: impl Fn(&Value) -> Option<String>) -> 
 ///
 /// Check manually with:
 /// docker container inspect --format '{{.Id}}={{.HostConfig.Privileged}}' <id>
-pub fn docker_not_privileged() -> check::CheckReturn {
-    failing_containers("privileged", |c| {
+pub fn docker_not_privileged(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "privileged", |c| {
         (c["HostConfig"]["Privileged"] == Value::Bool(true)).then(String::new)
     })
 }
@@ -619,8 +650,8 @@ pub fn docker_not_privileged() -> check::CheckReturn {
 /// Start containers with `--cap-drop=all` to remove all capabilities.
 /// check manually with:
 /// docker container inspect --format '{{.Id}}={{.HostConfig.CapDrop}}' <id>
-pub fn docker_cap_drop() -> check::CheckReturn {
-    failing_containers("without cap drop all", |c| {
+pub fn docker_cap_drop(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without cap drop all", |c| {
         let all = c["HostConfig"]["CapDrop"].as_array().is_some_and(|caps| {
             caps.iter()
                 .any(|cap| cap.as_str().is_some_and(|s| s.eq_ignore_ascii_case("ALL")))
@@ -640,8 +671,8 @@ fn is_root_user(user: &str) -> bool {
 ///
 /// check manually with:
 /// docker container inspect --format '{{.Id}}={{.Config.User}}' <id>
-pub fn docker_container_user() -> check::CheckReturn {
-    failing_containers("running as root", |c| {
+pub fn docker_container_user(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "running as root", |c| {
         let user = c["Config"]["User"].as_str().unwrap_or_default();
         is_root_user(user).then(String::new)
     })
@@ -652,15 +683,15 @@ pub fn docker_container_user() -> check::CheckReturn {
 /// Start containers with `--read-only` flag.
 /// Check manually with:
 /// docker container inspect --format '{{.Id}}={{.HostConfig.ReadonlyRootfs}}' <id>
-pub fn docker_readonly_rootfs() -> check::CheckReturn {
-    failing_containers("without read-only rootfs", |c| {
+pub fn docker_readonly_rootfs(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without read-only rootfs", |c| {
         (c["HostConfig"]["ReadonlyRootfs"] != Value::Bool(true)).then(String::new)
     })
 }
 
 /// Ensure the Docker socket is not mounted inside containers.
-pub fn docker_socket_not_mounted() -> check::CheckReturn {
-    failing_containers("with docker socket mounted", |c| {
+pub fn docker_socket_not_mounted(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "with docker socket mounted", |c| {
         c["Mounts"].as_array().and_then(|mounts| {
             mounts
                 .iter()
@@ -680,8 +711,8 @@ fn security_opts(c: &Value) -> Vec<&str> {
 }
 
 /// Ensure containers are not running with an unconfined AppArmor profile.
-pub fn docker_apparmor_confined() -> check::CheckReturn {
-    failing_containers("without apparmor", |c| {
+pub fn docker_apparmor_confined(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without apparmor", |c| {
         let unconfined = c["AppArmorProfile"].as_str() == Some("unconfined")
             || security_opts(c)
                 .iter()
@@ -691,8 +722,8 @@ pub fn docker_apparmor_confined() -> check::CheckReturn {
 }
 
 /// Ensure containers are not running with an unconfined seccomp profile.
-pub fn docker_seccomp_confined() -> check::CheckReturn {
-    failing_containers("without seccomp", |c| {
+pub fn docker_seccomp_confined(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without seccomp", |c| {
         security_opts(c)
             .iter()
             .any(|o| matches!(*o, "seccomp=unconfined" | "seccomp:unconfined"))
@@ -707,8 +738,8 @@ fn is_wildcard_ip(ip: &str) -> bool {
 
 /// Ensure published ports, other than 80 and 443, are only bound to a
 /// specific address (e.g. `127.0.0.1`), not to all interfaces.
-pub fn docker_ports_bound_to_host_ip() -> check::CheckReturn {
-    failing_containers("with ports on all interfaces", |c| {
+pub fn docker_ports_bound_to_host_ip(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "with ports on all interfaces", |c| {
         let bindings = c["HostConfig"]["PortBindings"].as_object()?;
         let mut ports: Vec<String> = bindings
             .values()
@@ -726,16 +757,16 @@ pub fn docker_ports_bound_to_host_ip() -> check::CheckReturn {
 }
 
 /// Ensure a memory limit is set on containers (`--memory`).
-pub fn docker_memory_limit() -> check::CheckReturn {
-    failing_containers("without memory limit", |c| {
+pub fn docker_memory_limit(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without memory limit", |c| {
         (c["HostConfig"]["Memory"].as_i64().unwrap_or(0) <= 0).then(String::new)
     })
 }
 
 /// Ensure a CPU limit is set on containers (`--cpus`, `--cpu-quota` or
 /// `--cpu-shares`).
-pub fn docker_cpu_limit() -> check::CheckReturn {
-    failing_containers("without cpu limit", |c| {
+pub fn docker_cpu_limit(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without cpu limit", |c| {
         let hc = &c["HostConfig"];
         let set = |k: &str| hc[k].as_i64().unwrap_or(0) > 0;
         (!(set("NanoCpus") || set("CpuQuota") || set("CpuShares"))).then(String::new)
@@ -743,15 +774,15 @@ pub fn docker_cpu_limit() -> check::CheckReturn {
 }
 
 /// Ensure a PIDs limit is set on containers (`--pids-limit`).
-pub fn docker_pids_limit() -> check::CheckReturn {
-    failing_containers("without pids limit", |c| {
+pub fn docker_pids_limit(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "without pids limit", |c| {
         (c["HostConfig"]["PidsLimit"].as_i64().unwrap_or(0) <= 0).then(String::new)
     })
 }
 
 /// Ensure containers do not share the host cgroup namespace.
-pub fn docker_cgroupns_private() -> check::CheckReturn {
-    failing_containers("with host cgroup namespace", |c| {
+pub fn docker_cgroupns_private(ctx: &Ctx) -> check::CheckReturn {
+    failing_containers(ctx, "with host cgroup namespace", |c| {
         (c["HostConfig"]["CgroupnsMode"].as_str() == Some("host")).then(String::new)
     })
 }
@@ -833,6 +864,7 @@ mod tests {
 
     #[test]
     fn test_read_container() {
+        let ctx = &raudit_core::Ctx::new();
         let dir = std::env::temp_dir().join(format!("raudit-docker-test-{}", std::process::id()));
         let running = dir.join("running");
         let stopped = dir.join("stopped");
@@ -856,13 +888,13 @@ mod tests {
         )
         .unwrap();
 
-        let c = read_container(&running).unwrap().unwrap();
+        let c = read_container(ctx, &running).unwrap().unwrap();
         assert_eq!(c["Id"], "abc");
         assert_eq!(c["Config"]["User"], "1000");
         assert_eq!(c["AppArmorProfile"], "docker-default");
         assert_eq!(c["Mounts"][0]["Source"], "/run/docker.sock");
         assert_eq!(c["HostConfig"]["ReadonlyRootfs"], Value::Bool(true));
-        assert!(read_container(&stopped).unwrap().is_none());
+        assert!(read_container(ctx, &stopped).unwrap().is_none());
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

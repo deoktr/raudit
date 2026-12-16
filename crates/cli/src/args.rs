@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use raudit_core::logger::LogLevel;
+use log::LevelFilter as LogLevel;
 
 use crate::help::LONG_HELP;
 

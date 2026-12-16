@@ -1,0 +1,9 @@
+# id  status  reason (why the check does not pass)
+DNF_001  pass
+DNF_002  pass
+DNF_003  pass
+DNF_004  pass
+DNF_005  pass
+DNF_006  pass
+DNF_007  warning  dnf check-update fails, repo.example.org unreachable
+DNF_008  pass

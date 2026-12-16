@@ -5,13 +5,13 @@
 //! are expanded from the parameters set in the configuration, unset
 //! parameters take the Postfix defaults the checks rely on.
 
+use raudit_core::Ctx;
 use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::path::PathBuf;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::tls;
 use crate::tls::TlsLibrary;
@@ -199,19 +199,20 @@ static POSTFIX_CONFIG: State<Config> = State::new("Postfix configuration");
 static POSTFIX_TLS_LIBRARY: State<TlsLibrary> = State::new("Postfix TLS library");
 
 /// Skip if Postfix is not installed.
-pub fn skip_no_postfix() -> bool {
-    utils::which("postfix").is_none() && utils::first_existing(&SMTPD_PATHS).is_none()
+pub fn skip_no_postfix(ctx: &Ctx) -> bool {
+    utils::which(ctx, "postfix").is_none() && utils::first_existing(ctx, &SMTPD_PATHS).is_none()
 }
 
-fn read_config() -> Result<Config, String> {
-    let content = rootfs::read_to_string(MAIN_CF)
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
+    let content = ctx
+        .read_to_string(MAIN_CF)
         .map_err(|err| format!("failed to read `{}`: {}", MAIN_CF, err))?;
     let mut config = Config {
         main: parse_main(&content),
         files: vec![PathBuf::from(MAIN_CF)],
         ..Default::default()
     };
-    match rootfs::read_to_string(MASTER_CF) {
+    match ctx.read_to_string(MASTER_CF) {
         Ok(content) => {
             config.smtpd = parse_master(&content);
             config.files.push(PathBuf::from(MASTER_CF));
@@ -225,8 +226,8 @@ fn read_config() -> Result<Config, String> {
 }
 
 /// Init the Postfix configuration.
-pub fn init_postfix_config() {
-    POSTFIX_CONFIG.init(read_config);
+pub fn init_postfix_config(ctx: &Ctx) {
+    POSTFIX_CONFIG.init(ctx, || read_config(ctx));
 }
 
 /// Split a Postfix list: comma or whitespace separated.
@@ -239,8 +240,11 @@ fn is_yes(value: Option<String>) -> bool {
 }
 
 /// Fail with the services for which `failure` returns a message.
-fn check_smtpd(failure: impl Fn(&Config, &Service) -> Option<String>) -> check::CheckReturn {
-    POSTFIX_CONFIG.with(|config| {
+fn check_smtpd(
+    ctx: &Ctx,
+    failure: impl Fn(&Config, &Service) -> Option<String>,
+) -> check::CheckReturn {
+    POSTFIX_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = config
             .smtpd
             .iter()
@@ -276,8 +280,8 @@ const DEFAULT_RELAY_RESTRICTIONS: &str =
 /// Check that every `smtpd` service refuses to relay to unauthorized
 /// destinations, in `smtpd_relay_restrictions` or
 /// `smtpd_recipient_restrictions`.
-pub fn check_no_open_relay() -> check::CheckReturn {
-    check_smtpd(|config, service| {
+pub fn check_no_open_relay(ctx: &Ctx) -> check::CheckReturn {
+    check_smtpd(ctx, |config, service| {
         let relay = config
             .get(service, "smtpd_relay_restrictions")
             .unwrap_or_else(|| DEFAULT_RELAY_RESTRICTIONS.to_string());
@@ -302,8 +306,8 @@ fn is_any_network(entry: &str) -> bool {
 
 /// Check that `mynetworks`, whose clients may relay, does not match every
 /// address.
-pub fn check_mynetworks() -> check::CheckReturn {
-    POSTFIX_CONFIG.with(|config| {
+pub fn check_mynetworks(ctx: &Ctx) -> check::CheckReturn {
+    POSTFIX_CONFIG.with(ctx, |config| {
         let value = config.main_get("mynetworks").unwrap_or_default();
         let open: Vec<&str> = list(&value).filter(|e| is_any_network(e)).collect();
         result(open.is_empty(), || {
@@ -313,8 +317,8 @@ pub fn check_mynetworks() -> check::CheckReturn {
 }
 
 /// Check that the SMTP banner does not show the Postfix version.
-pub fn check_banner() -> check::CheckReturn {
-    check_smtpd(|config, service| {
+pub fn check_banner(ctx: &Ctx) -> check::CheckReturn {
+    check_smtpd(ctx, |config, service| {
         let raw = service
             .overrides
             .get("smtpd_banner")
@@ -327,8 +331,8 @@ pub fn check_banner() -> check::CheckReturn {
 
 /// Check that the `VRFY` command, which tells whether an address exists, is
 /// disabled.
-pub fn check_vrfy_disabled() -> check::CheckReturn {
-    POSTFIX_CONFIG.with(|config| {
+pub fn check_vrfy_disabled(ctx: &Ctx) -> check::CheckReturn {
+    POSTFIX_CONFIG.with(ctx, |config| {
         result(is_yes(config.main_get("disable_vrfy_command")), || {
             "`disable_vrfy_command` is not `yes`".to_string()
         })
@@ -354,8 +358,8 @@ fn smtpd_tls_level(config: &Config, service: &Service) -> String {
 }
 
 /// Check that every `smtpd` service offers STARTTLS.
-pub fn check_smtpd_tls() -> check::CheckReturn {
-    check_smtpd(|config, service| {
+pub fn check_smtpd_tls(ctx: &Ctx) -> check::CheckReturn {
+    check_smtpd(ctx, |config, service| {
         let level = smtpd_tls_level(config, service);
         (!matches!(level.as_str(), "may" | "encrypt"))
             .then(|| format!("`smtpd_tls_security_level = {}`", level))
@@ -363,8 +367,8 @@ pub fn check_smtpd_tls() -> check::CheckReturn {
 }
 
 /// Check that the SMTP client uses TLS when the server offers it.
-pub fn check_smtp_tls() -> check::CheckReturn {
-    POSTFIX_CONFIG.with(|config| {
+pub fn check_smtp_tls(ctx: &Ctx) -> check::CheckReturn {
+    POSTFIX_CONFIG.with(ctx, |config| {
         let level = config
             .main_get("smtp_tls_security_level")
             .filter(|v| !v.is_empty())
@@ -418,8 +422,8 @@ pub fn enabled_protocols(value: &str) -> Vec<&'static str> {
 
 /// Check that no `smtpd` service accepts a protocol older than TLS 1.2,
 /// both with opportunistic and mandatory TLS. Both default to `>=TLSv1`.
-pub fn check_smtpd_protocols() -> check::CheckReturn {
-    check_smtpd(|config, service| {
+pub fn check_smtpd_protocols(ctx: &Ctx) -> check::CheckReturn {
+    check_smtpd(ctx, |config, service| {
         let failures: Vec<String> = ["smtpd_tls_protocols", "smtpd_tls_mandatory_protocols"]
             .iter()
             .filter_map(|key| {
@@ -440,8 +444,8 @@ pub fn check_smtpd_protocols() -> check::CheckReturn {
 
 /// Check that no `smtpd` service selects the `export`, `low` or `null`
 /// cipher grades.
-pub fn check_smtpd_ciphers() -> check::CheckReturn {
-    check_smtpd(|config, service| {
+pub fn check_smtpd_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    check_smtpd(ctx, |config, service| {
         let failures: Vec<String> = ["smtpd_tls_ciphers", "smtpd_tls_mandatory_ciphers"]
             .iter()
             .filter_map(|key| {
@@ -459,8 +463,8 @@ pub fn check_smtpd_ciphers() -> check::CheckReturn {
 
 /// Check that the `smtpd` services with SASL authentication only offer it
 /// over TLS.
-pub fn check_auth_only_tls() -> check::CheckReturn {
-    check_smtpd(|config, service| {
+pub fn check_auth_only_tls(ctx: &Ctx) -> check::CheckReturn {
+    check_smtpd(ctx, |config, service| {
         (is_yes(config.get(service, "smtpd_sasl_auth_enable"))
             && !is_yes(config.get(service, "smtpd_tls_auth_only"))
             && smtpd_tls_level(config, service) != "encrypt")
@@ -470,12 +474,12 @@ pub fn check_auth_only_tls() -> check::CheckReturn {
 
 /// Check that the configuration files are owned by root and not writable
 /// by group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    POSTFIX_CONFIG.with(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    POSTFIX_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = config
             .files
             .iter()
-            .filter_map(|path| utils::file_failure(path, true, 0o022))
+            .filter_map(|path| utils::file_failure(ctx, path, true, 0o022))
             .collect();
         result(failures.is_empty(), || failures.join(", "))
     })
@@ -512,28 +516,28 @@ fn key_files(config: &Config) -> Vec<PathBuf> {
 
 /// Check that the TLS private keys are owned by root and not accessible to
 /// others.
-pub fn check_key_permissions() -> check::CheckReturn {
-    POSTFIX_CONFIG.with(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    POSTFIX_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = key_files(config)
             .iter()
-            .filter(|path| rootfs::metadata(path).is_ok())
-            .filter_map(|path| utils::file_failure(path, true, 0o007))
+            .filter(|path| ctx.metadata(path).is_ok())
+            .filter_map(|path| utils::file_failure(ctx, path, true, 0o007))
             .collect();
         result(failures.is_empty(), || failures.join(", "))
     })
 }
 
-fn get_postfix_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library_at(&SMTPD_PATHS)
+fn get_postfix_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library_at(ctx, &SMTPD_PATHS)
 }
 
 /// Init the TLS library Postfix is linked against.
-pub fn init_postfix_tls_library() {
-    POSTFIX_TLS_LIBRARY.init(get_postfix_tls_library);
+pub fn init_postfix_tls_library(ctx: &Ctx) {
+    POSTFIX_TLS_LIBRARY.init(ctx, || get_postfix_tls_library(ctx));
 }
 
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    POSTFIX_TLS_LIBRARY.with(tls::check_library_pqc)
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    POSTFIX_TLS_LIBRARY.with(ctx, tls::check_library_pqc)
 }
 
 #[cfg(test)]

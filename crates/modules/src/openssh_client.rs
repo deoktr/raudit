@@ -1,3 +1,4 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::os::unix::process::CommandExt;
@@ -5,12 +6,10 @@ use std::path::Path;
 use std::process;
 use std::process::Stdio;
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::config;
 use raudit_core::log_debug;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::openssh_server::{format_version, parse_sshd_version};
 use crate::utils;
@@ -54,8 +53,8 @@ struct Account {
 }
 
 /// Skip if the OpenSSH client is not installed.
-pub fn skip_no_ssh() -> bool {
-    utils::which("ssh").is_none()
+pub fn skip_no_ssh(ctx: &Ctx) -> bool {
+    utils::which(ctx, "ssh").is_none()
 }
 
 /// Parse OpenSSH client configuration from `ssh -G` command stdout.
@@ -96,10 +95,10 @@ fn run_ssh_g(mut cmd: process::Command) -> Result<SshConfig, String> {
 ///
 /// The system configuration file is passed explicitly with `-F` so the
 /// auditing user's own `~/.ssh/config` does not change the result.
-fn get_system_ssh_config() -> Result<SshConfig, String> {
-    rootfs::live()?;
+fn get_system_ssh_config(ctx: &Ctx) -> Result<SshConfig, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("ssh");
-    if Path::new(SSH_CONFIG_PATH).rooted().exists() {
+    if Path::new(SSH_CONFIG_PATH).rooted(ctx).exists() {
         cmd.args(["-F", SSH_CONFIG_PATH]);
     } else {
         cmd.args(["-F", "/dev/null"]);
@@ -113,8 +112,8 @@ fn get_system_ssh_config() -> Result<SshConfig, String> {
 ///
 /// `ssh` finds the user configuration from its real uid, not from `$HOME`, so
 /// it is run as that user when it is not the current one, which needs root.
-fn get_user_ssh_config(account: &Account) -> Result<SshConfig, String> {
-    rootfs::live()?;
+fn get_user_ssh_config(ctx: &Ctx, account: &Account) -> Result<SshConfig, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("ssh");
     // SAFETY: geteuid has no preconditions and cannot fail.
     if account.uid != unsafe { libc::geteuid() } {
@@ -169,8 +168,8 @@ fn current_user_name() -> Option<String> {
 
 /// Users whose own configuration is audited: `--user`, else the user who
 /// ran `sudo`, else the current user when not root.
-fn audited_user_names() -> Vec<String> {
-    if let Some(users) = config::audit_users() {
+fn audited_user_names(ctx: &Ctx) -> Vec<String> {
+    if let Some(users) = ctx.audit_users() {
         return users.to_vec();
     }
     // SAFETY: geteuid has no preconditions and cannot fail.
@@ -185,11 +184,11 @@ fn audited_user_names() -> Vec<String> {
 }
 
 /// Collect the system-wide and per-user OpenSSH client configurations.
-fn get_ssh_configs() -> Result<SshConfigs, String> {
-    let system = get_system_ssh_config()?;
+fn get_ssh_configs(ctx: &Ctx) -> Result<SshConfigs, String> {
+    let system = get_system_ssh_config(ctx)?;
 
     let mut users = Vec::new();
-    for name in audited_user_names() {
+    for name in audited_user_names(ctx) {
         let config = lookup_user(&name).and_then(|account| {
             // SAFETY: geteuid has no preconditions and cannot fail.
             let euid = unsafe { libc::geteuid() };
@@ -200,7 +199,7 @@ fn get_ssh_configs() -> Result<SshConfigs, String> {
                 ));
             }
             let user_config = Path::new(&account.home).join(".ssh/config");
-            if !user_config.rooted().exists() {
+            if !user_config.rooted(ctx).exists() {
                 log_debug!(
                     "no `{}`, user `{}` uses the system config",
                     user_config.display(),
@@ -208,7 +207,7 @@ fn get_ssh_configs() -> Result<SshConfigs, String> {
                 );
                 return Ok(None);
             }
-            get_user_ssh_config(&account).map(Some)
+            get_user_ssh_config(ctx, &account).map(Some)
         });
         users.push((name, config));
     }
@@ -217,8 +216,8 @@ fn get_ssh_configs() -> Result<SshConfigs, String> {
 }
 
 /// Init the OpenSSH client configurations by running `ssh -G`.
-pub fn init_ssh_config() {
-    SSH_CONFIG.init(get_ssh_configs);
+pub fn init_ssh_config(ctx: &Ctx) {
+    SSH_CONFIG.init(ctx, || get_ssh_configs(ctx));
 }
 
 /// Run `check` on the effective configuration of each audited user, and
@@ -267,7 +266,7 @@ where
         check::CheckState::Pass => 0,
         check::CheckState::Unknown => 1,
         check::CheckState::Warning => 2,
-        check::CheckState::Fail => 3,
+        _ => 3,
     };
     let state = match results.iter().map(|(_, (state, _))| rank(state)).max() {
         Some(3) => check::CheckState::Fail,
@@ -290,8 +289,8 @@ where
 }
 
 /// Get the OpenSSH client version by running `ssh -V`.
-fn get_ssh_version() -> Result<SshVersion, String> {
-    rootfs::live()?;
+fn get_ssh_version(ctx: &Ctx) -> Result<SshVersion, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("ssh");
     cmd.stdin(Stdio::null());
     cmd.arg("-V");
@@ -314,14 +313,14 @@ fn get_ssh_version() -> Result<SshVersion, String> {
 }
 
 /// Version of the installed OpenSSH client, as `(major, minor, patch)`.
-pub fn ssh_version() -> Result<SshVersion, String> {
-    SSH_VERSION.init(get_ssh_version);
-    SSH_VERSION.try_get().copied()
+pub fn ssh_version(ctx: &Ctx) -> Result<SshVersion, String> {
+    SSH_VERSION.init(ctx, || get_ssh_version(ctx));
+    SSH_VERSION.try_get(ctx).copied()
 }
 
 /// Skip a check when the installed OpenSSH client is older than `version`.
-pub fn skip_ssh_before(version: SshVersion) -> bool {
-    match ssh_version() {
+pub fn skip_ssh_before(ctx: &Ctx, version: SshVersion) -> bool {
+    match ssh_version(ctx) {
         Ok(installed) => installed < version,
         Err(err) => {
             log_debug!("ssh version not available, keeping the check: {err}");
@@ -331,8 +330,8 @@ pub fn skip_ssh_before(version: SshVersion) -> bool {
 }
 
 /// Check that the installed OpenSSH client is `version` or newer.
-pub fn check_ssh_version_since(version: SshVersion) -> check::CheckReturn {
-    match ssh_version() {
+pub fn check_ssh_version_since(ctx: &Ctx, version: SshVersion) -> check::CheckReturn {
+    match ssh_version(ctx) {
         Ok(installed) => {
             if installed >= version {
                 (check::CheckState::Pass, Some(format_version(installed)))
@@ -354,9 +353,9 @@ pub fn check_ssh_version_since(version: SshVersion) -> check::CheckReturn {
 
 /// Check an OpenSSH client configuration value, system-wide and for each
 /// audited user.
-pub fn check_ssh_config(key: &str, value: &str) -> check::CheckReturn {
+pub fn check_ssh_config(ctx: &Ctx, key: &str, value: &str) -> check::CheckReturn {
     let key = key.to_lowercase();
-    SSH_CONFIG.with(|configs| {
+    SSH_CONFIG.with(ctx, |configs| {
         check_all_scopes(configs, &key, |val| match val {
             Some(val) if val == value => (check::CheckState::Pass, None),
             Some(val) => (
@@ -377,9 +376,9 @@ pub fn check_ssh_config(key: &str, value: &str) -> check::CheckReturn {
 ///
 /// `allowed` is an "at most" list: algorithms from it may be missing, but any
 /// algorithm not in it makes the check fail.
-pub fn check_ssh_config_algos(key: &str, allowed: &str) -> check::CheckReturn {
+pub fn check_ssh_config_algos(ctx: &Ctx, key: &str, allowed: &str) -> check::CheckReturn {
     let key = key.to_lowercase();
-    SSH_CONFIG.with(|configs| {
+    SSH_CONFIG.with(ctx, |configs| {
         check_all_scopes(configs, &key, |val| match val {
             Some(val) => utils::check_algos_value(val, allowed),
             None => (

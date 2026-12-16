@@ -1,0 +1,14 @@
+# id  status  reason (why the check does not pass)
+PGS_001  pass
+PGS_002  pass
+PGS_003  pass
+PGS_004  pass
+PGS_005  fail    PostgreSQL <18: ssl_ecdh_curve takes one curve, no ML-KEM hybrid
+PGS_006  pass
+PGS_007  pass
+PGS_008  pass
+PGS_009  pass
+PGS_010  pass
+PGS_011  pass
+PGS_012  pass
+PGS_013  pass

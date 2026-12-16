@@ -1,0 +1,16 @@
+# id  status  reason (why the check does not pass)
+VSF_001  pass
+VSF_002  pass
+VSF_003  pass
+VSF_004  pass
+VSF_005  pass
+VSF_006  pass
+VSF_007  pass
+VSF_008  pass
+VSF_009  pass
+VSF_010  pass
+VSF_011  pass
+VSF_012  pass
+VSF_013  pass
+VSF_014  pass
+VSF_015  pass

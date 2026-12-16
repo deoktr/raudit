@@ -1,13 +1,14 @@
+use raudit_core::Ctx;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
 
 const UPTIME_PATH: &str = "/proc/uptime";
 
 static UPTIME: State<u64> = State::new("uptime");
 
 /// Get system uptime by reading `/proc/uptime`.
-fn get_uptime() -> Result<u64, String> {
-    let content = rootfs::read_to_string(UPTIME_PATH)
+fn get_uptime(ctx: &Ctx) -> Result<u64, String> {
+    let content = ctx
+        .read_to_string(UPTIME_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", UPTIME_PATH, err))?;
 
     let Some((uptime, _idle)) = content.split_once(" ") else {
@@ -33,13 +34,13 @@ fn get_uptime() -> Result<u64, String> {
 }
 
 /// Init system uptime by reading `/proc/uptime`.
-pub fn init_uptime() {
-    UPTIME.init(get_uptime);
+pub fn init_uptime(ctx: &Ctx) {
+    UPTIME.init(ctx, || get_uptime(ctx));
 }
 
 /// Ensure uptime is bellow the maximum allowed.
-pub fn uptime_bellow(max_uptime: u64) -> check::CheckReturn {
-    UPTIME.with(|uptime| {
+pub fn uptime_bellow(ctx: &Ctx, max_uptime: u64) -> check::CheckReturn {
+    UPTIME.with(ctx, |uptime| {
         if uptime < &max_uptime {
             (
                 check::CheckState::Pass,

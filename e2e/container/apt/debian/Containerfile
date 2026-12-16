@@ -22,6 +22,12 @@
 # The Debian release is pinned to trixie (13), so baselines stay stable.
 FROM docker.io/debian:13
 
+# unattended-upgrades for APT_022, enabled by the hardened profile only
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unattended-upgrades \
+    && rm -f /etc/apt/apt.conf.d/20auto-upgrades \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY hardened /profiles/hardened
 COPY weak /profiles/weak
 COPY entrypoint.sh /entrypoint.sh

@@ -4,14 +4,14 @@
 //! `nft list ruleset`. With `--root` it is the configuration loaded at boot,
 //! `/etc/nftables.conf` and its includes.
 
+use raudit_core::Ctx;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::utils;
 
@@ -96,8 +96,8 @@ impl Ruleset {
 }
 
 /// Skip if nftables is not installed.
-pub fn skip_no_nft() -> bool {
-    utils::which("nft").is_none()
+pub fn skip_no_nft(ctx: &Ctx) -> bool {
+    utils::which(ctx, "nft").is_none()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -465,7 +465,7 @@ fn glob_match(pattern: &str, name: &str) -> bool {
 /// Files an `include` names, from the including file directory or the
 /// default include directory. A glob in the file name matches every file of
 /// the directory, sorted, like `nft`.
-fn include_paths(include: &str, current_dir: &Path) -> Vec<PathBuf> {
+fn include_paths(ctx: &Ctx, include: &str, current_dir: &Path) -> Vec<PathBuf> {
     let candidates: Vec<PathBuf> = if include.starts_with('/') {
         vec![PathBuf::from(include)]
     } else {
@@ -481,18 +481,18 @@ fn include_paths(include: &str, current_dir: &Path) -> Vec<PathBuf> {
             .unwrap_or_default();
         if name.contains(['*', '?']) {
             let dir = candidate.parent().unwrap_or(Path::new("/"));
-            let Ok(entries) = rootfs::read_dir(dir) else {
+            let Ok(entries) = ctx.read_dir(dir) else {
                 continue;
             };
             let mut paths: Vec<PathBuf> = entries
                 .filter_map(Result::ok)
                 .filter(|e| glob_match(&name, &e.file_name().to_string_lossy()))
                 .map(|e| dir.join(e.file_name()))
-                .filter(|p| p.rooted().is_file())
+                .filter(|p| p.rooted(ctx).is_file())
                 .collect();
             paths.sort();
             return paths;
-        } else if candidate.rooted().is_file() {
+        } else if candidate.rooted(ctx).is_file() {
             return vec![candidate];
         }
     }
@@ -501,12 +501,13 @@ fn include_paths(include: &str, current_dir: &Path) -> Vec<PathBuf> {
 
 /// Read the first existing configuration file and its includes, return the
 /// ruleset with the list of files read.
-fn read_config() -> Result<(Ruleset, Vec<PathBuf>), String> {
+fn read_config(ctx: &Ctx) -> Result<(Ruleset, Vec<PathBuf>), String> {
     let path = NFT_CONF_PATHS
         .iter()
-        .find(|path| Path::new(path).rooted().is_file())
+        .find(|path| Path::new(path).rooted(ctx).is_file())
         .ok_or_else(|| format!("no configuration file in: {}", NFT_CONF_PATHS.join(", ")))?;
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read {:?}: {}", path, err))?;
 
     // includes are resolved from the main file directory
@@ -517,10 +518,10 @@ fn read_config() -> Result<(Ruleset, Vec<PathBuf>), String> {
     let files = std::cell::RefCell::new(vec![PathBuf::from(path)]);
     let mut ruleset = Ruleset::default();
     parse_ruleset(&content, &mut ruleset, &|include, _| {
-        include_paths(include, &dir)
+        include_paths(ctx, include, &dir)
             .into_iter()
             .filter_map(|path| {
-                let content = rootfs::read_to_string(&path).ok()?;
+                let content = ctx.read_to_string(&path).ok()?;
                 files.borrow_mut().push(path);
                 Some(content)
             })
@@ -555,23 +556,23 @@ fn read_live_ruleset() -> Result<Ruleset, String> {
     Ok(ruleset)
 }
 
-fn get_ruleset() -> Result<Ruleset, String> {
-    if rootfs::is_live() {
+fn get_ruleset(ctx: &Ctx) -> Result<Ruleset, String> {
+    if ctx.is_live() {
         read_live_ruleset()
     } else {
-        read_config().map(|(ruleset, _)| ruleset)
+        read_config(ctx).map(|(ruleset, _)| ruleset)
     }
 }
 
 /// Init the ruleset: the loaded one on the running host, the boot
 /// configuration with `--root`.
-pub fn init_nft_ruleset() {
-    NFT_RULESET.init(get_ruleset);
+pub fn init_nft_ruleset(ctx: &Ctx) {
+    NFT_RULESET.init(ctx, || get_ruleset(ctx));
 }
 
 /// Init the list of configuration files.
-pub fn init_nft_config_files() {
-    NFT_CONFIG_FILES.init(|| read_config().map(|(_, files)| files));
+pub fn init_nft_config_files(ctx: &Ctx) {
+    NFT_CONFIG_FILES.init(ctx, || read_config(ctx).map(|(_, files)| files));
 }
 
 fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn {
@@ -583,15 +584,15 @@ fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn
 }
 
 /// Check that the nftables service loads the ruleset at boot.
-pub fn check_service_enabled() -> check::CheckReturn {
-    result(utils::service_enabled("nftables"), || {
+pub fn check_service_enabled(ctx: &Ctx) -> check::CheckReturn {
+    result(utils::service_enabled(ctx, "nftables"), || {
         "`nftables` service is not enabled".to_string()
     })
 }
 
 /// Check that no other firewall service is enabled with nftables.
-pub fn check_single_firewall() -> check::CheckReturn {
-    if !utils::service_enabled("nftables") {
+pub fn check_single_firewall(ctx: &Ctx) -> check::CheckReturn {
+    if !utils::service_enabled(ctx, "nftables") {
         return (
             check::CheckState::Pass,
             Some("`nftables` service is not enabled".to_string()),
@@ -599,7 +600,7 @@ pub fn check_single_firewall() -> check::CheckReturn {
     }
     let others: Vec<String> = OTHER_FIREWALLS
         .iter()
-        .filter(|name| utils::service_enabled(name))
+        .filter(|name| utils::service_enabled(ctx, name))
         .map(|name| format!("`{}`", name))
         .collect();
     result(others.is_empty(), || {
@@ -675,8 +676,8 @@ where
 }
 
 /// Check that `hook` packets are dropped by default, for IPv4 and IPv6.
-pub fn check_default_deny(hook: &str) -> check::CheckReturn {
-    NFT_RULESET.with(|ruleset| {
+pub fn check_default_deny(ctx: &Ctx, hook: &str) -> check::CheckReturn {
+    NFT_RULESET.with(ctx, |ruleset| {
         let chains = base_chains(ruleset, hook);
         if chains.is_empty() {
             return (
@@ -738,8 +739,8 @@ fn is_loopback_spoof_drop(rule: &str, version: &str) -> bool {
 }
 
 /// Check that the loopback interface traffic is accepted.
-pub fn check_loopback_accept() -> check::CheckReturn {
-    NFT_RULESET.with(|ruleset| {
+pub fn check_loopback_accept(ctx: &Ctx) -> check::CheckReturn {
+    NFT_RULESET.with(ctx, |ruleset| {
         let rules = input_rules(ruleset);
         let accepting = rules
             .iter()
@@ -756,8 +757,8 @@ pub fn check_loopback_accept() -> check::CheckReturn {
 }
 
 /// Check that loopback source addresses from other interfaces are dropped.
-pub fn check_loopback_spoof() -> check::CheckReturn {
-    NFT_RULESET.with(|ruleset| {
+pub fn check_loopback_spoof(ctx: &Ctx) -> check::CheckReturn {
+    NFT_RULESET.with(ctx, |ruleset| {
         let rules = input_rules(ruleset);
         let missing: Vec<&str> = ["IPv4", "IPv6"]
             .into_iter()
@@ -779,11 +780,11 @@ pub fn check_loopback_spoof() -> check::CheckReturn {
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others: they define the firewall loaded at boot.
-pub fn check_config_permissions() -> check::CheckReturn {
-    NFT_CONFIG_FILES.with(|files| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    NFT_CONFIG_FILES.with(ctx, |files| {
         let failures: Vec<String> = files
             .iter()
-            .filter_map(|path| match rootfs::metadata(path) {
+            .filter_map(|path| match ctx.metadata(path) {
                 Ok(m) if m.uid() != 0 => {
                     Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
                 }

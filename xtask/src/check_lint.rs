@@ -134,9 +134,10 @@ pub fn run(args: impl Iterator<Item = String>) -> std::io::Result<()> {
         std::process::exit(2);
     });
 
-    raudit_rules::add_all_checks();
+    let registry = raudit_rules::registry();
 
-    let (mut errors, links, ids) = check::with_checks(|checks| {
+    let checks = registry.checks();
+    let (mut errors, links, ids) = {
         let mut errors = Vec::new();
         let mut by_id: BTreeMap<&str, Vec<Option<&str>>> = BTreeMap::new();
         let mut links: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -175,7 +176,7 @@ pub fn run(args: impl Iterator<Item = String>) -> std::io::Result<()> {
         }
         let ids: HashSet<String> = by_id.keys().map(|s| s.to_string()).collect();
         (errors, links, ids)
-    });
+    };
 
     for id in exempt.description.iter().chain(&exempt.fix) {
         if !ids.contains(id) {

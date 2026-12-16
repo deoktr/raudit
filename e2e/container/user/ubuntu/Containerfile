@@ -10,7 +10,7 @@
 # /etc/shadow is root:shadow 0640 here (USR_100/USR_101 take the Debian family
 # permissions), while the Alpine profile covers the root:root 0600 branch.
 #
-# The `user` tag selects USR_001..USR_018 and USR_100..USR_107 (the
+# The `user` tag selects USR_001..USR_023 and USR_100..USR_109 (the
 # passwd/shadow/shadow-/opasswd file permission checks), the weak profile
 # sabotages their ownership and permissions too, see e2e/findings.md.
 FROM docker.io/ubuntu:24.04

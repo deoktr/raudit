@@ -3,9 +3,9 @@
 //! Reads `coredump.conf` and its `coredump.conf.d` drop-ins, keeping the
 //! `[Coredump]` section.
 
+use raudit_core::Ctx;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 use std::path::PathBuf;
 
 use crate::utils;
@@ -17,45 +17,47 @@ const LIMITS_D_PATH: &str = "/etc/security/limits.d";
 static COREDUMP_CONFIG: State<SystemdConf> = State::new("systemd-coredump configuration");
 
 /// Skip when systemd-coredump is not installed.
-pub fn skip_no_coredump() -> bool {
+pub fn skip_no_coredump(ctx: &Ctx) -> bool {
     ![
         "/usr/lib/systemd/systemd-coredump",
         "/lib/systemd/systemd-coredump",
     ]
     .iter()
-    .any(|p| rootfs::metadata(p).is_ok())
+    .any(|p| ctx.metadata(p).is_ok())
 }
 
 /// Init the systemd-coredump configuration.
-pub fn init_coredump_config() {
-    COREDUMP_CONFIG.init(|| utils::read_systemd_conf("coredump.conf", "Coredump"));
+pub fn init_coredump_config(ctx: &Ctx) {
+    COREDUMP_CONFIG.init(ctx, || {
+        utils::read_systemd_conf(ctx, "coredump.conf", "Coredump")
+    });
 }
 
 /// Check that core dumps are not stored: `Storage=none` (default
 /// `external`).
-pub fn check_storage_none() -> check::CheckReturn {
-    COREDUMP_CONFIG.with(
-        |config| match config.get("Storage").filter(|v| !v.is_empty()) {
+pub fn check_storage_none(ctx: &Ctx) -> check::CheckReturn {
+    COREDUMP_CONFIG.with(ctx, |config| {
+        match config.get("Storage").filter(|v| !v.is_empty()) {
             Some(value) => utils::pass_or_fail(value == "none", || format!("`Storage={}`", value)),
             None => utils::pass_or_fail(false, || {
                 "`Storage` is not set, core dumps are stored in `/var/lib/systemd/coredump`"
                     .to_string()
             }),
-        },
-    )
+        }
+    })
 }
 
 /// Check that core dumps are not processed: `ProcessSizeMax=0` (default
 /// 1G or 32G).
-pub fn check_process_size_max() -> check::CheckReturn {
-    COREDUMP_CONFIG.with(
-        |config| match config.get("ProcessSizeMax").filter(|v| !v.is_empty()) {
+pub fn check_process_size_max(ctx: &Ctx) -> check::CheckReturn {
+    COREDUMP_CONFIG.with(ctx, |config| {
+        match config.get("ProcessSizeMax").filter(|v| !v.is_empty()) {
             Some(value) => {
                 utils::pass_or_fail(value == "0", || format!("`ProcessSizeMax={}`", value))
             }
             None => utils::pass_or_fail(false, || "`ProcessSizeMax` is not set".to_string()),
-        },
-    )
+        }
+    })
 }
 
 /// Value of the last hard `core` limit of the `*` domain in a `limits.conf`
@@ -78,9 +80,10 @@ fn parse_core_hard_limit(content: &str) -> Option<String> {
 /// `* hard core 0` line in `/etc/security/limits.conf` or a
 /// `limits.d/*.conf` file, the files read in that order, the last value
 /// winning.
-pub fn check_core_hard_limit() -> check::CheckReturn {
+pub fn check_core_hard_limit(ctx: &Ctx) -> check::CheckReturn {
     let mut files = vec![PathBuf::from(LIMITS_CONF_PATH)];
-    let mut drop_ins: Vec<PathBuf> = rootfs::read_dir(LIMITS_D_PATH)
+    let mut drop_ins: Vec<PathBuf> = ctx
+        .read_dir(LIMITS_D_PATH)
         .map(|entries| {
             entries
                 .filter_map(|entry| entry.ok().map(|entry| entry.path()))
@@ -94,7 +97,7 @@ pub fn check_core_hard_limit() -> check::CheckReturn {
     let last = files
         .iter()
         .filter_map(|path| {
-            let content = rootfs::read_to_string(path).ok()?;
+            let content = ctx.read_to_string(path).ok()?;
             parse_core_hard_limit(&content).map(|value| (path.display().to_string(), value))
         })
         .next_back();

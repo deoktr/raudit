@@ -18,5 +18,11 @@ chmod 644 /etc/pam.d/*
 cp "${src}/etc/login.defs" /etc/login.defs
 chmod 644 /etc/login.defs
 
+if [ "${profile}" = "hardened" ]; then
+    # core dumps disabled for login sessions (CDM_003)
+    mkdir -p /etc/security/limits.d
+    printf '* hard core 0\n' >/etc/security/limits.d/50-coredump.conf
+fi
+
 touch /run/app-ready
 exec sleep infinity

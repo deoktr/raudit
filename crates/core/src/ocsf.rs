@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-use crate::check::{Check, CheckState, ReportStats, Severity};
+use crate::check::{CheckState, Finding, ReportStats, Severity};
 use crate::utils;
 
 /// OCSF schema version emitted in event metadata.
@@ -232,16 +232,16 @@ fn extract_standards(tags: &[&str]) -> Vec<String> {
     standards
 }
 
-/// Convert a Check into an OCSF Compliance Finding event.
+/// Convert a finding into an OCSF Compliance Finding event.
 pub fn check_to_finding(
-    check: &Check,
+    check: &Finding,
     timestamp: i64,
     metadata: &OcsfMetadata,
     host: &str,
 ) -> OcsfComplianceFinding {
     let (severity_id, severity) = severity(&check.severity);
-    let (status_id, status) = finding_status(&check.state);
-    let (compliance_status_id, compliance_status) = compliance_status(&check.state);
+    let (status_id, status) = finding_status(&check.status);
+    let (compliance_status_id, compliance_status) = compliance_status(&check.status);
     let resources = if host.is_empty() {
         Vec::new()
     } else {
@@ -285,25 +285,21 @@ pub fn check_to_finding(
     }
 }
 
-/// Build the full OCSF report from checks and stats.
-pub fn build_ocsf_report(checks: &[Check], stats: ReportStats, timestamp: i64) -> OcsfReport {
-    build_ocsf_report_with_host(checks, stats, timestamp, &utils::hostname())
-}
-
-/// Build the full OCSF report with an explicit hostname.
-pub fn build_ocsf_report_with_host(
-    checks: &[Check],
+/// Build the full OCSF report of an audit run from `start_time` to
+/// `end_time` (milliseconds since the Unix epoch) on `host`.
+pub fn build_ocsf_report(
+    findings: &[Finding],
     stats: ReportStats,
-    timestamp: i64,
+    start_time: i64,
+    end_time: i64,
     host: &str,
 ) -> OcsfReport {
-    let end_time = utils::now_millis();
     let metadata = build_report_metadata(host);
-    let audit = build_audit(timestamp, end_time);
+    let audit = build_audit(start_time, end_time);
     let finding_metadata = build_metadata();
-    let findings = checks
+    let findings = findings
         .iter()
-        .map(|c| check_to_finding(c, timestamp, &finding_metadata, host))
+        .map(|f| check_to_finding(f, start_time, &finding_metadata, host))
         .collect();
     OcsfReport {
         findings,
@@ -318,11 +314,11 @@ mod tests {
     use super::*;
     use crate::check::{Check, CheckState, Severity};
 
-    fn dummy_check() -> (CheckState, Option<String>) {
+    fn dummy_check(_: &crate::Ctx) -> (CheckState, Option<String>) {
         (CheckState::Fail, Some("details".to_string()))
     }
 
-    fn dummy_pass_check() -> (CheckState, Option<String>) {
+    fn dummy_pass_check(_: &crate::Ctx) -> (CheckState, Option<String>) {
         (CheckState::Pass, None)
     }
 
@@ -338,7 +334,8 @@ mod tests {
         )
         .with_description("A test description")
         .with_fix("Apply the fix");
-        check.run();
+        check.run(&crate::Ctx::new());
+        let check = Finding::from(check);
 
         let metadata = build_metadata();
         let finding = check_to_finding(&check, 1700000000000, &metadata, "test-host");
@@ -383,7 +380,8 @@ mod tests {
             dummy_pass_check,
             vec![],
         );
-        check.run();
+        check.run(&crate::Ctx::new());
+        let check = Finding::from(check);
 
         let metadata = build_metadata();
         let finding = check_to_finding(&check, 1700000000000, &metadata, "test-host");
@@ -405,7 +403,8 @@ mod tests {
             dummy_pass_check,
             vec![],
         );
-        check.run();
+        check.run(&crate::Ctx::new());
+        let check = Finding::from(check);
 
         let metadata = build_metadata();
         let finding = check_to_finding(&check, 1700000000000, &metadata, "");
@@ -425,10 +424,16 @@ mod tests {
             dummy_check,
             vec![],
         );
-        check.run();
+        check.run(&crate::Ctx::new());
 
         let stats = ReportStats::default();
-        let report = build_ocsf_report(&[check], stats, 1700000000000);
+        let report = build_ocsf_report(
+            &[Finding::from(check)],
+            stats,
+            1700000000000,
+            1700000000100,
+            "test-host",
+        );
         let json = serde_json::to_string(&report).unwrap();
 
         assert_eq!(report.metadata.version, OCSF_VERSION);

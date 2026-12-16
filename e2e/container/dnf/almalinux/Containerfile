@@ -7,8 +7,9 @@
 # repositories. There is no daemon, the entrypoint installs the profile and
 # keeps the container alive. The stock AlmaLinux repositories are kept
 # (gpgcheck=1).
-#   - hardened: `gpgcheck=1`, `localpkg_gpgcheck=True`, `sslverify=1`, an
-#     extra signed repository with `sslverify=yes`
+#   - hardened: `gpgcheck=1`, `repo_gpgcheck=1`, `localpkg_gpgcheck=True`,
+#     `sslverify=1`, an extra signed repository with `sslverify=yes` and its
+#     local key, `dnf-automatic-install.timer` enabled
 #   - weak: `gpgcheck=0`, `localpkg_gpgcheck` unset (default off),
 #     `sslverify=false`, one repository with `gpgcheck=0` over plain HTTP and
 #     one with `gpgcheck=no` and `sslverify=0`, a disabled `gpgcheck=0`
@@ -16,6 +17,9 @@
 #
 # The AlmaLinux release is pinned to 9, so baselines stay stable.
 FROM docker.io/almalinux:9
+
+# dnf-automatic for DNF_008, its timer is enabled by the hardened profile only
+RUN dnf install -y dnf-automatic && dnf clean all
 
 COPY hardened /profiles/hardened
 COPY weak /profiles/weak

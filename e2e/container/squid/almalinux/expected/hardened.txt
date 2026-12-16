@@ -1,0 +1,17 @@
+# id  status  reason (why the check does not pass)
+SQD_001  pass
+SQD_002  pass
+SQD_003  pass
+SQD_004  pass
+SQD_005  pass
+SQD_006  pass
+SQD_007  pass
+SQD_008  pass
+SQD_009  pass
+SQD_010  pass
+SQD_011  pass
+SQD_012  pass
+SQD_013  pass
+SQD_014  pass
+SQD_015  pass
+SQD_016  pass

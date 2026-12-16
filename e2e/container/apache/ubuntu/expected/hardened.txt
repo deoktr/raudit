@@ -1,0 +1,19 @@
+# id  status  reason (why the check does not pass)
+APA_001  pass
+APA_002  pass
+APA_003  pass
+APA_004  pass
+APA_005  pass
+APA_006  pass
+APA_007  pass
+APA_008  pass
+APA_009  pass
+APA_010  pass
+APA_011  pass
+APA_012  pass
+APA_013  pass
+APA_014  pass
+APA_015  pass
+APA_016  pass
+APA_017  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM
+APA_018  fail     no group list, Ubuntu 24.04 OpenSSL 3.0 defaults have no ML-KEM

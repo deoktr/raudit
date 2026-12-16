@@ -1,0 +1,20 @@
+# id  status  reason (why the check does not pass)
+OVP_001  pass
+OVP_002  pass
+OVP_003  pass
+OVP_004  pass
+OVP_005  pass
+OVP_006  pass
+OVP_007  pass
+OVP_008  pass
+OVP_009  pass
+OVP_010  pass
+OVP_011  pass
+OVP_012  pass
+OVP_013  pass
+OVP_014  pass
+OVP_015  pass
+OVP_016  pass
+OVP_017  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM
+OVP_018  pass
+OVP_019  pass

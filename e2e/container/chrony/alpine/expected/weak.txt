@@ -1,0 +1,7 @@
+# id  status  reason (why the check does not pass)
+CHR_001  pass
+CHR_002  fail
+CHR_003  fail
+CHR_004  fail
+CHR_005  fail
+CHR_006  fail

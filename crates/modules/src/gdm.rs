@@ -5,13 +5,13 @@
 //! system databases keyfiles, `/etc/dconf/db/<db>.d/*`, and their locks,
 //! `/etc/dconf/db/<db>.d/locks/*`.
 
+use raudit_core::Ctx;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::utils;
 
@@ -28,20 +28,20 @@ const GDM_BIN_PATHS: &[&str] = &["/usr/sbin/gdm3", "/usr/sbin/gdm", "/sbin/gdm3"
 const DCONF_DB_DIR: &str = "/etc/dconf/db";
 
 /// The GDM daemon binary, if installed.
-pub fn gdm_binary() -> Option<PathBuf> {
-    utils::which("gdm3")
-        .or_else(|| utils::which("gdm"))
-        .or_else(|| utils::first_existing(GDM_BIN_PATHS).map(PathBuf::from))
+pub fn gdm_binary(ctx: &Ctx) -> Option<PathBuf> {
+    utils::which(ctx, "gdm3")
+        .or_else(|| utils::which(ctx, "gdm"))
+        .or_else(|| utils::first_existing(ctx, GDM_BIN_PATHS).map(PathBuf::from))
 }
 
 /// Skip when GDM is not installed.
-pub fn skip_no_gdm() -> bool {
-    gdm_binary().is_none()
+pub fn skip_no_gdm(ctx: &Ctx) -> bool {
+    gdm_binary(ctx).is_none()
 }
 
 /// Check that GDM is not installed.
-pub fn check_not_installed() -> check::CheckReturn {
-    match gdm_binary() {
+pub fn check_not_installed(ctx: &Ctx) -> check::CheckReturn {
+    match gdm_binary(ctx) {
         Some(bin) => (
             check::CheckState::Fail,
             Some(format!("installed: `{}`", bin.display())),
@@ -51,10 +51,10 @@ pub fn check_not_installed() -> check::CheckReturn {
 }
 
 /// The first `custom.conf` found and its content.
-fn read_gdm_config() -> Option<(&'static str, String)> {
+fn read_gdm_config(ctx: &Ctx) -> Option<(&'static str, String)> {
     GDM_CFG_PATHS
         .iter()
-        .find_map(|p| rootfs::read_to_string(p).ok().map(|c| (*p, c)))
+        .find_map(|p| ctx.read_to_string(p).ok().map(|c| (*p, c)))
 }
 
 /// Last value of `key` in `[section]` of a GDM configuration, a boolean
@@ -70,8 +70,8 @@ fn gdm_bool(content: &str, section: &str, key: &str) -> Option<String> {
 /// Ensure no automatic logon to the system via a GUI is possible.
 ///
 /// <https://www.stigviewer.com/stig/red_hat_enterprise_linux_9/2024-06-04/finding/V-258018>
-pub fn no_gdm_auto_logon() -> check::CheckReturn {
-    let Some((path, cfg)) = read_gdm_config() else {
+pub fn no_gdm_auto_logon(ctx: &Ctx) -> check::CheckReturn {
+    let Some((path, cfg)) = read_gdm_config(ctx) else {
         return (
             check::CheckState::Warning,
             Some(format!("failed to read `{}`", GDM_CFG_PATHS.join("`, `"))),
@@ -94,8 +94,8 @@ pub fn no_gdm_auto_logon() -> check::CheckReturn {
 }
 
 /// Check that XDMCP is not enabled in the `[xdmcp]` section.
-pub fn check_xdmcp_disabled() -> check::CheckReturn {
-    let Some((path, cfg)) = read_gdm_config() else {
+pub fn check_xdmcp_disabled(ctx: &Ctx) -> check::CheckReturn {
+    let Some((path, cfg)) = read_gdm_config(ctx) else {
         return (check::CheckState::Pass, None);
     };
     utils::pass_or_fail(
@@ -170,13 +170,14 @@ pub fn parse_locks(content: &str) -> Vec<String> {
 }
 
 /// Regular files of a folder, sorted by name.
-fn files_in(dir: &std::path::Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = rootfs::read_dir(dir)
+fn files_in(ctx: &Ctx, dir: &std::path::Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = ctx
+        .read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
                 .map(|e| e.path())
-                .filter(|p| p.rooted().is_file())
+                .filter(|p| p.rooted(ctx).is_file())
                 .collect()
         })
         .unwrap_or_default();
@@ -184,9 +185,9 @@ fn files_in(dir: &std::path::Path) -> Vec<PathBuf> {
     files
 }
 
-fn get_dconf() -> Result<Dconf, String> {
+fn get_dconf(ctx: &Ctx) -> Result<Dconf, String> {
     let mut dconf = Dconf::default();
-    let Ok(entries) = rootfs::read_dir(DCONF_DB_DIR) else {
+    let Ok(entries) = ctx.read_dir(DCONF_DB_DIR) else {
         return Ok(dconf);
     };
     for dir in entries.filter_map(Result::ok).map(|e| e.path()) {
@@ -198,18 +199,20 @@ fn get_dconf() -> Result<Dconf, String> {
         else {
             continue;
         };
-        if !dir.rooted().is_dir() {
+        if !dir.rooted(ctx).is_dir() {
             continue;
         }
         let values = dconf.values.entry(db.clone()).or_default();
-        for file in files_in(&dir) {
-            let content = rootfs::read_to_string(&file)
+        for file in files_in(ctx, &dir) {
+            let content = ctx
+                .read_to_string(&file)
                 .map_err(|err| format!("failed to read `{}`: {}", file.display(), err))?;
             values.extend(parse_keyfile(&content));
         }
         let locks = dconf.locks.entry(db).or_default();
-        for file in files_in(&dir.join("locks")) {
-            let content = rootfs::read_to_string(&file)
+        for file in files_in(ctx, &dir.join("locks")) {
+            let content = ctx
+                .read_to_string(&file)
                 .map_err(|err| format!("failed to read `{}`: {}", file.display(), err))?;
             locks.extend(parse_locks(&content));
         }
@@ -218,8 +221,8 @@ fn get_dconf() -> Result<Dconf, String> {
 }
 
 /// Init the dconf databases.
-pub fn init_dconf() {
-    DCONF.init(get_dconf);
+pub fn init_dconf(ctx: &Ctx) {
+    DCONF.init(ctx, || get_dconf(ctx));
 }
 
 /// Plain value of a GVariant text: quotes and a numeric type annotation
@@ -256,8 +259,8 @@ fn key_problems(dconf: &Dconf, key: &str, ok: ValueCheck) -> Vec<String> {
 
 /// Check that every key is set, in at least one database, and only to
 /// values `ok` accepts.
-pub fn check_keys(keys: &[(&str, ValueCheck)]) -> check::CheckReturn {
-    DCONF.with(|dconf| {
+pub fn check_keys(ctx: &Ctx, keys: &[(&str, ValueCheck)]) -> check::CheckReturn {
+    DCONF.with(ctx, |dconf| {
         let problems: Vec<String> = keys
             .iter()
             .flat_map(|(key, ok)| key_problems(dconf, key, *ok))
@@ -267,8 +270,8 @@ pub fn check_keys(keys: &[(&str, ValueCheck)]) -> check::CheckReturn {
 }
 
 /// Check that every key is locked against user override.
-pub fn check_locked(keys: &[&str]) -> check::CheckReturn {
-    DCONF.with(|dconf| {
+pub fn check_locked(ctx: &Ctx, keys: &[&str]) -> check::CheckReturn {
+    DCONF.with(ctx, |dconf| {
         let unlocked: Vec<String> = keys
             .iter()
             .filter(|k| !dconf.is_locked(k))

@@ -2,13 +2,13 @@
 // TODO: parse individual audit rules into struct
 
 use core::str;
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::process;
 use std::process::Stdio;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 const AUDIT_CFG_PATH: &str = "/etc/audit/auditd.conf";
 
@@ -28,8 +28,8 @@ type AuditConfig = HashMap<String, String>;
 type AuditRules = Vec<String>;
 
 /// Get audit rules by running `auditctl -l`.
-fn get_audit_rules() -> Result<AuditRules, String> {
-    rootfs::live()?;
+fn get_audit_rules(ctx: &Ctx) -> Result<AuditRules, String> {
+    ctx.live()?;
     // FIXME: running `auditctl -l` is not enought to gather all audit rules!
     // for example `-e 2` is missing from the output
     // also note that some command are defined differently from the rule file
@@ -62,13 +62,13 @@ fn get_audit_rules() -> Result<AuditRules, String> {
 
 /// Skip when auditd is not installed: no `auditd` binary and no
 /// `auditd.conf`.
-pub fn skip_no_auditd() -> bool {
-    crate::utils::which("auditd").is_none() && rootfs::metadata(AUDIT_CFG_PATH).is_err()
+pub fn skip_no_auditd(ctx: &Ctx) -> bool {
+    crate::utils::which(ctx, "auditd").is_none() && ctx.metadata(AUDIT_CFG_PATH).is_err()
 }
 
 /// Init audit rules by running `auditctl -l`.
-pub fn init_audit_rules() {
-    AUDIT_RULES.init(get_audit_rules);
+pub fn init_audit_rules(ctx: &Ctx) {
+    AUDIT_RULES.init(ctx, || get_audit_rules(ctx));
 }
 
 /// Parse content of `/etc/audit/auditd.conf`.
@@ -88,20 +88,21 @@ fn parse_audit_config(content: String) -> AuditConfig {
 }
 
 /// Get audit configuration by reading `/etc/audit/auditd.conf`.
-fn get_audit_config() -> Result<AuditConfig, String> {
-    let content = rootfs::read_to_string(AUDIT_CFG_PATH)
+fn get_audit_config(ctx: &Ctx) -> Result<AuditConfig, String> {
+    let content = ctx
+        .read_to_string(AUDIT_CFG_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", AUDIT_CFG_PATH, err))?;
     Ok(parse_audit_config(content))
 }
 
 /// Init audit configuration by reading `/etc/audit/auditd.conf`.
-pub fn init_audit_config() {
-    AUDIT_CONFIG.init(get_audit_config);
+pub fn init_audit_config(ctx: &Ctx) {
+    AUDIT_CONFIG.init(ctx, || get_audit_config(ctx));
 }
 
 /// Check audit rule.
-pub fn check_audit_rule(rule: &str) -> check::CheckReturn {
-    AUDIT_RULES.with(|audit_rules| {
+pub fn check_audit_rule(ctx: &Ctx, rule: &str) -> check::CheckReturn {
+    AUDIT_RULES.with(ctx, |audit_rules| {
         if audit_rules.contains(&rule.to_string()) {
             (check::CheckState::Pass, None)
         } else {
@@ -111,8 +112,10 @@ pub fn check_audit_rule(rule: &str) -> check::CheckReturn {
 }
 
 /// Check audit configuration value.
-pub fn check_audit_config(key: &str, value: &str) -> check::CheckReturn {
-    AUDIT_CONFIG.with(|audit_config| audit_config_value(audit_config, key, value))
+pub fn check_audit_config(ctx: &Ctx, key: &str, value: &str) -> check::CheckReturn {
+    AUDIT_CONFIG.with(ctx, |audit_config| {
+        audit_config_value(audit_config, key, value)
+    })
 }
 
 /// Compare an auditd.conf value, case-insensitively like auditd does for the
@@ -136,8 +139,15 @@ fn audit_config_value(audit_config: &AuditConfig, key: &str, value: &str) -> che
 /// Check that an auditd.conf value is one of `allowed`, compared
 /// case-insensitively, the key falling back to the auditd `default` when it is
 /// not set.
-pub fn check_audit_config_in(key: &str, allowed: &[&str], default: &str) -> check::CheckReturn {
-    AUDIT_CONFIG.with(|audit_config| audit_config_value_in(audit_config, key, allowed, default))
+pub fn check_audit_config_in(
+    ctx: &Ctx,
+    key: &str,
+    allowed: &[&str],
+    default: &str,
+) -> check::CheckReturn {
+    AUDIT_CONFIG.with(ctx, |audit_config| {
+        audit_config_value_in(audit_config, key, allowed, default)
+    })
 }
 
 fn audit_config_value_in(

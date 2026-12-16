@@ -1,9 +1,9 @@
+use raudit_core::Ctx;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::base;
 
@@ -23,18 +23,20 @@ struct GrubCfg {
 }
 
 /// Skip if grub is not the bootloader.
-pub fn skip_no_grub() -> bool {
-    !GRUB_DIRS.iter().any(|dir| Path::new(dir).rooted().is_dir())
+pub fn skip_no_grub(ctx: &Ctx) -> bool {
+    !GRUB_DIRS
+        .iter()
+        .any(|dir| Path::new(dir).rooted(ctx).is_dir())
 }
 
 /// Get the system's grub config from the first `grub.cfg` found in
 /// `GRUB_DIRS`, with its `user.cfg`.
-fn get_grub_cfg() -> Result<GrubCfg, String> {
+fn get_grub_cfg(ctx: &Ctx) -> Result<GrubCfg, String> {
     for dir in GRUB_DIRS {
         let path = Path::new(dir).join("grub.cfg");
-        match rootfs::read_to_string(&path) {
+        match ctx.read_to_string(&path) {
             Ok(cfg) => {
-                let user_cfg = rootfs::read_to_string(Path::new(dir).join("user.cfg")).ok();
+                let user_cfg = ctx.read_to_string(Path::new(dir).join("user.cfg")).ok();
                 return Ok(GrubCfg { cfg, user_cfg });
             }
             Err(err) if err.kind() == ErrorKind::NotFound => continue,
@@ -57,10 +59,10 @@ fn get_grub_cfg() -> Result<GrubCfg, String> {
 /// and `grubenv` on RHEL (`/boot/grub2`), where it holds the kernel command
 /// line (`kernelopts` on RHEL 8) and the boot entry. Only the files present
 /// are returned.
-fn grub_files() -> Vec<PathBuf> {
+fn grub_files(ctx: &Ctx) -> Vec<PathBuf> {
     let Some(dir) = GRUB_DIRS
         .iter()
-        .find(|dir| rootfs::metadata(Path::new(dir).join("grub.cfg")).is_ok())
+        .find(|dir| ctx.metadata(Path::new(dir).join("grub.cfg")).is_ok())
     else {
         return Vec::new();
     };
@@ -71,17 +73,17 @@ fn grub_files() -> Vec<PathBuf> {
     names
         .into_iter()
         .map(|name| Path::new(dir).join(name))
-        .filter(|path| rootfs::metadata(path).is_ok())
+        .filter(|path| ctx.metadata(path).is_ok())
         .collect()
 }
 
 /// Run `check` on every GRUB file of [`grub_files`], the first one that does
 /// not pass is returned.
-fn check_grub_files<F>(check: F) -> check::CheckReturn
+fn check_grub_files<F>(ctx: &Ctx, check: F) -> check::CheckReturn
 where
     F: Fn(&str) -> check::CheckReturn,
 {
-    let files = grub_files();
+    let files = grub_files(ctx);
     if files.is_empty() {
         return (
             check::CheckState::Warning,
@@ -110,18 +112,20 @@ where
 }
 
 /// Verify that the GRUB configuration files have permissions 600 or stricter.
-pub fn check_files_permission() -> check::CheckReturn {
-    check_grub_files(|file| base::check_file_permission_or_stricter(file, 0o600))
+pub fn check_files_permission(ctx: &Ctx) -> check::CheckReturn {
+    check_grub_files(ctx, |file| {
+        base::check_file_permission_or_stricter(ctx, file, 0o600)
+    })
 }
 
 /// Verify that the GRUB configuration files are owned by root.
-pub fn check_files_owner() -> check::CheckReturn {
-    check_grub_files(|file| base::check_file_owner_id(file, 0, 0))
+pub fn check_files_owner(ctx: &Ctx) -> check::CheckReturn {
+    check_grub_files(ctx, |file| base::check_file_owner_id(ctx, file, 0, 0))
 }
 
 /// Init the system's grub config.
-pub fn init_grub_cfg() {
-    GRUB_CFG.init(get_grub_cfg);
+pub fn init_grub_cfg(ctx: &Ctx) {
+    GRUB_CFG.init(ctx, || get_grub_cfg(ctx));
 }
 
 /// Whether the grub config sets a password.
@@ -148,8 +152,8 @@ fn has_password(grub_cfg: &GrubCfg) -> bool {
 }
 
 /// Verify that grub is configured with a password.
-pub fn password_is_set() -> check::CheckReturn {
-    GRUB_CFG.with(|grub_cfg| {
+pub fn password_is_set(ctx: &Ctx) -> check::CheckReturn {
+    GRUB_CFG.with(ctx, |grub_cfg| {
         if has_password(grub_cfg) {
             (check::CheckState::Pass, None)
         } else {

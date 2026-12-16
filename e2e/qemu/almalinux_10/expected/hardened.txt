@@ -1,0 +1,2051 @@
+# id  status  reason (why the check does not pass)
+AUD_001  pass
+AUD_010  pass
+AUD_011  fail     setup sets max_log_file_action = ROTATE
+AUD_012  fail     setup sets space_left_action = SYSLOG
+AUD_013  fail     setup sets admin_space_left_action = SUSPEND
+AUD_014  pass
+AUD_015  fail     setup sets disk_error_action = SUSPEND
+AUD_100  fail     rules.d not loaded (no augenrules --load/reboot); -e 2 not in auditctl -l
+AUD_101  pass
+AUD_102  pass
+AUD_103  pass
+AUD_104  pass
+AUD_105  pass
+AUD_106  pass
+AUD_107  pass
+AUD_108  pass
+BNR_001  fail     stock /etc/issue keeps \m \r \s, setup does not rewrite it
+BNR_002  fail     stock /etc/issue.net keeps \m \r \s, setup does not rewrite it
+BNR_003  pass
+BNR_101  pass
+BNR_102  pass
+BNR_103  pass
+CAV_001  fail     ClamAV not installed by setup
+CDM_001  pass
+CDM_002  pass
+CDM_003  pass
+CHR_001  pass
+CHR_002  pass
+CHR_003  pass
+CHR_004  pass
+CHR_005  pass
+CHR_006  pass
+CRN_001  pass
+CRN_002  pass
+CRN_003  pass
+CRN_004  pass
+CRN_005  pass
+CRN_006  pass
+CRN_007  pass
+CRN_008  pass
+CRN_009  pass
+CRN_010  pass
+CRN_011  pass
+CRN_012  pass
+CRN_013  pass
+CRN_014  pass
+CRN_015  pass
+CRN_016  pass
+CRN_017  pass
+CRN_018  pass
+CRN_019  pass
+CRN_020  pass
+CRN_021  pass
+CRN_022  pass
+CRN_023  pass
+CRN_024  pass
+CRN_025  pass
+CRN_026  pass
+CRN_027  pass
+CRN_028  pass
+CRN_202  pass
+CRN_203  pass
+CRP_001  pass
+CRP_002  pass
+CRP_003  pass
+DNF_001  pass
+DNF_002  pass
+DNF_003  pass
+DNF_004  pass
+DNF_005  pass
+DNF_006  fail     stock AlmaLinux repos ship repo_gpgcheck=0
+DNF_007  fail     cloud image not upgraded, security updates pending
+DNF_008  fail     dnf-automatic not installed/enabled by setup
+GDM_002  pass
+GRB_001  fail     no GRUB password set by setup
+GRB_002  fail     stock /boot/grub2/grubenv is 644
+GRB_003  pass
+GRP_001  pass
+GRP_002  pass
+GRP_003  pass
+GRP_004  pass
+GRP_005  pass
+GRP_006  pass
+GRP_100  pass
+GRP_101  pass
+GRP_102  pass
+GRP_103  pass
+GRP_104  pass
+GRP_105  pass
+GRP_106  pass
+GRP_107  pass
+HST_001  pass
+HST_002  pass
+HST_003  pass
+HST_004  pass
+HST_005  pass
+HST_006  pass
+HST_007  pass
+JRN_001  pass
+JRN_002  pass
+JRN_003  pass
+JRN_004  pass
+KMA_001  pass
+KMA_002  pass
+KMA_003  pass
+KMA_004  pass
+KMA_005  pass
+KMA_006  pass
+KMA_007  pass
+KMA_008  pass
+KMA_009  pass
+KMA_010  pass
+KMA_011  pass
+KMA_012  pass
+KMA_013  pass
+KMA_014  pass
+KMA_015  pass
+KMA_016  pass
+KMA_017  pass
+KMA_018  pass
+KMA_019  pass
+KMA_020  pass
+KMA_021  pass
+KMA_022  pass
+KMA_023  pass
+KMA_024  pass
+KMA_025  pass
+KMA_026  pass
+KMA_027  pass
+KMA_028  pass
+KMA_029  pass
+KMA_030  pass
+KMA_031  pass
+KMA_032  pass
+KMA_033  pass
+KMA_034  pass
+KMA_035  pass
+KMA_036  pass
+KMA_037  pass
+KMA_038  pass
+KMA_039  pass
+KMA_040  pass
+KMA_041  pass
+KMA_042  pass
+KMA_043  pass
+KMA_044  pass
+KMA_045  pass
+KMA_046  pass
+KMA_047  pass
+KMA_048  pass
+KMA_049  pass
+KMA_050  pass
+KMA_051  pass
+KMA_052  pass
+KMA_053  pass
+KMA_054  pass
+KMA_055  pass
+KMA_056  pass
+KMA_057  pass
+KMA_058  pass
+KMA_059  pass
+KMA_060  pass
+KMA_061  pass
+KMA_062  pass
+KMA_063  pass
+KMA_064  pass
+KMA_065  pass
+KMA_066  pass
+KMA_067  pass
+KMA_068  pass
+KMA_069  pass
+KMA_070  pass
+KMA_071  pass
+KMA_072  pass
+KMA_073  pass
+KMA_074  pass
+KMA_075  pass
+KMA_076  pass
+KMB_001  pass
+KMB_002  fail     cdrom in use, cannot be unloaded
+KMB_003  pass
+KMB_004  pass
+KMB_005  pass
+KMB_006  pass
+KMB_007  pass
+KMB_008  pass
+KMB_009  pass
+KMB_010  pass
+KMC_001  fail     compiled into the RHEL kernel
+KMC_002  fail     compiled into the RHEL kernel
+KMC_003  fail     compiled into the RHEL kernel
+KMC_004  fail     compiled into the RHEL kernel
+KMC_005  fail     compiled into the RHEL kernel
+KMD_001  pass
+KMD_002  pass
+KMD_003  pass
+KMD_004  pass
+KME_001  pass
+KME_002  pass
+KME_003  pass
+KME_004  pass
+KME_005  pass
+KME_006  pass
+KME_007  pass
+KME_008  pass
+KME_009  pass
+KME_010  pass
+KME_011  pass
+KME_012  pass
+KME_013  pass
+KME_014  pass
+KME_015  pass
+KME_016  pass
+KME_017  pass
+KME_018  pass
+KME_019  pass
+KME_020  pass
+KME_021  pass
+KME_022  pass
+KME_023  pass
+KME_024  pass
+KME_025  pass
+KME_026  pass
+KME_027  pass
+KME_028  pass
+KME_029  pass
+KME_030  pass
+KME_031  pass
+KME_032  pass
+KME_033  pass
+KME_034  pass
+KME_035  pass
+KME_036  pass
+KME_037  pass
+KME_038  pass
+KME_039  pass
+KME_040  pass
+KMF_001  pass
+KMF_002  pass
+KMF_003  pass
+KMF_004  pass
+KMF_005  pass
+KMF_006  pass
+KMF_007  pass
+KMF_008  pass
+KMF_009  pass
+KMF_010  pass
+KMF_011  pass
+KMF_012  pass
+KMF_013  pass
+KMF_014  pass
+KMF_015  pass
+KMF_016  pass
+KMF_017  pass
+KMF_018  pass
+KMF_019  pass
+KMF_020  pass
+KMF_021  pass
+KMF_022  pass
+KMF_023  pass
+KMF_024  pass
+KMF_025  pass
+KMF_026  pass
+KMF_027  pass
+KMF_028  pass
+KMF_029  pass
+KMF_030  pass
+KMF_031  pass
+KMF_032  pass
+KMF_033  pass
+KMF_034  pass
+KMF_035  pass
+KMF_036  pass
+KMF_037  pass
+KMF_038  pass
+KMF_039  pass
+KMF_040  pass
+KMF_041  pass
+KMF_042  pass
+KMF_043  pass
+KMF_060  pass
+KMF_061  pass
+KMF_062  pass
+KMF_063  pass
+KMF_064  pass
+KMF_065  pass
+KMF_066  pass
+KMF_067  pass
+KMF_068  pass
+KMF_069  pass
+KMF_070  pass
+KMF_071  pass
+KMF_072  pass
+KMF_073  pass
+KMF_074  pass
+KMF_075  pass
+KMF_076  pass
+KMF_077  pass
+KMF_078  pass
+KMF_079  pass
+KMF_080  pass
+KMF_081  pass
+KMF_082  pass
+KMF_083  pass
+KMF_084  pass
+KMF_085  pass
+KMF_086  pass
+KMF_087  pass
+KMF_088  pass
+KMF_089  pass
+KMF_090  pass
+KMF_091  pass
+KMF_092  pass
+KMF_093  pass
+KMF_094  pass
+KMF_095  pass
+KMF_096  pass
+KMF_097  pass
+KMF_098  pass
+KMF_099  pass
+KMF_100  pass
+KMF_101  pass
+KMF_102  pass
+KMF_103  pass
+KMF_104  fail     sunrpc in use, cannot be unloaded
+KMF_105  pass
+KMF_106  pass
+KMF_107  pass
+KMF_108  pass
+KMF_109  pass
+KMF_110  pass
+KMF_111  pass
+KMF_112  pass
+KMF_113  fail     setup does not disable overlay
+KMF_114  fail     setup does not disable fuse
+KMF_115  pass
+KMF_116  pass
+KMG_001  pass
+KMG_002  pass
+KMG_003  pass
+KMG_004  pass
+KMG_005  fail     compiled into the RHEL kernel
+KMG_006  fail     compiled into the RHEL kernel
+KMG_007  pass
+KMH_001  pass
+KMH_002  pass
+KMH_003  pass
+KMH_004  pass
+KMH_005  pass
+KMH_006  pass
+KMH_007  pass
+KMI_001  pass
+KMI_002  pass
+KMI_003  pass
+KMI_004  pass
+KMI_005  pass
+KMI_006  pass
+KMI_007  pass
+KMI_008  pass
+KMI_009  pass
+KMI_010  pass
+KMI_011  pass
+KMI_012  pass
+KMI_013  pass
+KMI_014  pass
+KMI_015  pass
+KMI_016  pass
+KMI_017  pass
+KMI_018  pass
+KMI_019  pass
+KMI_020  pass
+KMI_021  pass
+KMI_022  pass
+KMI_023  pass
+KMI_024  pass
+KMI_025  pass
+KMI_026  pass
+KMI_027  pass
+KMI_028  pass
+KMI_029  pass
+KMI_030  pass
+KMI_031  pass
+KMI_032  pass
+KMI_033  pass
+KMI_034  pass
+KMI_035  pass
+KMI_036  pass
+KMI_037  pass
+KMI_038  pass
+KMI_039  pass
+KMI_040  pass
+KMI_041  pass
+KMI_042  pass
+KMI_043  pass
+KMI_044  pass
+KMI_045  pass
+KMI_046  pass
+KMI_047  pass
+KMI_048  pass
+KMI_049  pass
+KMI_050  pass
+KMI_051  pass
+KMI_052  pass
+KMI_053  pass
+KMI_054  pass
+KMI_055  pass
+KMI_056  pass
+KMI_057  pass
+KMI_058  pass
+KMI_059  pass
+KMI_060  pass
+KMI_061  pass
+KMI_062  pass
+KMI_063  pass
+KMI_064  pass
+KMI_065  pass
+KMI_066  pass
+KMI_067  pass
+KMI_068  pass
+KMI_069  pass
+KMI_070  pass
+KMI_071  pass
+KMI_072  pass
+KMI_073  pass
+KMI_074  pass
+KMI_075  pass
+KMI_076  pass
+KMI_077  pass
+KMI_078  pass
+KMI_079  pass
+KMI_080  pass
+KMI_081  pass
+KMI_082  pass
+KMI_083  pass
+KMI_084  pass
+KMI_085  pass
+KMI_086  pass
+KMI_087  pass
+KMI_088  pass
+KMI_089  pass
+KMI_090  pass
+KMI_091  pass
+KMI_092  pass
+KMI_093  pass
+KMI_094  pass
+KMI_095  pass
+KMI_096  pass
+KMI_097  pass
+KMI_098  pass
+KMI_099  pass
+KMI_100  pass
+KMI_101  pass
+KMI_102  pass
+KMI_103  pass
+KMI_104  pass
+KMI_105  pass
+KMI_106  pass
+KMI_107  pass
+KMI_108  pass
+KMI_109  pass
+KMI_110  pass
+KMI_111  pass
+KMI_112  pass
+KMI_113  pass
+KMI_114  pass
+KMI_115  pass
+KMI_116  pass
+KMI_117  pass
+KMI_118  pass
+KMI_119  pass
+KMI_120  pass
+KMI_121  pass
+KMI_122  pass
+KMI_123  pass
+KMI_124  pass
+KMI_125  pass
+KMI_126  pass
+KMI_127  pass
+KMI_128  pass
+KMI_129  pass
+KMI_130  pass
+KMI_131  pass
+KMI_132  pass
+KMI_133  pass
+KMI_134  pass
+KMI_135  pass
+KMI_136  pass
+KMI_137  pass
+KMI_138  pass
+KMI_139  pass
+KMI_140  pass
+KMI_141  pass
+KMI_142  pass
+KMI_143  pass
+KMI_144  pass
+KMI_145  pass
+KMI_146  pass
+KMI_147  pass
+KMI_148  pass
+KMI_149  pass
+KMI_150  pass
+KMI_151  pass
+KMI_152  pass
+KMI_153  pass
+KMI_154  pass
+KMI_155  pass
+KMI_156  pass
+KMI_157  pass
+KMI_158  pass
+KMI_159  pass
+KMI_160  pass
+KMI_161  pass
+KMI_162  pass
+KMI_163  pass
+KMI_164  pass
+KMI_165  pass
+KMI_166  pass
+KMI_167  pass
+KMI_168  pass
+KMI_169  pass
+KMJ_001  pass
+KMJ_002  fail     compiled into the RHEL kernel
+KMJ_003  pass
+KMJ_004  pass
+KMK_001  pass
+KMK_002  pass
+KMK_003  pass
+KMK_004  pass
+KMK_005  pass
+KMK_006  pass
+KMK_007  pass
+KMK_008  pass
+KMK_009  pass
+KML_001  pass
+KML_002  pass
+KML_003  pass
+KML_004  pass
+KML_005  pass
+KML_006  pass
+KML_007  pass
+KMM_001  pass
+KMM_002  fail     compiled into the RHEL kernel
+KMM_003  pass
+KMM_004  pass
+KMM_005  pass
+KMM_006  pass
+KMM_007  pass
+KMM_008  pass
+KMM_009  pass
+KMM_010  pass
+KMM_011  pass
+KMM_012  pass
+KMM_013  pass
+KMM_014  pass
+KMM_015  pass
+KMN_001  pass
+KMN_002  pass
+KMN_003  pass
+KMN_004  pass
+KMN_005  pass
+KMN_006  pass
+KMN_007  pass
+KMN_008  pass
+KMN_009  pass
+KMN_010  pass
+KMN_011  pass
+KMN_012  pass
+KMN_013  pass
+KMN_014  pass
+KMN_015  pass
+KMN_016  pass
+KMN_017  pass
+KMN_018  pass
+KMN_019  pass
+KMN_020  pass
+KMN_021  pass
+KMN_022  pass
+KMN_023  pass
+KMN_024  pass
+KMN_025  pass
+KMN_026  pass
+KMN_027  pass
+KMN_028  pass
+KMN_029  pass
+KMN_030  pass
+KMN_031  pass
+KMN_032  pass
+KMN_033  pass
+KMN_034  pass
+KMN_035  pass
+KMN_036  pass
+KMN_037  pass
+KMN_038  pass
+KMN_039  pass
+KMN_040  pass
+KMN_041  pass
+KMN_042  pass
+KMN_043  pass
+KMN_044  pass
+KMN_045  pass
+KMN_046  pass
+KMN_047  pass
+KMN_048  pass
+KMN_049  pass
+KMN_050  pass
+KMN_051  pass
+KMN_052  pass
+KMN_053  pass
+KMN_054  pass
+KMN_055  pass
+KMN_056  pass
+KMN_057  pass
+KMN_058  pass
+KMN_059  pass
+KMN_060  pass
+KMN_061  pass
+KMN_062  pass
+KMN_063  pass
+KMN_064  pass
+KMN_065  pass
+KMN_066  pass
+KMN_067  pass
+KMN_068  pass
+KMN_069  pass
+KMN_070  pass
+KMN_071  pass
+KMN_072  pass
+KMN_073  pass
+KMN_074  pass
+KMN_075  pass
+KMN_076  pass
+KMN_077  pass
+KMN_078  pass
+KMN_079  pass
+KMN_080  pass
+KMN_081  pass
+KMN_082  pass
+KMN_083  pass
+KMN_084  pass
+KMN_085  pass
+KMN_086  pass
+KMN_087  pass
+KMN_088  pass
+KMN_089  pass
+KMN_090  pass
+KMN_091  pass
+KMN_092  pass
+KMN_093  pass
+KMN_094  pass
+KMN_095  pass
+KMN_096  pass
+KMN_097  pass
+KMN_098  pass
+KMN_099  pass
+KMN_100  pass
+KMN_101  pass
+KMN_102  pass
+KMN_103  pass
+KMN_104  pass
+KMN_105  pass
+KMN_106  pass
+KMN_107  pass
+KMN_108  pass
+KMN_109  pass
+KMN_110  pass
+KMN_111  pass
+KMN_112  pass
+KMN_113  pass
+KMN_114  pass
+KMN_115  pass
+KMN_116  pass
+KMN_117  pass
+KMN_118  pass
+KMN_119  pass
+KMN_120  pass
+KMN_121  pass
+KMN_122  pass
+KMN_123  pass
+KMN_124  pass
+KMN_125  pass
+KMN_126  pass
+KMN_127  pass
+KMN_128  pass
+KMN_129  fail     compiled into the RHEL kernel
+KMN_130  pass
+KMN_131  pass
+KMN_132  pass
+KMN_133  pass
+KMN_134  pass
+KMN_135  pass
+KMN_136  pass
+KMN_137  pass
+KMN_138  pass
+KMN_139  pass
+KMN_140  pass
+KMN_141  pass
+KMN_142  pass
+KMN_143  pass
+KMN_144  pass
+KMN_145  pass
+KMN_146  pass
+KMN_147  pass
+KMN_148  pass
+KMN_149  pass
+KMN_150  pass
+KMN_151  pass
+KMN_152  pass
+KMN_153  pass
+KMN_154  pass
+KMN_155  pass
+KMN_156  fail     compiled into the RHEL kernel
+KMN_157  pass
+KMN_158  pass
+KMN_159  pass
+KMN_160  pass
+KMN_161  pass
+KMN_162  pass
+KMN_163  pass
+KMN_164  pass
+KMN_165  pass
+KMN_166  pass
+KMN_167  pass
+KMN_168  pass
+KMN_169  pass
+KMN_170  pass
+KMN_171  pass
+KMN_172  pass
+KMN_173  pass
+KMN_174  pass
+KMN_175  pass
+KMN_176  pass
+KMN_177  pass
+KMN_178  pass
+KMN_179  pass
+KMN_180  pass
+KMN_181  pass
+KMN_182  pass
+KMN_183  pass
+KMN_184  pass
+KMN_185  pass
+KMN_186  pass
+KMN_187  pass
+KMN_188  pass
+KMN_189  pass
+KMN_190  pass
+KMN_191  pass
+KMN_192  pass
+KMN_193  pass
+KMN_194  pass
+KMN_195  pass
+KMN_196  pass
+KMN_197  pass
+KMN_198  pass
+KMN_199  pass
+KMN_200  pass
+KMN_201  pass
+KMN_202  pass
+KMN_203  pass
+KMN_204  pass
+KMN_205  pass
+KMN_206  pass
+KMN_207  pass
+KMN_208  pass
+KMN_209  pass
+KMN_210  pass
+KMN_211  pass
+KMN_212  pass
+KMN_213  pass
+KMN_214  pass
+KMN_215  pass
+KMN_216  pass
+KMN_217  pass
+KMN_218  pass
+KMN_219  pass
+KMN_220  pass
+KMN_221  pass
+KMN_222  pass
+KMN_223  pass
+KMN_224  pass
+KMN_225  pass
+KMN_226  pass
+KMN_227  pass
+KMN_228  pass
+KMN_229  pass
+KMN_230  pass
+KMN_231  pass
+KMN_232  pass
+KMN_233  pass
+KMO_001  pass
+KMO_002  pass
+KMO_003  pass
+KMO_004  pass
+KMO_005  pass
+KMO_006  pass
+KMO_007  pass
+KMO_008  pass
+KMO_009  pass
+KMO_010  pass
+KMO_011  pass
+KMO_012  pass
+KMO_013  pass
+KMO_014  pass
+KMO_015  pass
+KMO_016  pass
+KMO_017  pass
+KMO_018  pass
+KMO_019  pass
+KMO_020  pass
+KMO_021  pass
+KMO_022  pass
+KMO_023  pass
+KMO_024  pass
+KMO_025  pass
+KMO_026  pass
+KMO_027  pass
+KMO_028  pass
+KMO_029  pass
+KMO_030  pass
+KMO_040  pass
+KMO_041  pass
+KMP_001  pass
+KMP_002  pass
+KMP_003  pass
+KMP_004  pass
+KMP_005  pass
+KMP_006  pass
+KMP_007  pass
+KMP_008  pass
+KMP_009  pass
+KMP_010  pass
+KMP_011  pass
+KMP_012  pass
+KMP_013  pass
+KMP_014  pass
+KMR_001  pass
+KMR_002  pass
+KMR_003  pass
+KMR_004  pass
+KMR_005  pass
+KMR_006  pass
+KMR_007  pass
+KMR_008  pass
+KMR_009  pass
+KMR_010  pass
+KMR_011  pass
+KMR_012  pass
+KMR_013  pass
+KMR_014  pass
+KMR_015  pass
+KMR_016  pass
+KMR_017  pass
+KMR_018  pass
+KMR_019  pass
+KMR_020  pass
+KMR_021  pass
+KMR_022  pass
+KMR_023  pass
+KMR_024  pass
+KMR_025  pass
+KMR_026  pass
+KMR_027  pass
+KMR_028  pass
+KMR_029  pass
+KMR_030  pass
+KMR_031  pass
+KMR_032  pass
+KMR_033  pass
+KMR_034  pass
+KMR_035  pass
+KMR_036  pass
+KMR_037  pass
+KMR_038  pass
+KMR_039  pass
+KMR_040  pass
+KMR_041  pass
+KMR_042  pass
+KMR_043  pass
+KMR_044  pass
+KMR_045  pass
+KMR_046  pass
+KMR_047  pass
+KMR_048  pass
+KMR_049  pass
+KMR_050  pass
+KMR_051  pass
+KMR_052  pass
+KMR_053  pass
+KMR_054  pass
+KMR_055  pass
+KMR_056  pass
+KMR_057  pass
+KMR_058  pass
+KMR_059  pass
+KMR_060  pass
+KMS_001  pass
+KMS_002  pass
+KMS_003  pass
+KMS_004  pass
+KMS_005  pass
+KMS_006  pass
+KMS_007  pass
+KMS_008  pass
+KMS_009  pass
+KMS_010  pass
+KMS_011  pass
+KMS_012  pass
+KMS_013  pass
+KMS_014  pass
+KMS_015  pass
+KMS_016  pass
+KMS_017  pass
+KMS_018  pass
+KMS_019  pass
+KMS_020  pass
+KMS_021  pass
+KMS_022  pass
+KMS_023  pass
+KMS_024  pass
+KMS_025  pass
+KMS_026  pass
+KMS_027  pass
+KMS_028  pass
+KMT_001  pass
+KMT_002  pass
+KMT_003  pass
+KMT_004  pass
+KMT_005  pass
+KMT_006  pass
+KMT_007  pass
+KMT_008  pass
+KMT_009  pass
+KMT_010  pass
+KMT_011  pass
+KMT_012  pass
+KMT_013  pass
+KMT_014  pass
+KMT_015  pass
+KMT_016  pass
+KMT_017  pass
+KMT_018  pass
+KMT_019  pass
+KMT_020  pass
+KMT_021  pass
+KMT_022  fail     compiled into the RHEL kernel
+KMT_023  pass
+KMT_024  pass
+KMT_025  pass
+KMT_026  pass
+KMT_027  pass
+KMT_028  pass
+KMT_029  pass
+KMT_030  pass
+KMT_031  pass
+KMT_032  pass
+KMT_033  pass
+KMT_034  pass
+KMT_035  fail     compiled into the RHEL kernel
+KMT_036  pass
+KMT_037  pass
+KMT_038  pass
+KMT_039  pass
+KMT_040  pass
+KMT_041  pass
+KMT_042  pass
+KMT_043  pass
+KMT_044  pass
+KMT_045  pass
+KMT_046  pass
+KMU_001  pass
+KMU_002  pass
+KMU_003  pass
+KMU_004  pass
+KMU_005  pass
+KMU_006  pass
+KMU_007  pass
+KMU_008  pass
+KMU_009  pass
+KMU_010  pass
+KMU_011  pass
+KMU_012  pass
+KMU_013  pass
+KMU_014  pass
+KMU_015  pass
+KMU_016  pass
+KMU_017  pass
+KMU_018  pass
+KMU_019  pass
+KMU_020  pass
+KMU_021  pass
+KMU_022  pass
+KMU_023  pass
+KMU_024  pass
+KMU_025  pass
+KMU_026  pass
+KMU_027  pass
+KMU_028  pass
+KMU_029  pass
+KMU_030  pass
+KMU_031  pass
+KMU_032  pass
+KMU_033  pass
+KMU_034  pass
+KMU_035  pass
+KMU_036  pass
+KMU_037  pass
+KMU_038  pass
+KMU_039  pass
+KMU_040  pass
+KMU_041  pass
+KMU_042  pass
+KMU_043  pass
+KMU_044  pass
+KMU_045  pass
+KMU_046  pass
+KMU_047  pass
+KMU_048  pass
+KMU_049  pass
+KMU_050  pass
+KMU_051  pass
+KMU_052  pass
+KMU_053  pass
+KMU_054  pass
+KMU_055  pass
+KMU_056  pass
+KMU_057  pass
+KMU_058  pass
+KMU_059  pass
+KMU_060  pass
+KMU_061  pass
+KMU_062  pass
+KMU_063  pass
+KMU_064  pass
+KMU_065  pass
+KMU_066  pass
+KMU_067  pass
+KMU_068  pass
+KMU_069  pass
+KMU_070  pass
+KMU_071  pass
+KMU_072  pass
+KMU_073  pass
+KMU_074  pass
+KMU_075  pass
+KMU_076  pass
+KMU_077  pass
+KMU_078  pass
+KMU_079  pass
+KMU_080  pass
+KMU_081  pass
+KMU_082  pass
+KMU_083  pass
+KMU_084  pass
+KMU_085  pass
+KMU_086  pass
+KMU_087  pass
+KMU_088  pass
+KMU_089  pass
+KMU_090  pass
+KMU_091  pass
+KMU_092  pass
+KMU_093  pass
+KMU_094  pass
+KMU_095  pass
+KMU_096  pass
+KMU_097  pass
+KMU_098  pass
+KMU_099  pass
+KMU_100  pass
+KMU_101  pass
+KMU_102  pass
+KMU_103  pass
+KMU_104  pass
+KMU_105  pass
+KMU_106  pass
+KMU_107  pass
+KMU_108  pass
+KMU_109  pass
+KMU_110  pass
+KMU_111  pass
+KMU_112  pass
+KMU_113  pass
+KMU_114  pass
+KMU_115  pass
+KMU_116  pass
+KMU_117  pass
+KMU_118  pass
+KMU_119  pass
+KMU_120  pass
+KMU_121  pass
+KMU_122  pass
+KMU_123  pass
+KMU_124  pass
+KMU_125  pass
+KMU_126  pass
+KMU_127  pass
+KMU_128  pass
+KMU_129  pass
+KMU_130  pass
+KMU_131  pass
+KMU_132  pass
+KMU_133  pass
+KMU_134  pass
+KMU_135  pass
+KMU_136  pass
+KMU_137  pass
+KMU_138  pass
+KMU_139  pass
+KMU_140  pass
+KMU_141  pass
+KMU_142  pass
+KMU_143  pass
+KMU_144  pass
+KMU_145  pass
+KMU_146  pass
+KMU_147  pass
+KMU_148  pass
+KMU_149  pass
+KMU_150  pass
+KMU_151  pass
+KMU_152  pass
+KMU_153  fail     compiled into the RHEL kernel
+KMU_154  pass
+KMU_155  pass
+KMU_156  pass
+KMU_157  pass
+KMU_158  pass
+KMU_159  pass
+KMU_160  pass
+KMU_161  pass
+KMV_001  pass
+KMV_002  pass
+KMV_003  pass
+KMV_004  pass
+KMV_005  pass
+KMV_006  pass
+KMV_007  pass
+KMV_008  pass
+KMV_009  pass
+KMV_010  pass
+KMV_011  pass
+KMV_012  pass
+KMV_013  pass
+KMV_014  pass
+KMV_015  pass
+KMV_016  pass
+KMV_017  pass
+KMV_018  pass
+KMV_019  pass
+KMV_020  pass
+KMV_021  pass
+KMV_022  pass
+KMV_023  pass
+KMV_024  pass
+KMV_025  pass
+KMV_026  pass
+KMV_027  fail     compiled into the RHEL kernel
+KMV_028  pass
+KMV_029  pass
+KMV_030  pass
+KMV_031  fail     vsock transport in use, cannot be unloaded
+KMV_032  pass
+KMV_033  pass
+KMV_034  fail     vsock in use, cannot be unloaded
+KMV_035  pass
+KMV_036  pass
+KMV_037  pass
+KMV_038  pass
+KMV_039  pass
+KMV_040  pass
+KMV_041  pass
+KMV_042  pass
+KMV_043  pass
+KMV_044  pass
+KMV_045  pass
+KMV_046  pass
+KMV_047  pass
+KMV_048  pass
+KMW_001  pass
+KMW_002  pass
+KMW_003  pass
+KMW_004  pass
+KMW_005  pass
+KMW_006  pass
+KMW_007  pass
+KMW_008  pass
+KMW_009  pass
+KMW_010  pass
+KMW_011  pass
+KMW_012  pass
+KMW_013  pass
+KMW_014  pass
+KMW_015  pass
+KMW_016  pass
+KMW_017  pass
+KMW_018  pass
+KMW_019  pass
+KMW_020  pass
+KMW_021  pass
+KMW_022  pass
+KMW_023  pass
+KMW_024  pass
+KMW_025  pass
+KMW_026  pass
+KMW_027  pass
+KMW_028  pass
+KMW_029  pass
+KMW_030  pass
+KMW_031  pass
+KMW_032  pass
+KMW_033  pass
+KMW_034  pass
+KMW_035  pass
+KMW_036  pass
+KMW_037  pass
+KMW_038  pass
+KMW_039  pass
+KMW_040  pass
+KMW_041  pass
+KMW_042  pass
+KMW_043  pass
+KMW_044  pass
+KMW_045  pass
+KMW_046  pass
+KMW_047  pass
+KMW_048  pass
+KMW_049  pass
+KMW_050  pass
+KMW_051  pass
+KMW_052  pass
+KMW_053  pass
+KMW_054  pass
+KMW_055  pass
+KMW_056  pass
+KMW_057  pass
+KMW_058  pass
+KMW_059  pass
+KMW_060  pass
+KMW_061  pass
+KMW_062  pass
+KMW_063  pass
+KMW_064  pass
+KMW_065  pass
+KMW_066  pass
+KMW_067  pass
+KMW_068  pass
+KNC_002  fail     RHEL kernel build config
+KNC_003  fail     RHEL kernel build config
+KNC_004  fail     RHEL kernel build config
+KNC_005  fail     RHEL kernel build config
+KNC_006  fail     RHEL kernel build config
+KNC_007  fail     RHEL kernel build config
+KNC_008  pass
+KNC_009  pass
+KNC_010  pass
+KNC_011  pass
+KNC_012  pass
+KNC_013  pass
+KNC_014  fail     RHEL kernel build config
+KNC_016  pass
+KNC_017  fail     RHEL kernel build config
+KNC_018  fail     RHEL kernel config lacks option
+KNC_019  pass
+KNC_020  pass
+KNC_021  pass
+KNC_022  pass
+KNC_023  pass
+KNC_024  fail     RHEL kernel build config
+KNC_025  fail     RHEL kernel build config
+KNC_026  pass
+KNC_027  pass
+KNC_028  pass
+KNC_029  fail     RHEL kernel build config
+KNC_030  pass
+KNC_031  pass
+KNC_032  pass
+KNC_034  fail     RHEL kernel build config
+KNC_035  fail     RHEL kernel build config
+KNC_037  pass
+KNC_038  pass
+KNC_039  pass
+KNC_040  pass
+KNC_041  pass
+KNC_042  pass
+KNC_043  pass
+KNC_045  pass
+KNC_047  fail     RHEL kernel build config
+KNC_048  fail     RHEL kernel build config
+KNC_049  pass
+KNC_050  fail     RHEL kernel build config
+KNC_051  pass
+KNC_052  fail     RHEL kernel build config
+KNC_054  fail     RHEL kernel build config
+KNC_056  pass
+KNC_057  fail     RHEL kernel build config
+KNC_059  fail     RHEL kernel build config
+KNC_060  fail     RHEL kernel build config
+KNC_061  fail     RHEL kernel build config
+KNC_063  fail     RHEL kernel build config
+KNC_064  fail     RHEL kernel build config
+KNC_065  pass
+KNC_066  warning  RHEL kernel config lacks option
+KNC_068  pass
+KNC_069  fail     RHEL kernel build config
+KNC_070  pass
+KNC_072  fail     RHEL kernel build config
+KNC_073  fail     RHEL kernel build config
+KNC_074  fail     RHEL kernel build config
+KNC_075  fail     RHEL kernel build config
+KNC_076  fail     RHEL kernel build config
+KNC_077  fail     RHEL kernel build config
+KNC_078  fail     RHEL kernel build config
+KNC_079  fail     RHEL kernel build config
+KNC_080  fail     RHEL kernel build config
+KNC_081  pass
+KNC_082  fail     RHEL kernel build config
+KNC_083  fail     RHEL kernel build config
+KNC_084  fail     RHEL kernel build config
+KNC_085  fail     RHEL kernel build config
+KNC_086  fail     RHEL kernel build config
+KNC_087  fail     RHEL kernel build config
+KNC_088  pass
+KNC_089  pass
+KNC_090  pass
+KNC_091  pass
+KNC_092  pass
+KNC_093  pass
+KNC_095  pass
+KNC_096  pass
+KNC_097  pass
+KNC_098  fail     RHEL kernel build config
+KNC_099  fail     RHEL kernel build config
+KNC_100  fail     RHEL kernel build config
+KNC_101  pass
+KNC_102  pass
+KNC_103  fail     RHEL kernel build config
+KNC_104  fail     RHEL kernel build config
+KNC_105  fail     RHEL kernel build config
+KNC_106  fail     RHEL kernel build config
+KNC_107  pass
+KNC_108  pass
+KNC_109  fail     RHEL kernel build config
+KNC_110  pass
+KNC_111  pass
+KNC_112  pass
+KNC_113  warning  RHEL kernel config lacks option
+KNC_114  fail     RHEL kernel build config
+KNC_115  fail     RHEL kernel build config
+KNC_116  fail     RHEL kernel build config
+KNC_117  fail     RHEL kernel build config
+KNC_118  fail     RHEL kernel build config
+KNC_119  pass
+KNC_121  pass
+KNC_122  fail     RHEL kernel build config
+KNC_123  fail     RHEL kernel build config
+KNC_124  fail     RHEL kernel build config
+KNC_125  fail     RHEL kernel build config
+KNC_126  fail     RHEL kernel build config
+KNC_127  fail     RHEL kernel build config
+KNC_128  fail     RHEL kernel build config
+KNC_129  fail     RHEL kernel build config
+KNC_130  fail     RHEL kernel build config
+KNC_131  fail     RHEL kernel build config
+KNC_132  fail     RHEL kernel build config
+KNC_133  fail     RHEL kernel build config
+KNC_134  fail     RHEL kernel build config
+KNC_135  pass
+KNC_136  warning  RHEL kernel config lacks option
+KNC_137  fail     RHEL kernel build config
+KNC_138  pass
+KNC_139  fail     RHEL kernel build config
+KNC_140  warning  RHEL kernel config lacks option
+KNC_141  fail     RHEL kernel build config
+KNC_142  pass
+KNC_143  warning  RHEL kernel config lacks option
+KNC_145  pass
+KNC_146  fail     RHEL kernel build config
+KNC_147  pass
+KNC_148  pass
+KNC_149  pass
+KNC_150  pass
+KNC_151  fail     RHEL kernel build config
+KNC_153  pass
+KNC_154  pass
+KNC_155  pass
+KNC_156  pass
+KNC_161  warning  RHEL kernel config lacks option
+KNC_162  warning  RHEL kernel config lacks option
+KNC_163  pass
+KNC_164  pass
+KNC_165  pass
+KNC_166  pass
+KNC_168  pass
+KNC_169  warning  RHEL kernel config lacks option
+KNC_170  pass
+KNC_171  pass
+KNC_173  fail     RHEL kernel build config
+KNC_174  pass
+KNC_175  pass
+KNC_176  fail     RHEL kernel build config
+KNC_177  fail     RHEL kernel config lacks option
+KNC_179  warning  RHEL kernel config lacks option
+KNC_180  warning  RHEL kernel config lacks option
+KNC_181  pass
+KNC_182  pass
+KNC_183  fail     RHEL kernel config lacks option
+KNC_184  fail     RHEL kernel config lacks option
+KNC_185  fail     RHEL kernel config lacks option
+KNC_187  fail     RHEL kernel build config
+KNC_188  fail     RHEL kernel build config
+KNC_189  fail     RHEL kernel build config
+KNC_191  pass
+KNC_193  pass
+KNC_194  pass
+KNC_195  pass
+KNC_196  pass
+KNC_197  fail     RHEL kernel build config
+KNC_198  fail     RHEL kernel build config
+KNC_199  pass
+KNC_201  fail     RHEL kernel build config
+KNC_202  fail     RHEL kernel build config
+KNC_203  pass
+KNC_204  pass
+KNC_207  fail     RHEL kernel build config
+KNC_208  pass
+KNC_210  pass
+KNC_211  fail     RHEL kernel build config
+KNC_212  fail     RHEL kernel build config
+KNC_213  pass
+KNC_214  fail     RHEL kernel build config
+KNC_215  fail     RHEL kernel build config
+KNC_216  pass
+KNC_217  fail     RHEL kernel build config
+KNC_218  fail     RHEL kernel build config
+KNC_219  fail     RHEL kernel build config
+KNC_220  fail     RHEL kernel build config
+KNC_221  fail     RHEL kernel build config
+KNC_222  fail     RHEL kernel build config
+KNC_223  fail     RHEL kernel build config
+KNC_224  fail     RHEL kernel build config
+KNC_225  pass
+KNC_226  fail     RHEL kernel build config
+KNC_227  pass
+KNC_228  warning  RHEL kernel config lacks option
+KNC_231  pass
+KNC_233  pass
+KNC_234  pass
+KNC_235  pass
+KNC_236  pass
+KNC_237  fail     RHEL kernel build config
+KNC_238  fail     RHEL kernel build config
+KNC_239  pass
+KNC_240  pass
+KNC_241  fail     RHEL kernel build config
+KNC_242  fail     RHEL kernel build config
+KNC_243  pass
+KNC_245  pass
+KNC_247  pass
+KNC_248  pass
+KNC_249  pass
+KNC_250  pass
+KNC_251  pass
+KNC_252  pass
+KNC_253  pass
+KNC_254  pass
+KNC_255  pass
+KNC_257  pass
+KNC_258  pass
+KNC_259  pass
+KNC_260  pass
+KNC_261  pass
+KNC_262  pass
+KNC_263  pass
+KNC_264  pass
+KNC_268  pass
+KNC_270  pass
+KNC_273  pass
+KNC_275  pass
+KNC_276  pass
+KNC_277  pass
+KNC_278  pass
+KNC_281  pass
+KNC_282  pass
+KNC_283  pass
+KNC_307  pass
+KNC_308  pass
+KNC_309  pass
+KNC_310  pass
+KNP_001  fail     set by grubby, applies after reboot (not rebooted)
+KNP_002  fail     set by grubby, applies after reboot (not rebooted)
+KNP_004  fail     set by grubby, applies after reboot (not rebooted)
+KNP_005  fail     set by grubby, applies after reboot (not rebooted)
+KNP_006  fail     set by grubby, applies after reboot (not rebooted)
+KNP_007  fail     set by grubby, applies after reboot (not rebooted)
+KNP_008  fail     set by grubby, applies after reboot (not rebooted)
+KNP_009  fail     set by grubby, applies after reboot (not rebooted)
+KNP_010  fail     set by grubby, applies after reboot (not rebooted)
+KNP_011  fail     set by grubby, applies after reboot (not rebooted)
+KNP_012  fail     set by grubby, applies after reboot (not rebooted)
+KNP_013  fail     set by grubby, applies after reboot (not rebooted)
+KNP_014  fail     set by grubby, applies after reboot (not rebooted)
+KNP_015  fail     set by grubby, applies after reboot (not rebooted)
+KNP_016  fail     set by grubby, applies after reboot (not rebooted)
+KNP_017  fail     set by grubby, applies after reboot (not rebooted)
+KNP_018  fail     set by grubby, applies after reboot (not rebooted)
+KNP_019  fail     set by grubby, applies after reboot (not rebooted)
+KNP_020  fail     set by grubby, applies after reboot (not rebooted)
+KNP_021  fail     set by grubby, applies after reboot (not rebooted)
+KNP_022  fail     set by grubby, applies after reboot (not rebooted)
+KNP_023  fail     set by grubby, applies after reboot (not rebooted)
+KNP_024  fail     set by grubby, applies after reboot (not rebooted)
+KNP_025  fail     set by grubby, applies after reboot (not rebooted)
+KNP_026  fail     set by grubby, applies after reboot (not rebooted)
+KNP_027  fail     set by grubby, applies after reboot (not rebooted)
+KNP_028  fail     set by grubby, applies after reboot (not rebooted)
+KNP_029  fail     set by grubby, applies after reboot (not rebooted)
+KNP_030  fail     set by grubby, applies after reboot (not rebooted)
+KNP_031  fail     set by grubby, applies after reboot (not rebooted)
+KNP_032  fail     set by grubby, applies after reboot (not rebooted)
+KNP_033  fail     set by grubby, applies after reboot (not rebooted)
+KNP_034  fail     set by grubby, applies after reboot (not rebooted)
+KNP_035  fail     set by grubby, applies after reboot (not rebooted)
+KNP_036  fail     set by grubby, applies after reboot (not rebooted)
+KNP_037  fail     set by grubby, applies after reboot (not rebooted)
+KNP_038  fail     set by grubby, applies after reboot (not rebooted)
+KNP_039  fail     set by grubby, applies after reboot (not rebooted)
+KNP_040  fail     set by grubby, applies after reboot (not rebooted)
+KNP_041  fail     set by grubby, applies after reboot (not rebooted)
+KNP_042  fail     set by grubby, applies after reboot (not rebooted)
+KNP_043  fail     set by grubby, applies after reboot (not rebooted)
+KNP_044  fail     set by grubby, applies after reboot (not rebooted)
+KNP_045  fail     set by grubby, applies after reboot (not rebooted)
+KNP_050  fail     set by grubby, applies after reboot (not rebooted)
+KNP_051  fail     set by grubby, applies after reboot (not rebooted)
+KNP_060  fail     set by grubby, applies after reboot (not rebooted)
+KNP_061  fail     set by grubby, applies after reboot (not rebooted)
+KNP_064  fail     set by grubby, applies after reboot (not rebooted)
+KNP_065  fail     set by grubby, applies after reboot (not rebooted)
+KNP_066  fail     set by grubby, applies after reboot (not rebooted)
+KNP_067  fail     set by grubby, applies after reboot (not rebooted)
+KNP_068  fail     set by grubby, applies after reboot (not rebooted)
+KNP_069  fail     set by grubby, applies after reboot (not rebooted)
+KNP_070  fail     set by grubby, applies after reboot (not rebooted)
+KNP_071  fail     set by grubby, applies after reboot (not rebooted)
+KNP_200  pass
+KNP_201  pass
+KNP_202  pass
+KNP_203  pass
+KNP_204  pass
+KNP_205  pass
+KNP_206  pass
+KNP_207  pass
+KNP_208  pass
+KNP_209  pass
+KNP_210  pass
+KNP_211  pass
+KNP_212  pass
+KNP_213  pass
+KNP_214  pass
+KNP_215  pass
+KNP_216  pass
+KNP_217  pass
+KNP_218  pass
+KNP_219  pass
+KNP_220  pass
+KNP_221  pass
+KNP_222  pass
+KNP_223  pass
+KNP_224  pass
+KNP_225  pass
+KNP_226  pass
+KNP_227  pass
+KNP_228  pass
+LDF_001  pass
+LDF_002  pass
+LDF_003  pass
+LDF_004  pass
+LDF_005  pass
+LDF_006  pass
+LDF_007  pass
+LDF_008  pass
+LDF_009  pass
+LDF_010  pass
+LDF_011  pass
+LDF_012  pass
+LDF_013  pass
+LIB_001  fail     scudo not available on AlmaLinux
+LOG_001  fail     dnf/nginx logs created 644
+LOG_002  pass
+LUK_001  fail     cloud image root disk is not LUKS encrypted
+LUK_002  pass
+LUK_003  fail     cloud image disk is not LUKS encrypted
+LUK_009  pass
+MNT_001  pass
+MNT_002  fail     hardened fstab applies after reboot (not rebooted)
+MNT_003  pass
+MNT_004  pass
+MNT_005  fail     hardened fstab applies after reboot (not rebooted)
+MNT_006  fail     hardened fstab applies after reboot (not rebooted)
+MNT_007  pass
+MNT_008  pass
+MNT_020  pass
+MNT_024  fail     hardened fstab options apply after reboot
+MNT_025  fail     hardened fstab options apply after reboot
+MNT_026  fail     hardened fstab options apply after reboot
+MNT_027  fail     setup /boot fstab entry has no noauto
+MNT_028  pass
+MNT_029  pass
+MNT_030  pass
+MNT_031  fail     hardened fstab applies after reboot (not rebooted)
+MNT_032  fail     hardened fstab applies after reboot (not rebooted)
+MNT_033  fail     hardened fstab applies after reboot (not rebooted)
+MNT_034  pass
+MNT_035  pass
+MNT_036  pass
+MNT_037  fail     hardened fstab applies after reboot (not rebooted)
+MNT_038  fail     hardened fstab applies after reboot (not rebooted)
+MNT_039  fail     hardened fstab applies after reboot (not rebooted)
+MNT_040  fail     hardened fstab applies after reboot (not rebooted)
+MNT_041  fail     hardened fstab applies after reboot (not rebooted)
+MNT_042  fail     hardened fstab applies after reboot (not rebooted)
+MNT_043  pass
+MNT_044  pass
+MNT_045  pass
+MNT_046  pass
+MNT_047  pass
+MNT_048  pass
+MNT_050  pass
+MNT_051  fail     setup does not mount /dev noexec
+MNT_053  pass
+MNT_054  fail     hardened fstab options apply after reboot
+NGX_001  pass
+NGX_002  pass
+NGX_003  pass
+NGX_005  pass
+NGX_006  pass
+NGX_007  pass
+NGX_008  pass
+NGX_009  pass
+NGX_010  pass
+NGX_011  pass
+NMG_001  pass
+NMG_002  pass
+NMG_003  pass
+PAM_001  pass
+PAM_002  pass
+PAM_003  pass
+PAM_004  pass
+PAM_005  pass
+PAM_015  pass
+PAM_024  pass
+PAM_030  pass
+PFT_001  pass
+PFT_002  pass
+PFT_003  pass
+PFT_004  pass
+PFT_005  pass
+PFT_006  pass
+PFT_007  pass
+PFT_008  pass
+PFT_009  pass
+PFT_010  pass
+PFT_011  pass
+PFT_012  pass
+RSL_001  pass
+RSL_002  pass
+RSL_003  pass
+RSL_004  pass
+RSV_001  pass
+RSV_002  pass
+RSV_003  pass
+RSV_004  pass
+RSV_005  pass
+RSV_006  pass
+SCB_001  fail     QEMU VM boots without Secure Boot
+SEL_001  pass
+SEL_002  pass
+SEL_003  pass
+SEL_004  fail     usbguard-daemon has no SELinux domain (runs unconfined_service_t)
+SEL_005  pass
+SEL_006  pass
+SEL_007  pass
+SHL_001  pass
+SHL_002  pass
+SHL_003  pass
+SSC_001  pass
+SSC_002  pass
+SSC_003  pass
+SSC_004  pass
+SSC_005  pass
+SSC_201  pass
+SSC_202  fail     OpenSSH 9.9p1 < 10.6
+SSC_203  pass
+SSH_001  pass
+SSH_002  pass
+SSH_003  pass
+SSH_004  pass
+SSH_005  pass
+SSH_006  pass
+SSH_007  pass
+SSH_008  pass
+SSH_009  pass
+SSH_011  pass
+SSH_012  pass
+SSH_013  pass
+SSH_014  pass
+SSH_015  pass
+SSH_016  pass
+SSH_017  pass
+SSH_018  pass
+SSH_019  pass
+SSH_020  pass
+SSH_021  pass
+SSH_025  pass
+SSH_026  pass
+SSH_027  pass
+SSH_028  pass
+SSH_029  pass
+SSH_030  pass
+SSH_031  pass
+SSH_032  pass
+SSH_033  pass
+SSH_034  pass
+SSH_035  pass
+SSH_036  pass
+SSH_037  pass
+SSH_038  pass
+SSH_039  pass
+SSH_040  pass
+SSH_041  pass
+SSH_042  pass
+SSH_044  pass
+SSH_045  pass
+SSH_046  pass
+SSH_047  pass
+SSH_048  pass
+SSH_049  pass
+SSH_050  pass
+SSH_051  pass
+SSH_052  pass
+SSH_053  pass
+SSH_054  pass
+SSH_055  pass
+SSH_056  pass
+SSH_057  pass
+SSH_058  fail     setup sets no sshd Banner
+SSH_201  pass
+SSH_202  fail     OpenSSH 9.9p1 < 10.6
+SSH_203  pass
+SUD_001  fail     setup omits Defaults noexec
+SUD_002  fail     setup omits Defaults requiretty
+SUD_003  pass
+SUD_004  pass
+SUD_005  pass
+SUD_006  pass
+SUD_007  pass
+SUD_008  fail     setup omits Defaults timestamp_timeout=0
+SUD_010  pass
+SUD_011  pass
+SUD_012  pass
+SUD_013  pass
+SUD_014  pass
+SUD_015  fail     cloud-init NOPASSWD kept for the harness
+SUD_016  pass
+SUD_017  pass
+SUD_200  pass
+SUD_201  pass
+SUD_202  pass
+SUD_203  pass
+SUD_204  pass
+SUD_205  pass
+SUD_900  fail     rules.d not loaded (no augenrules --load/reboot), rule not in auditctl -l
+SVC_001  pass
+SVC_002  pass
+SVC_003  pass
+SVC_004  pass
+SVC_005  pass
+SVC_006  pass
+SVC_007  pass
+SVC_008  pass
+SVC_009  pass
+SVC_010  pass
+SVC_011  fail     ProFTPD installed and enabled by design
+SVC_012  pass
+SVC_013  pass
+SVC_014  pass
+SVC_015  pass
+SYD_001  pass
+SYD_002  pass
+SYE_001  pass
+SYE_002  pass
+SYE_003  pass
+SYF_001  pass
+SYF_002  pass
+SYF_003  pass
+SYF_004  pass
+SYF_005  pass
+SYF_006  pass
+SYF_007  pass
+SYK_001  pass
+SYK_002  pass
+SYK_003  pass
+SYK_004  pass
+SYK_005  pass
+SYK_006  pass
+SYK_007  pass
+SYK_008  pass
+SYK_009  pass
+SYK_010  pass
+SYK_011  pass
+SYK_012  pass
+SYK_013  pass
+SYK_014  pass
+SYK_016  pass
+SYK_017  pass
+SYK_018  pass
+SYK_019  pass
+SYK_020  pass
+SYK_021  pass
+SYK_022  pass
+SYK_023  pass
+SYK_024  pass
+SYK_025  pass
+SYK_026  pass
+SYK_027  pass
+SYK_028  pass
+SYK_031  pass
+SYK_032  pass
+SYK_033  pass
+SYK_034  pass
+SYK_035  pass
+SYK_036  pass
+SYK_037  pass
+SYK_038  pass
+SYK_039  pass
+SYK_040  pass
+SYK_041  pass
+SYK_042  pass
+SYK_043  pass
+SYK_044  pass
+SYK_200  pass
+SYN_001  pass
+SYN_002  warning  CONFIG_BPF_JIT_ALWAYS_ON, JIT cannot be disabled
+SYN_003  pass
+SYN_004  pass
+SYN_005  pass
+SYN_006  pass
+SYN_007  pass
+SYN_050  pass
+SYN_051  pass
+SYN_052  pass
+SYN_053  pass
+SYN_054  pass
+SYN_055  pass
+SYN_056  pass
+SYN_057  pass
+SYN_058  pass
+SYN_059  pass
+SYN_060  pass
+SYN_061  pass
+SYN_062  pass
+SYN_063  pass
+SYN_064  pass
+SYN_065  pass
+SYN_066  pass
+SYN_067  pass
+SYN_068  pass
+SYN_069  pass
+SYN_070  pass
+SYN_071  pass
+SYN_072  pass
+SYN_073  pass
+SYN_074  pass
+SYN_075  pass
+SYN_076  pass
+SYN_077  pass
+SYN_078  pass
+SYN_080  pass
+SYN_081  pass
+SYN_085  pass
+SYN_086  pass
+SYN_087  pass
+SYN_088  pass
+SYN_089  pass
+SYN_090  pass
+SYN_091  pass
+SYN_092  pass
+SYN_093  pass
+SYN_094  pass
+SYN_095  pass
+SYN_096  pass
+SYN_097  pass
+SYN_098  pass
+SYN_099  pass
+SYN_100  pass
+SYN_101  pass
+SYN_102  pass
+SYN_103  pass
+SYN_104  pass
+SYN_105  pass
+SYN_106  pass
+SYN_107  pass
+SYN_108  pass
+SYN_109  pass
+SYN_110  pass
+SYN_111  pass
+SYN_112  pass
+SYN_113  pass
+SYN_114  pass
+SYN_115  pass
+SYN_116  pass
+SYN_117  pass
+SYN_118  pass
+SYN_200  pass
+SYN_201  pass
+SYN_202  pass
+SYN_203  pass
+SYN_204  pass
+SYN_205  pass
+SYN_206  pass
+SYN_207  pass
+SYN_208  pass
+SYN_209  pass
+SYN_210  pass
+SYN_211  pass
+SYN_212  pass
+SYN_213  pass
+SYN_214  pass
+SYN_215  pass
+SYN_216  pass
+SYN_217  pass
+SYN_218  pass
+SYN_219  pass
+SYN_220  pass
+SYN_221  pass
+SYN_222  pass
+SYN_223  pass
+SYN_224  pass
+SYN_225  pass
+SYN_226  pass
+SYN_227  pass
+SYN_228  pass
+SYN_229  pass
+SYN_230  pass
+SYN_231  pass
+SYN_232  pass
+SYN_233  pass
+SYN_234  pass
+SYN_235  pass
+SYN_236  pass
+SYN_237  pass
+SYN_238  pass
+SYN_239  pass
+SYN_240  pass
+SYN_241  pass
+SYN_242  pass
+SYN_243  pass
+SYN_244  pass
+SYN_245  pass
+SYN_246  pass
+SYN_247  pass
+SYN_248  pass
+SYN_249  pass
+SYN_250  pass
+SYN_251  pass
+SYN_252  pass
+SYN_253  pass
+SYN_254  pass
+SYN_255  pass
+SYN_256  pass
+SYN_257  pass
+SYN_258  pass
+SYN_259  pass
+SYN_260  pass
+SYN_350  pass
+SYN_351  pass
+SYN_352  pass
+SYN_353  pass
+SYN_354  pass
+SYN_355  pass
+SYN_400  pass
+SYT_001  pass
+SYT_002  pass
+SYT_003  pass
+SYT_004  pass
+SYT_005  pass
+SYT_006  pass
+SYT_007  pass
+SYT_008  pass
+SYT_009  pass
+SYT_010  pass
+SYU_001  pass
+SYU_002  pass
+SYU_003  pass
+SYU_004  pass
+SYU_005  pass
+SYU_006  pass
+SYU_007  pass
+SYU_008  pass
+SYV_001  pass
+SYV_002  pass
+SYV_003  pass
+SYV_004  pass
+SYV_005  pass
+SYV_006  pass
+SYV_007  pass
+SYV_008  pass
+SYV_009  pass
+SYV_010  pass
+UPT_001  pass
+USB_001  pass
+USB_002  pass
+USB_003  pass
+USB_004  pass
+USB_005  pass
+USB_006  pass
+USB_007  pass
+USB_008  pass
+USR_001  pass
+USR_002  pass
+USR_003  pass
+USR_004  pass
+USR_005  pass
+USR_006  pass
+USR_007  pass
+USR_008  pass
+USR_009  pass
+USR_010  pass
+USR_011  pass
+USR_012  pass
+USR_013  pass
+USR_014  pass
+USR_015  pass
+USR_016  pass
+USR_017  pass
+USR_018  pass
+USR_019  pass
+USR_020  fail     almalinux account keeps stock PASS_MAX_DAYS 99999 (no chage -M)
+USR_021  fail     almalinux account keeps stock PASS_MIN_DAYS 0 (no chage -m)
+USR_022  pass
+USR_023  pass
+USR_100  pass
+USR_101  pass
+USR_102  pass
+USR_103  pass
+USR_104  pass
+USR_105  pass
+USR_106  pass
+USR_107  pass
+USR_108  pass
+USR_109  pass

@@ -1,0 +1,62 @@
+# id  status  reason (why the check does not pass)
+DCK_001  fail
+DCK_002  fail
+DCK_003  fail
+DCK_004  pass
+DCK_005  fail
+DCK_006  fail
+DCK_007  fail
+DCK_008  fail
+DCK_009  pass
+DCK_010  pass
+DCK_011  fail  no authorization plugin configured in daemon.json
+DCK_012  fail
+DCK_013  fail
+DCK_014  fail
+DCK_015  fail
+DCK_016  pass
+DCK_017  pass
+DCK_018  pass
+DCK_019  pass
+DCK_020  pass
+DCK_021  pass
+DCK_022  pass
+DCK_023  pass
+DCK_024  pass
+DCK_025  pass
+DCK_026  pass
+DCK_027  pass
+DCK_028  warning  debian dockerd runs its own containerd, no /run/containerd/containerd.sock
+DCK_029  warning  debian dockerd runs its own containerd, no /run/containerd/containerd.sock
+DCK_030  pass
+DCK_031  pass
+DCK_032  fail
+DCK_033  fail
+DCK_034  fail
+DCK_035  fail
+DCK_036  fail
+DCK_037  fail
+DCK_038  fail
+DCK_039  fail
+DCK_040  fail
+DCK_041  fail
+DCK_042  fail  userns-remap not configured in daemon.json
+DCK_043  fail  dockerd runs as root in the container (not rootless)
+DCK_044  pass
+DCK_100  warning  no auditctl, auditd cannot run in a container
+DCK_101  warning  no auditctl, auditd cannot run in a container
+DCK_102  warning  no auditctl, auditd cannot run in a container
+DCK_103  warning  no auditctl, auditd cannot run in a container
+DCK_104  warning  no auditctl, auditd cannot run in a container
+DCK_105  warning  no auditctl, auditd cannot run in a container
+DCK_106  warning  no auditctl, auditd cannot run in a container
+DCK_107  warning  no auditctl, auditd cannot run in a container
+DCK_108  warning  no auditctl, auditd cannot run in a container
+DCK_109  warning  no auditctl, auditd cannot run in a container
+DCK_110  warning  no auditctl, auditd cannot run in a container
+DCK_111  warning  no auditctl, auditd cannot run in a container
+DCK_112  warning  no auditctl, auditd cannot run in a container
+DCK_113  pass
+DCK_114  warning  no auditctl, auditd cannot run in a container
+DCK_115  warning  no auditctl, auditd cannot run in a container
+DCK_116  warning  no auditctl, auditd cannot run in a container

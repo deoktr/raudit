@@ -1,0 +1,14 @@
+# id  status  reason (why the check does not pass)
+CDM_001  fail
+CDM_002  fail
+CDM_003  fail  no `* hard core 0` in limits.conf, profile does not set it
+JRN_001  fail
+JRN_002  fail
+JRN_003  fail
+JRN_004  pass
+RSV_001  fail
+RSV_002  fail
+RSV_003  fail
+RSV_004  fail
+RSV_005  fail
+RSV_006  fail

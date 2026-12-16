@@ -4,10 +4,11 @@
 //! logging and configuration file.
 
 use raudit_core::check;
+use raudit_core::check::Registry;
 use raudit_core::check::Severity;
 use raudit_modules::vsftpd;
 
-pub fn add_checks() {
+pub fn add_checks(r: &mut Registry) {
     check::Check::new(
         "VSF_001",
         "vsftpd TLS is enabled",
@@ -20,7 +21,7 @@ pub fn add_checks() {
     .with_description("FTP sends the credentials and the files in plaintext. vsftpd only offers FTPS (explicit TLS with `AUTH TLS`) when `ssl_enable=YES` is set, the default is NO.")
     .with_fix("Set `ssl_enable=YES` with `rsa_cert_file` and `rsa_private_key_file`.")
     .with_link("https://security.appspot.com/vsftpd/vsftpd_conf.html")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_002",
@@ -33,7 +34,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("With TLS enabled, `force_local_logins_ssl` and `force_local_data_ssl` (YES by default) refuse local users logging in or transferring data without TLS. Set to NO, clients can send the password and the files in plaintext.")
     .with_fix("Remove `force_local_logins_ssl=NO` and `force_local_data_ssl=NO`, or set them to YES.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_003",
@@ -47,7 +48,7 @@ pub fn add_checks() {
     .with_description("TLS 1.0 and TLS 1.1 are deprecated (RFC 8996), SSLv2 and SSLv3 are broken. vsftpd 3.0.5 disables them by default, `ssl_sslv2`, `ssl_sslv3`, `ssl_tlsv1` and, on RHEL builds, `ssl_tlsv1_1` must not be set to YES.")
     .with_fix("Set `ssl_sslv2=NO`, `ssl_sslv3=NO` and `ssl_tlsv1=NO` (and `ssl_tlsv1_1=NO` on RHEL, other builds reject this option).")
     .with_link("https://datatracker.ietf.org/doc/html/rfc8996")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_004",
@@ -60,7 +61,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("The `ssl_ciphers` default is `DES-CBC3-SHA`, a single 3DES cipher vulnerable to Sweet32, that modern TLS libraries refuse. Explicitly enabled weak ciphers (RC4, DES, 3DES, NULL, EXPORT, anonymous) can be broken or remove authentication.")
     .with_fix("Set `ssl_ciphers=HIGH:!aNULL:!MD5:!RC4:!3DES`.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_005",
@@ -73,7 +74,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("`anonymous_enable=YES` lets anyone log in as `anonymous` or `ftp` without a password, to read and possibly write files.")
     .with_fix("Set `anonymous_enable=NO` (the default), unless a public download server is intended.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_006",
@@ -86,7 +87,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("With anonymous login and `write_enable=YES`, `anon_upload_enable`, `anon_mkdir_write_enable` or `anon_other_write_enable` let anyone upload, create or delete files, a common way to host illegal content or fill the disk.")
     .with_fix("Set `anon_upload_enable=NO`, `anon_mkdir_write_enable=NO` and `anon_other_write_enable=NO`.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_007",
@@ -99,7 +100,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("With `local_enable=YES`, `root` can log in over FTP unless it is denied, exposing its password to guessing and, without TLS, to the network. vsftpd denies it with `userlist_enable=YES` and `root` in `userlist_file` (`userlist_deny=YES`), or through a `pam_listfile` line of its PAM service (`/etc/ftpusers` on Debian, `/etc/vsftpd/ftpusers` on RHEL).")
     .with_fix("Add `root` to the `pam_listfile` deny file of `/etc/pam.d/vsftpd`, or set `userlist_enable=YES` with `root` in `/etc/vsftpd.user_list`.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_008",
@@ -112,7 +113,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("Without `chroot_local_user=YES`, logged in local users can browse the whole filesystem readable by them (`/etc`, other users' homes).")
     .with_fix("Set `chroot_local_user=YES` (with `allow_writeable_chroot=YES` or a non-writable home).")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_009",
@@ -125,7 +126,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("The default banner announces `(vsFTPd x.y.z)`, letting an attacker match the version to known vulnerabilities without logging in.")
     .with_fix("Set `ftpd_banner=FTP server`, or `banner_file` to a custom message.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_010",
@@ -138,7 +139,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("Without `xferlog_enable=YES` (NO by default, enabled by the sample configuration), uploads and downloads are not logged, leaving no trail of the files read or changed.")
     .with_fix("Set `xferlog_enable=YES`.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_011",
@@ -151,7 +152,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("`pasv_promiscuous=YES` disables the check that the passive data connection comes from the control connection address, letting another host hijack the transfer. `port_promiscuous=YES` allows `PORT` to any address, enabling FTP bounce attacks.")
     .with_fix("Set `pasv_promiscuous=NO` and `port_promiscuous=NO` (the defaults).")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_012",
@@ -164,7 +165,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("`local_umask` sets the permissions of the files created by local users, a umask without the `022` bits makes uploaded files writable by group or others. The default is `077`.")
     .with_fix("Set `local_umask=022` or stricter (`027`, `077`).")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_013",
@@ -177,7 +178,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("Anyone able to write the configuration of a server that starts as root can enable anonymous write access or disable TLS.")
     .with_fix("`chown root:root` the configuration file and `chmod go-w` it.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_014",
@@ -190,7 +191,7 @@ pub fn add_checks() {
     .skip_when(vsftpd::skip_no_vsftpd)
     .with_description("The hybrid post-quantum key exchange groups are only defined for TLS 1.3, a server restricted to older protocols can never negotiate them. RHEL builds add `ssl_tlsv1_3` (YES by default) which must not be set to NO, other builds always enable TLS 1.3 with OpenSSL 1.1.1 or later.")
     .with_fix("Remove `ssl_tlsv1_3=NO`, or set it to YES.")
-    .register();
+    .register(r);
 
     check::Check::new(
         "VSF_015",
@@ -204,5 +205,5 @@ pub fn add_checks() {
     .with_description("Post-quantum key exchange protects the recorded transfers against decryption by a future quantum computer (harvest now, decrypt later). vsftpd has no option to set the key exchange groups, it uses the defaults of the TLS library it is linked against, which only offer an ML-KEM hybrid group (`X25519MLKEM768`) with OpenSSL 3.5+.")
     .with_fix("Upgrade vsftpd and OpenSSL to a release shipping OpenSSL 3.5 or later.")
     .with_link("https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/")
-    .register();
+    .register(r);
 }

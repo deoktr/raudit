@@ -1,0 +1,14 @@
+# id  status  reason (why the check does not pass)
+HAP_001  pass
+HAP_002  pass
+HAP_003  pass
+HAP_004  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM
+HAP_005  pass
+HAP_006  fail     curves without ML-KEM, Ubuntu 24.04 OpenSSL 3.0 cannot offer it
+HAP_007  pass
+HAP_008  pass
+HAP_009  pass
+HAP_010  pass
+HAP_011  pass
+HAP_012  pass
+HAP_013  pass

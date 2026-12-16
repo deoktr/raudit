@@ -1,0 +1,17 @@
+# id  status  reason (why the check does not pass)
+RDS_001  pass
+RDS_002  pass
+RDS_003  pass
+RDS_004  pass
+RDS_005  pass
+RDS_006  pass
+RDS_007  pass
+RDS_008  pass
+RDS_009  fail    ubuntu 24.04 ships OpenSSL 3.0, no ML-KEM
+RDS_010  pass
+RDS_011  fail    ubuntu 24.04 ships OpenSSL 3.0, no ML-KEM (tls-groups unsupported)
+RDS_012  pass
+RDS_013  pass
+RDS_014  pass
+RDS_015  pass
+RDS_016  pass

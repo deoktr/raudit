@@ -1,11 +1,11 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::path::Path;
 use std::process;
 use std::process::Stdio;
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::utils;
 
@@ -15,8 +15,8 @@ static APT_CONFIG: State<AptConfig> = State::new("apt config");
 type AptConfig = HashMap<String, String>;
 
 /// Skip when apt is not installed (no `apt-config` binary or no `/etc/apt`).
-pub fn skip_no_apt() -> bool {
-    utils::which("apt-config").is_none() || !Path::new("/etc/apt").rooted().is_dir()
+pub fn skip_no_apt(ctx: &Ctx) -> bool {
+    utils::which(ctx, "apt-config").is_none() || !Path::new("/etc/apt").rooted(ctx).is_dir()
 }
 
 /// Parse `apt-config dump` command stdout.
@@ -35,8 +35,8 @@ fn parse_apt_config(stdout: String) -> AptConfig {
 }
 
 /// Get apt configuration by running `apt-config dump`.
-fn get_apt_config() -> Result<AptConfig, String> {
-    rootfs::live()?;
+fn get_apt_config(ctx: &Ctx) -> Result<AptConfig, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("apt-config");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["dump"]);
@@ -62,13 +62,13 @@ fn get_apt_config() -> Result<AptConfig, String> {
 }
 
 /// Init apt configuration by running `apt-config dump`.
-pub fn init_apt_config() {
-    APT_CONFIG.init(get_apt_config);
+pub fn init_apt_config(ctx: &Ctx) {
+    APT_CONFIG.init(ctx, || get_apt_config(ctx));
 }
 
 /// Ensure APT is configured correctly.
-pub fn check_apt(key: &str, value: &str) -> check::CheckReturn {
-    APT_CONFIG.with(|config| match config.get(key) {
+pub fn check_apt(ctx: &Ctx, key: &str, value: &str) -> check::CheckReturn {
+    APT_CONFIG.with(ctx, |config| match config.get(key) {
         Some(conf_value) => {
             if conf_value == value {
                 (check::CheckState::Pass, None)
@@ -110,8 +110,8 @@ fn parse_apt_bool(conf_value: &str) -> Option<bool> {
 }
 
 /// Ensure APT is configured correctly, when the key is a boolean.
-pub fn check_apt_bool(key: &str, value: bool) -> check::CheckReturn {
-    APT_CONFIG.with(|config| match config.get(key) {
+pub fn check_apt_bool(ctx: &Ctx, key: &str, value: bool) -> check::CheckReturn {
+    APT_CONFIG.with(ctx, |config| match config.get(key) {
         Some(conf_value) => match parse_apt_bool(conf_value) {
             Some(found) if found == value => (check::CheckState::Pass, None),
             Some(_) => (
@@ -135,9 +135,14 @@ pub fn check_apt_bool(key: &str, value: bool) -> check::CheckReturn {
 
 /// Ensure an APT boolean key has the wanted value, for keys whose built-in
 /// apt default is secure: a key that is not set uses `default`.
-pub fn check_apt_bool_or_default(key: &str, value: bool, default: bool) -> check::CheckReturn {
-    APT_CONFIG.with(|config| match config.get(key) {
-        Some(_) => check_apt_bool(key, value),
+pub fn check_apt_bool_or_default(
+    ctx: &Ctx,
+    key: &str,
+    value: bool,
+    default: bool,
+) -> check::CheckReturn {
+    APT_CONFIG.with(ctx, |config| match config.get(key) {
+        Some(_) => check_apt_bool(ctx, key, value),
         None if default == value => (
             check::CheckState::Pass,
             Some(format!(
@@ -225,16 +230,16 @@ fn parse_deb822_sources_insecure(content: &str) -> Vec<(usize, String)> {
 /// metadata freshness checks (`trusted=yes`, `allow-insecure=yes`,
 /// `check-valid-until=no`...), in `/etc/apt/sources.list` and
 /// `/etc/apt/sources.list.d/*.{list,sources}`.
-pub fn check_sources_insecure_options() -> check::CheckReturn {
+pub fn check_sources_insecure_options(ctx: &Ctx) -> check::CheckReturn {
     let mut found = Vec::new();
-    for file in source_files() {
+    for file in source_files(ctx) {
         let parse: fn(&str) -> Vec<(usize, String)> =
             match file.extension().and_then(|e| e.to_str()) {
                 Some("sources") => parse_deb822_sources_insecure,
                 Some("list") => parse_sources_list_insecure,
                 _ => continue,
             };
-        let Ok(content) = rootfs::read_to_string(&file) else {
+        let Ok(content) = ctx.read_to_string(&file) else {
             continue;
         };
         for (line, option) in parse(&content) {
@@ -251,9 +256,9 @@ pub fn check_sources_insecure_options() -> check::CheckReturn {
 
 /// APT source files, in the order apt reads them: `/etc/apt/sources.list`
 /// then `/etc/apt/sources.list.d/*.{list,sources}`.
-fn source_files() -> Vec<std::path::PathBuf> {
+fn source_files(ctx: &Ctx) -> Vec<std::path::PathBuf> {
     let mut files = vec![std::path::PathBuf::from("/etc/apt/sources.list")];
-    if let Ok(entries) = rootfs::read_dir("/etc/apt/sources.list.d") {
+    if let Ok(entries) = ctx.read_dir("/etc/apt/sources.list.d") {
         let mut entries: Vec<_> = entries
             .flatten()
             .map(|e| e.path())
@@ -371,7 +376,7 @@ fn parse_deb822_sources(content: &str) -> Vec<Source> {
 /// Problem of the `signed-by` value of a source: unset, or naming a keyring
 /// file that does not exist. The value is an inline key, or a list of
 /// keyring paths and key fingerprints.
-fn signed_by_issue(signed_by: Option<&str>) -> Option<String> {
+fn signed_by_issue(ctx: &Ctx, signed_by: Option<&str>) -> Option<String> {
     let Some(signed_by) = signed_by.map(str::trim).filter(|v| !v.is_empty()) else {
         return Some("no `signed-by`, trusts every key of the global keyrings".to_string());
     };
@@ -381,7 +386,7 @@ fn signed_by_issue(signed_by: Option<&str>) -> Option<String> {
     let missing: Vec<&str> = signed_by
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|entry| entry.starts_with('/'))
-        .filter(|path| rootfs::metadata(path).is_err())
+        .filter(|path| ctx.metadata(path).is_err())
         .collect();
     if missing.is_empty() {
         None
@@ -392,18 +397,18 @@ fn signed_by_issue(signed_by: Option<&str>) -> Option<String> {
 
 /// Ensure every APT source is restricted to its signing keys with
 /// `signed-by`, pointing to keyrings that exist.
-pub fn check_sources_signed_by() -> check::CheckReturn {
+pub fn check_sources_signed_by(ctx: &Ctx) -> check::CheckReturn {
     let mut found = Vec::new();
-    for file in source_files() {
+    for file in source_files(ctx) {
         let parse: fn(&str) -> Vec<Source> = match file.extension().and_then(|e| e.to_str()) {
             Some("sources") => parse_deb822_sources,
             _ => parse_sources_list,
         };
-        let Ok(content) = rootfs::read_to_string(&file) else {
+        let Ok(content) = ctx.read_to_string(&file) else {
             continue;
         };
         for source in parse(&content) {
-            if let Some(issue) = signed_by_issue(source.signed_by.as_deref()) {
+            if let Some(issue) = signed_by_issue(ctx, source.signed_by.as_deref()) {
                 found.push(format!(
                     "{}:{}: `{}` {}",
                     file.display(),
@@ -435,14 +440,14 @@ fn periodic_enabled(value: Option<&String>) -> bool {
 /// `unattended-upgrade` program installed, `APT::Periodic::Update-Package-Lists`
 /// and `APT::Periodic::Unattended-Upgrade` enabled, and the daily job run by
 /// `apt-daily-upgrade.timer` or the `/etc/cron.daily/apt-compat` script.
-pub fn check_unattended_upgrades() -> check::CheckReturn {
-    if rootfs::metadata("/usr/bin/unattended-upgrade").is_err() {
+pub fn check_unattended_upgrades(ctx: &Ctx) -> check::CheckReturn {
+    if ctx.metadata("/usr/bin/unattended-upgrade").is_err() {
         return (
             check::CheckState::Fail,
             Some("`unattended-upgrades` is not installed".to_string()),
         );
     }
-    let config = APT_CONFIG.with(|config| {
+    let config = APT_CONFIG.with(ctx, |config| {
         let missing: Vec<&str> = [
             "APT::Periodic::Update-Package-Lists",
             "APT::Periodic::Unattended-Upgrade",
@@ -457,8 +462,8 @@ pub fn check_unattended_upgrades() -> check::CheckReturn {
     if config.0 != check::CheckState::Pass {
         return config;
     }
-    let scheduled = utils::unit_enabled("apt-daily-upgrade.timer")
-        || rootfs::metadata("/etc/cron.daily/apt-compat").is_ok();
+    let scheduled = utils::unit_enabled(ctx, "apt-daily-upgrade.timer")
+        || ctx.metadata("/etc/cron.daily/apt-compat").is_ok();
     utils::pass_or_fail(scheduled, || {
         "`apt-daily-upgrade.timer` is not enabled".to_string()
     })
@@ -502,6 +507,7 @@ debfoo http://d
 
     #[test]
     fn test_parse_deb822_sources() {
+        let ctx = &raudit_core::Ctx::new();
         let sources = parse_deb822_sources(
             "Types: deb
 URIs: http://archive.ubuntu.com/ubuntu/
@@ -533,20 +539,21 @@ URIs: http://unsigned
             Some("/usr/share/keyrings/ubuntu-archive-keyring.gpg")
         );
         assert_eq!(sources[1].uris, "https://inline");
-        assert!(signed_by_issue(sources[1].signed_by.as_deref()).is_none());
+        assert!(signed_by_issue(ctx, sources[1].signed_by.as_deref()).is_none());
         assert_eq!(sources[2].line, 20);
         assert_eq!(sources[2].signed_by, None);
     }
 
     #[test]
     fn test_signed_by_issue() {
-        assert!(signed_by_issue(None).is_some());
-        assert!(signed_by_issue(Some(" ")).is_some());
+        let ctx = &raudit_core::Ctx::new();
+        assert!(signed_by_issue(ctx, None).is_some());
+        assert!(signed_by_issue(ctx, Some(" ")).is_some());
         assert_eq!(
-            signed_by_issue(Some("/nonexistent/raudit.gpg, ABCDEF0123456789")),
+            signed_by_issue(ctx, Some("/nonexistent/raudit.gpg, ABCDEF0123456789")),
             Some("missing keyring `/nonexistent/raudit.gpg`".to_string())
         );
-        assert_eq!(signed_by_issue(Some("ABCDEF0123456789")), None);
+        assert_eq!(signed_by_issue(ctx, Some("ABCDEF0123456789")), None);
     }
 
     #[test]

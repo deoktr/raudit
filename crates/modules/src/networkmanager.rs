@@ -4,11 +4,11 @@
 //! `/etc/NetworkManager/system-connections` and
 //! `/run/NetworkManager/system-connections`.
 
+use raudit_core::Ctx;
 use std::path::PathBuf;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::utils;
 use crate::utils::pass_or_fail as result;
@@ -76,15 +76,16 @@ pub fn parse_keyfile(content: &str) -> Vec<(String, String, String)> {
 static NM_PROFILES: State<Vec<Profile>> = State::new("NetworkManager connection profiles");
 
 /// Skip if NetworkManager is not installed.
-pub fn skip_no_networkmanager() -> bool {
-    utils::which("NetworkManager").is_none()
+pub fn skip_no_networkmanager(ctx: &Ctx) -> bool {
+    utils::which(ctx, "NetworkManager").is_none()
 }
 
-fn read_profiles() -> Result<Vec<Profile>, String> {
+fn read_profiles(ctx: &Ctx) -> Result<Vec<Profile>, String> {
     let mut profiles = Vec::new();
     for dir in PROFILE_DIRS {
-        for path in utils::glob(&format!("{}/*.nmconnection", dir)) {
-            let content = rootfs::read_to_string(&path)
+        for path in utils::glob(ctx, &format!("{}/*.nmconnection", dir)) {
+            let content = ctx
+                .read_to_string(&path)
                 .map_err(|err| format!("failed to read `{}`: {}", path.display(), err))?;
             profiles.push(Profile {
                 path,
@@ -96,12 +97,12 @@ fn read_profiles() -> Result<Vec<Profile>, String> {
 }
 
 /// Init the NetworkManager connection profiles.
-pub fn init_nm_profiles() {
-    NM_PROFILES.init(read_profiles);
+pub fn init_nm_profiles(ctx: &Ctx) {
+    NM_PROFILES.init(ctx, || read_profiles(ctx));
 }
 
-fn check_profiles(failure: impl Fn(&Profile) -> Option<String>) -> check::CheckReturn {
-    NM_PROFILES.with(|profiles| {
+fn check_profiles(ctx: &Ctx, failure: impl Fn(&Profile) -> Option<String>) -> check::CheckReturn {
+    NM_PROFILES.with(ctx, |profiles| {
         let failures: Vec<String> = profiles.iter().filter_map(&failure).collect();
         result(failures.is_empty(), || failures.join(", "))
     })
@@ -110,14 +111,16 @@ fn check_profiles(failure: impl Fn(&Profile) -> Option<String>) -> check::CheckR
 /// Check that the profiles, which may hold Wi-Fi, VPN and 802.1X secrets,
 /// are owned by root and only accessible to it. NetworkManager ignores a
 /// profile that is not.
-pub fn check_profile_permissions() -> check::CheckReturn {
-    check_profiles(|profile| utils::file_failure(&profile.path, true, 0o077))
+pub fn check_profile_permissions(ctx: &Ctx) -> check::CheckReturn {
+    check_profiles(ctx, |profile| {
+        utils::file_failure(ctx, &profile.path, true, 0o077)
+    })
 }
 
 /// Check that no Wi-Fi profile connects to an open, WEP or dynamic WEP
 /// network.
-pub fn check_wifi_security() -> check::CheckReturn {
-    check_profiles(|profile| {
+pub fn check_wifi_security(ctx: &Ctx) -> check::CheckReturn {
+    check_profiles(ctx, |profile| {
         if !profile.is_wifi() {
             return None;
         }
@@ -144,8 +147,8 @@ const TLS_EAP: [&str; 5] = ["tls", "ttls", "peap", "fast", "teap"];
 
 /// Check that the 802.1X profiles using a TLS based EAP method validate
 /// the server certificate, against a CA and a server name.
-pub fn check_8021x_server_validation() -> check::CheckReturn {
-    check_profiles(|profile| {
+pub fn check_8021x_server_validation(ctx: &Ctx) -> check::CheckReturn {
+    check_profiles(ctx, |profile| {
         let section = "802-1x";
         let eap = profile.get(section, "eap")?;
         if !eap

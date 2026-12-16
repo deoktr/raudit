@@ -15,8 +15,8 @@ name = "raudit"
 path = "src/main.rs"
 
 [dependencies]
-raudit-core.workspace = true
-raudit-rules.workspace = true
+log.workspace = true
+raudit.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

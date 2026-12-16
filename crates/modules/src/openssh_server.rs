@@ -1,10 +1,10 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::process;
 use std::process::Stdio;
 
 use raudit_core::check::State;
-use raudit_core::rootfs;
 use raudit_core::{check, log_debug, log_error};
 
 use crate::ps;
@@ -42,13 +42,13 @@ type SshdConfig = HashMap<String, String>;
 type SshdVersion = (u32, u32, u32);
 
 /// Skip if sshd is not installed, or installed but not running.
-pub fn skip_no_sshd() -> bool {
-    if utils::which("sshd").is_none() {
+pub fn skip_no_sshd(ctx: &Ctx) -> bool {
+    if utils::which(ctx, "sshd").is_none() {
         return true;
     }
 
-    ps::init_proc();
-    match ps::is_running("sshd") {
+    ps::init_proc(ctx);
+    match ps::is_running(ctx, "sshd") {
         Ok(is_running) => !is_running,
         Err(err) => {
             log_error!("failed to verify that sshd is running: {}", err);
@@ -73,8 +73,8 @@ fn parse_sshd_config(sshd_t: String) -> SshdConfig {
 }
 
 /// Get the sshd (OpenSSH) configuration by running `sshd -T`.
-fn get_sshd_config() -> Result<SshdConfig, String> {
-    rootfs::live()?;
+fn get_sshd_config(ctx: &Ctx) -> Result<SshdConfig, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("sshd");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["-T"]);
@@ -100,8 +100,8 @@ fn get_sshd_config() -> Result<SshdConfig, String> {
 }
 
 /// Init the sshd (OpenSSH) configuration by running `sshd -T`.
-pub fn init_sshd_config() {
-    SSHD_CONFIG.init(get_sshd_config);
+pub fn init_sshd_config(ctx: &Ctx) {
+    SSHD_CONFIG.init(ctx, || get_sshd_config(ctx));
 }
 
 /// Parse the sshd (OpenSSH) version output.
@@ -137,8 +137,8 @@ pub(crate) fn parse_sshd_version(version_string: &str) -> Option<SshdVersion> {
 }
 
 /// Get the sshd (OpenSSH) version by running `sshd -V`.
-fn get_sshd_version() -> Result<SshdVersion, String> {
-    rootfs::live()?;
+fn get_sshd_version(ctx: &Ctx) -> Result<SshdVersion, String> {
+    ctx.live()?;
     let mut cmd = process::Command::new("sshd");
     cmd.stdin(Stdio::null());
     cmd.args(vec!["-V"]);
@@ -183,8 +183,8 @@ fn get_sshd_version() -> Result<SshdVersion, String> {
 }
 
 /// Init the sshd (OpenSSH) version by running `sshd -V`.
-pub fn init_sshd_version() {
-    SSHD_VERSION.init(get_sshd_version);
+pub fn init_sshd_version(ctx: &Ctx) {
+    SSHD_VERSION.init(ctx, || get_sshd_version(ctx));
 }
 
 /// Version of the installed OpenSSH server, as `(major, minor, patch)`.
@@ -192,14 +192,14 @@ pub fn init_sshd_version() {
 /// Collected on first use, so other modules can compare the running sshd with
 /// the release that introduced or removed an option without declaring a
 /// dependency on [init_sshd_version].
-pub fn sshd_version() -> Result<SshdVersion, String> {
-    init_sshd_version();
-    SSHD_VERSION.try_get().copied()
+pub fn sshd_version(ctx: &Ctx) -> Result<SshdVersion, String> {
+    init_sshd_version(ctx);
+    SSHD_VERSION.try_get(ctx).copied()
 }
 
 /// Skip a check when the installed OpenSSH is older than `version`.
-pub fn skip_sshd_before(version: SshdVersion) -> bool {
-    match is_sshd_version_before(version) {
+pub fn skip_sshd_before(ctx: &Ctx, version: SshdVersion) -> bool {
+    match is_sshd_version_before(ctx, version) {
         Ok(before) => before,
         Err(err) => {
             log_debug!("sshd version not available, keeping the check: {err}");
@@ -213,8 +213,8 @@ pub fn skip_sshd_before(version: SshdVersion) -> bool {
 /// No sshd check is currently limited to older releases, but this completes
 /// the version skip API next to [`skip_sshd_before`].
 #[allow(dead_code)]
-pub fn skip_sshd_since(version: SshdVersion) -> bool {
-    match is_sshd_version_since(version) {
+pub fn skip_sshd_since(ctx: &Ctx, version: SshdVersion) -> bool {
+    match is_sshd_version_since(ctx, version) {
         Ok(since) => since,
         Err(err) => {
             log_debug!("sshd version not available, keeping the check: {err}");
@@ -224,13 +224,13 @@ pub fn skip_sshd_since(version: SshdVersion) -> bool {
 }
 
 /// Check whether the installed OpenSSH is older than `compared`.
-pub fn is_sshd_version_before(compared: SshdVersion) -> Result<bool, String> {
-    Ok(sshd_version()? < compared)
+pub fn is_sshd_version_before(ctx: &Ctx, compared: SshdVersion) -> Result<bool, String> {
+    Ok(sshd_version(ctx)? < compared)
 }
 
 /// Check whether the installed OpenSSH is `compared` or newer.
-pub fn is_sshd_version_since(compared: SshdVersion) -> Result<bool, String> {
-    Ok(sshd_version()? >= compared)
+pub fn is_sshd_version_since(ctx: &Ctx, compared: SshdVersion) -> Result<bool, String> {
+    Ok(sshd_version(ctx)? >= compared)
 }
 
 /// Format an OpenSSH version, `9.6p1`, or `9.2` when the patch level was
@@ -244,8 +244,8 @@ pub(crate) fn format_version((major, minor, patch): SshdVersion) -> String {
 }
 
 /// Check that the installed OpenSSH server is `version` or newer.
-pub fn check_sshd_version_since(version: SshdVersion) -> check::CheckReturn {
-    match sshd_version() {
+pub fn check_sshd_version_since(ctx: &Ctx, version: SshdVersion) -> check::CheckReturn {
+    match sshd_version(ctx) {
         Ok(installed) => {
             if installed >= version {
                 (check::CheckState::Pass, Some(format_version(installed)))
@@ -266,22 +266,22 @@ pub fn check_sshd_version_since(version: SshdVersion) -> check::CheckReturn {
 }
 
 /// Get sshd configuration value from a collected configuration.
-pub fn get_sshd_config_value(key_upper: &str) -> Result<String, String> {
+pub fn get_sshd_config_value(ctx: &Ctx, key_upper: &str) -> Result<String, String> {
     // command `sshd -T` outputs configuration to lowercase
     let kl = key_upper.to_lowercase();
     let key = kl.as_str();
-    match SSHD_CONFIG.try_get()?.get(key) {
+    match SSHD_CONFIG.try_get(ctx)?.get(key) {
         Some(val) => Ok(val.to_string()),
         None => Err(format!("`{}` not found in sshd configuration", key)),
     }
 }
 
 /// Get sshd configuration value from a collected configuration.
-pub fn check_sshd_config(key_upper: &str, value: &str) -> check::CheckReturn {
+pub fn check_sshd_config(ctx: &Ctx, key_upper: &str, value: &str) -> check::CheckReturn {
     // command `sshd -T` outputs configuration to lowercase
     let kl = key_upper.to_lowercase();
     let key = kl.as_str();
-    SSHD_CONFIG.with(|sshd_config| match sshd_config.get(key) {
+    SSHD_CONFIG.with(ctx, |sshd_config| match sshd_config.get(key) {
         Some(val) => {
             if val == value {
                 (check::CheckState::Pass, None)
@@ -298,8 +298,8 @@ pub fn check_sshd_config(key_upper: &str, value: &str) -> check::CheckReturn {
 
 /// Check that sshd shows a pre-authentication banner: `Banner` set to a file,
 /// not `none` (the default).
-pub fn check_sshd_banner() -> check::CheckReturn {
-    SSHD_CONFIG.with(|sshd_config| match sshd_config.get("banner") {
+pub fn check_sshd_banner(ctx: &Ctx) -> check::CheckReturn {
+    SSHD_CONFIG.with(ctx, |sshd_config| match sshd_config.get("banner") {
         Some(val) if val != "none" => (check::CheckState::Pass, Some(format!("`{}`", val))),
         Some(_) => (check::CheckState::Fail, Some("`Banner none`".to_string())),
         None => missing_key("banner"),
@@ -331,11 +331,11 @@ fn missing_key(key: &str) -> check::CheckReturn {
 ///
 /// `allowed` is an "at most" list: algorithms from it may be missing, but any
 /// algorithm not in it makes the check fail.
-pub fn check_sshd_config_algos(key_upper: &str, allowed: &str) -> check::CheckReturn {
+pub fn check_sshd_config_algos(ctx: &Ctx, key_upper: &str, allowed: &str) -> check::CheckReturn {
     // command `sshd -T` outputs configuration to lowercase
     let kl = key_upper.to_lowercase();
     let key = kl.as_str();
-    SSHD_CONFIG.with(|sshd_config| match sshd_config.get(key) {
+    SSHD_CONFIG.with(ctx, |sshd_config| match sshd_config.get(key) {
         Some(val) => utils::check_algos_value(val, allowed),
         None => (
             check::CheckState::Fail,
@@ -349,8 +349,8 @@ pub fn check_sshd_config_algos(key_upper: &str, allowed: &str) -> check::CheckRe
 ///
 /// The path of `sftp-server` is distro dependent, and `internal-sftp` is just
 /// as valid, so only the subsystem name and the `-f`/`-l` options are compared.
-pub fn check_sshd_sftp_subsystem(facility: &str, level: &str) -> check::CheckReturn {
-    SSHD_CONFIG.with(|sshd_config| match sshd_config.get("subsystem") {
+pub fn check_sshd_sftp_subsystem(ctx: &Ctx, facility: &str, level: &str) -> check::CheckReturn {
+    SSHD_CONFIG.with(ctx, |sshd_config| match sshd_config.get("subsystem") {
         Some(val) => check_sftp_subsystem_value(val, facility, level),
         None => (
             check::CheckState::Fail,
@@ -407,8 +407,8 @@ fn check_sftp_subsystem_value(val: &str, facility: &str, level: &str) -> check::
 
 /// Gid of the `ssh_keys` group, which RHEL before 10 gives the private host
 /// keys so `ssh-keysign` can read them.
-fn ssh_keys_gid() -> Option<u32> {
-    let group = rootfs::read_to_string("/etc/group").ok()?;
+fn ssh_keys_gid(ctx: &Ctx) -> Option<u32> {
+    let group = ctx.read_to_string("/etc/group").ok()?;
     parse_group_gid(&group, "ssh_keys")
 }
 
@@ -461,10 +461,10 @@ fn host_key_verdict(
 
 /// Check the private host keys owner (`check_mode` false) or mode
 /// (`check_mode` true), missing keys are ignored.
-pub fn check_host_private_keys(check_mode: bool) -> check::CheckReturn {
-    let ssh_keys = ssh_keys_gid();
+pub fn check_host_private_keys(ctx: &Ctx, check_mode: bool) -> check::CheckReturn {
+    let ssh_keys = ssh_keys_gid(ctx);
     for key in HOST_PRIVATE_KEYS {
-        let metadata = match rootfs::metadata(key) {
+        let metadata = match ctx.metadata(key) {
             Ok(metadata) => metadata,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
             Err(err) => return (check::CheckState::Warning, Some(format!("{key}: {err}"))),

@@ -1,0 +1,8 @@
+# id  status  reason (why the check does not pass)
+SEL_001  fail
+SEL_002  fail
+SEL_003  fail
+SEL_004  pass
+SEL_005  pass
+SEL_006  pass
+SEL_007  pass

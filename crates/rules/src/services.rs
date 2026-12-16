@@ -6,23 +6,24 @@
 //! meant to provide.
 
 use raudit_core::check;
+use raudit_core::check::Registry;
 use raudit_core::check::Severity;
 use raudit_modules::services;
 
 /// Register a check that none of the units is enabled.
 macro_rules! service {
-    ($id:literal, $title:literal, $severity:ident, [$($tag:literal),*], [$($unit:literal),+], $description:literal $(,)?) => {
+    ($r:ident, $id:literal, $title:literal, $severity:ident, [$($tag:literal),*], [$($unit:literal),+], $description:literal $(,)?) => {
         check::Check::new(
             $id,
             $title,
             Severity::$severity,
             vec!["services", $($tag),*],
-            || services::check_disabled(&[$($unit),+]),
+            |ctx| services::check_disabled(ctx, &[$($unit),+]),
             vec![],
         )
         .with_description($description)
         .with_fix(&fix(&[$($unit),+]))
-        .register();
+        .register($r);
     };
 }
 
@@ -34,8 +35,9 @@ fn fix(units: &[&str]) -> String {
     )
 }
 
-pub fn add_checks() {
+pub fn add_checks(r: &mut Registry) {
     service!(
+        r,
         "SVC_001",
         "Avahi daemon is not enabled",
         Medium,
@@ -45,6 +47,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_002",
         "CUPS print server is not enabled",
         Medium,
@@ -54,6 +57,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_003",
         "rpcbind is not enabled",
         Medium,
@@ -63,6 +67,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_004",
         "NFS server is not enabled",
         Medium,
@@ -72,6 +77,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_005",
         "Samba server is not enabled",
         Medium,
@@ -81,6 +87,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_006",
         "SNMP daemon is not enabled",
         Medium,
@@ -90,6 +97,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_007",
         "Telnet, rsh, rlogin and rexec servers are not enabled",
         High,
@@ -107,6 +115,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_008",
         "TFTP server is not enabled",
         Medium,
@@ -116,6 +125,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_009",
         "DHCP server is not enabled",
         Low,
@@ -132,6 +142,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_010",
         "DNS server is not enabled",
         Low,
@@ -141,6 +152,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_011",
         "FTP server is not enabled",
         Medium,
@@ -150,6 +162,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_012",
         "LDAP server is not enabled",
         Low,
@@ -159,6 +172,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_013",
         "Mail delivery server is not enabled",
         Low,
@@ -168,6 +182,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_014",
         "NIS server is not enabled",
         High,
@@ -177,6 +192,7 @@ pub fn add_checks() {
     );
 
     service!(
+        r,
         "SVC_015",
         "Bluetooth service is not enabled",
         Low,

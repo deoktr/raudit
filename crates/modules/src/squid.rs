@@ -1,12 +1,12 @@
 //! Squid proxy configuration collection.
 
+use raudit_core::Ctx;
 use std::collections::{HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -58,8 +58,8 @@ static SQUID_CONFIG: State<SquidConfig> = State::new("squid configuration");
 static SQUID_TLS_LIBRARY: State<TlsLibrary> = State::new("squid TLS library");
 
 /// Skip if Squid is not installed.
-pub fn skip_no_squid() -> bool {
-    utils::which("squid").is_none()
+pub fn skip_no_squid(ctx: &Ctx) -> bool {
+    utils::which(ctx, "squid").is_none()
 }
 
 /// Parse a configuration file content into `config`. Lines ending with `\`
@@ -109,8 +109,9 @@ fn parse_squid_config(
     }
 }
 
-fn get_squid_config() -> Result<SquidConfig, String> {
-    let content = rootfs::read_to_string(SQUID_CONF_PATH)
+fn get_squid_config(ctx: &Ctx) -> Result<SquidConfig, String> {
+    let content = ctx
+        .read_to_string(SQUID_CONF_PATH)
         .map_err(|err| format!("failed to read {:?}: {}", SQUID_CONF_PATH, err))?;
     let mut config = SquidConfig::default();
     parse_squid_config(
@@ -118,9 +119,9 @@ fn get_squid_config() -> Result<SquidConfig, String> {
         &content,
         &mut config,
         &|pattern| {
-            utils::glob(pattern)
+            utils::glob(ctx, pattern)
                 .into_iter()
-                .filter_map(|path| rootfs::read_to_string(&path).ok().map(|c| (path, c)))
+                .filter_map(|path| ctx.read_to_string(&path).ok().map(|c| (path, c)))
                 .collect()
         },
         0,
@@ -129,8 +130,8 @@ fn get_squid_config() -> Result<SquidConfig, String> {
 }
 
 /// Init the Squid configuration.
-pub fn init_squid_config() {
-    SQUID_CONFIG.init(get_squid_config);
+pub fn init_squid_config(ctx: &Ctx) {
+    SQUID_CONFIG.init(ctx, || get_squid_config(ctx));
 }
 
 impl SquidConfig {
@@ -253,8 +254,8 @@ fn result_list(failures: Vec<String>) -> check::CheckReturn {
 /// Check that the last `http_access` rule is `deny all`. When no rule
 /// matches, Squid applies the opposite of the last rule action, a final
 /// `deny` rule then allows everything else.
-pub fn check_deny_all_last() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_deny_all_last(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let rules = config.access_rules();
         let Some(last) = rules.last() else {
             return (
@@ -269,8 +270,8 @@ pub fn check_deny_all_last() -> check::CheckReturn {
 }
 
 /// Check that no `http_access allow` rule matches every client.
-pub fn check_no_allow_all() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_no_allow_all(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let any = config.any_source_acls();
         result_list(
             config
@@ -291,8 +292,8 @@ fn first_allow(rules: &[AccessRule]) -> usize {
 
 /// Check that `CONNECT` is denied to ports outside the SSL ports, before
 /// any rule allows a client.
-pub fn check_connect_restricted() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_connect_restricted(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let rules = config.access_rules();
         let methods = config.acls();
         let connect: HashSet<&str> = methods
@@ -320,8 +321,8 @@ pub fn check_connect_restricted() -> check::CheckReturn {
 
 /// Check that requests to ports outside the safe ports are denied, before
 /// any rule allows a client.
-pub fn check_unsafe_ports_denied() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_unsafe_ports_denied(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let rules = config.access_rules();
         let ports = config.acls_of_type("port");
         let guarded = rules[..first_allow(&rules)].iter().any(|rule| {
@@ -340,8 +341,8 @@ pub fn check_unsafe_ports_denied() -> check::CheckReturn {
 /// Check that the cache manager is only reachable from localhost: every rule
 /// before `deny manager` that could match a manager request is restricted to
 /// loopback clients.
-pub fn check_manager_restricted() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_manager_restricted(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let localhost = config.localhost_acls();
         for rule in config.access_rules() {
             if !rule.allow {
@@ -368,8 +369,8 @@ pub fn check_manager_restricted() -> check::CheckReturn {
 }
 
 /// Check that Squid hides its version in error pages and headers.
-pub fn check_suppress_version() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_suppress_version(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let current = config.last("httpd_suppress_version_string");
         result(
             current.is_some_and(|v| v.first().is_some_and(|v| v.eq_ignore_ascii_case("on"))),
@@ -384,8 +385,8 @@ pub fn check_suppress_version() -> check::CheckReturn {
 }
 
 /// Check that the `Via` header is not added to requests and replies.
-pub fn check_via_off() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_via_off(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let current = config.last("via");
         result(
             current.is_some_and(|v| v.first().is_some_and(|v| v.eq_ignore_ascii_case("off"))),
@@ -400,8 +401,8 @@ pub fn check_via_off() -> check::CheckReturn {
 }
 
 /// Check that client addresses are not leaked in `X-Forwarded-For`.
-pub fn check_forwarded_for() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_forwarded_for(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let current = config.last("forwarded_for").and_then(|v| v.first());
         result(
             current.is_some_and(|v| {
@@ -421,13 +422,13 @@ pub fn check_forwarded_for() -> check::CheckReturn {
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         result_list(
             config
                 .files
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => {
                         let mode = metadata.mode() & 0o7777;
                         if metadata.uid() != 0 {
@@ -485,8 +486,8 @@ fn listener_name(d: &Directive) -> String {
 }
 
 /// Check that TLS listeners refuse protocols older than TLS 1.2.
-pub fn check_listener_min_tls() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_listener_min_tls(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let listeners = tls_listeners(config);
         if listeners.is_empty() {
             return (check::CheckState::Pass, Some("no TLS listener".to_string()));
@@ -503,8 +504,8 @@ pub fn check_listener_min_tls() -> check::CheckReturn {
 
 /// Check that connections to origin servers refuse protocols older than
 /// TLS 1.2.
-pub fn check_outgoing_min_tls() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_outgoing_min_tls(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let current = config.last("tls_outgoing_options");
         result(
             current.is_some_and(|args| min_tls12(args, "min-version")),
@@ -520,8 +521,8 @@ pub fn check_outgoing_min_tls() -> check::CheckReturn {
 }
 
 /// Check that origin server certificates are verified.
-pub fn check_outgoing_verify() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_outgoing_verify(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let mut failures = Vec::new();
         for name in ["tls_outgoing_options", "sslproxy_flags"] {
             if let Some(args) = config.last(name) {
@@ -552,8 +553,8 @@ pub fn check_outgoing_verify() -> check::CheckReturn {
 }
 
 /// Check that no TLS listener nor outgoing connection enables a weak cipher.
-pub fn check_no_weak_ciphers() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_no_weak_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let mut failures = Vec::new();
         for d in tls_listeners(config) {
             if let Some(ciphers) = option(&d.args, "tls-cipher").or(option(&d.args, "cipher")) {
@@ -594,8 +595,8 @@ fn no_tls13(args: &[String]) -> bool {
 
 /// Check that no TLS listener nor outgoing connection disables TLS 1.3, the
 /// hybrid ML-KEM groups only exist in it.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let mut failures: Vec<String> = tls_listeners(config)
             .into_iter()
             .filter(|d| no_tls13(&d.args))
@@ -609,18 +610,18 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
 }
 
 /// Get the TLS library `squid` is linked against.
-fn get_squid_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library("squid")
+fn get_squid_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library(ctx, "squid")
 }
 
 /// Init the TLS library Squid runs with.
-pub fn init_squid_tls_library() {
-    SQUID_TLS_LIBRARY.init(get_squid_tls_library);
+pub fn init_squid_tls_library(ctx: &Ctx) {
+    SQUID_TLS_LIBRARY.init(ctx, || get_squid_tls_library(ctx));
 }
 
 /// Check that Squid runs with a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    SQUID_TLS_LIBRARY.with(|library| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_TLS_LIBRARY.with(ctx, |library| {
         if library.supports_mlkem() {
             (check::CheckState::Pass, Some(library.name()))
         } else {
@@ -648,13 +649,13 @@ fn dh_curve(args: &[String]) -> Option<&str> {
 /// Check that every TLS listener offers an ML-KEM hybrid group: a curve
 /// forced with `tls-dh=` replaces the TLS library group list, otherwise the
 /// library defaults apply.
-pub fn check_groups_pqc() -> check::CheckReturn {
-    SQUID_CONFIG.with(|config| {
+pub fn check_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
+    SQUID_CONFIG.with(ctx, |config| {
         let listeners = tls_listeners(config);
         if listeners.is_empty() {
             return (check::CheckState::Pass, Some("no TLS listener".to_string()));
         }
-        let library = SQUID_TLS_LIBRARY.try_get().ok();
+        let library = SQUID_TLS_LIBRARY.try_get(ctx).ok();
         result_list(
             listeners
                 .into_iter()
@@ -761,8 +762,9 @@ http_access deny all
 
     #[test]
     fn test_expand_include_literal() {
+        let ctx = &raudit_core::Ctx::new();
         assert_eq!(
-            utils::glob("/etc/squid/extra.conf"),
+            utils::glob(ctx, "/etc/squid/extra.conf"),
             vec![PathBuf::from("/etc/squid/extra.conf")]
         );
     }

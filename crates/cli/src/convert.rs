@@ -2,7 +2,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use raudit_core::html::{self, HtmlReport};
+use raudit::__cli::html::{self, HtmlReport};
 
 /// Convert one or more OCSF JSON files into a single HTML report.
 pub fn convert_reports(inputs: &[PathBuf], timestamp: i64) -> Result<String, String> {

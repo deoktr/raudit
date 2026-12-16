@@ -1,14 +1,14 @@
 //! Redis server configuration and TLS library collection.
 
+use raudit_core::Ctx;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -28,8 +28,8 @@ static REDIS_CONFIG_FILES: State<Vec<PathBuf>> = State::new("redis configuration
 static REDIS_TLS_LIBRARY: State<TlsLibrary> = State::new("redis TLS library");
 
 /// Skip if Redis is not installed.
-pub fn skip_no_redis() -> bool {
-    utils::which("redis-server").is_none()
+pub fn skip_no_redis(ctx: &Ctx) -> bool {
+    utils::which(ctx, "redis-server").is_none()
 }
 
 /// Split a configuration line in arguments, honoring single and double
@@ -106,12 +106,13 @@ fn parse_redis_config(
 
 /// Read the first existing Redis configuration file, return it with the
 /// list of files read.
-fn read_redis_config() -> Result<(RedisConfig, Vec<PathBuf>), String> {
+fn read_redis_config(ctx: &Ctx) -> Result<(RedisConfig, Vec<PathBuf>), String> {
     let path = REDIS_CONF_PATHS
         .iter()
-        .find(|path| Path::new(path).rooted().is_file())
+        .find(|path| Path::new(path).rooted(ctx).is_file())
         .ok_or_else(|| format!("no configuration file in: {}", REDIS_CONF_PATHS.join(", ")))?;
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read {:?}: {}", path, err))?;
 
     let files = RefCell::new(vec![PathBuf::from(path)]);
@@ -120,7 +121,7 @@ fn read_redis_config() -> Result<(RedisConfig, Vec<PathBuf>), String> {
         &content,
         &mut config,
         &|include| {
-            let content = rootfs::read_to_string(include).ok()?;
+            let content = ctx.read_to_string(include).ok()?;
             files.borrow_mut().push(PathBuf::from(include));
             Some(content)
         },
@@ -132,27 +133,27 @@ fn read_redis_config() -> Result<(RedisConfig, Vec<PathBuf>), String> {
     Ok((config, files))
 }
 
-fn get_redis_config() -> Result<RedisConfig, String> {
-    read_redis_config().map(|(config, _)| config)
+fn get_redis_config(ctx: &Ctx) -> Result<RedisConfig, String> {
+    read_redis_config(ctx).map(|(config, _)| config)
 }
 
-fn get_redis_config_files() -> Result<Vec<PathBuf>, String> {
-    read_redis_config().map(|(_, files)| files)
+fn get_redis_config_files(ctx: &Ctx) -> Result<Vec<PathBuf>, String> {
+    read_redis_config(ctx).map(|(_, files)| files)
 }
 
 /// Init the Redis configuration.
-pub fn init_redis_config() {
-    REDIS_CONFIG.init(get_redis_config);
+pub fn init_redis_config(ctx: &Ctx) {
+    REDIS_CONFIG.init(ctx, || get_redis_config(ctx));
 }
 
 /// Init the list of Redis configuration files.
-pub fn init_redis_config_files() {
-    REDIS_CONFIG_FILES.init(get_redis_config_files);
+pub fn init_redis_config_files(ctx: &Ctx) {
+    REDIS_CONFIG_FILES.init(ctx, || get_redis_config_files(ctx));
 }
 
 /// Uid of the `redis` user from `/etc/passwd`.
-fn redis_uid() -> Option<u32> {
-    rootfs::read_to_string("/etc/passwd")
+fn redis_uid(ctx: &Ctx) -> Option<u32> {
+    ctx.read_to_string("/etc/passwd")
         .ok()?
         .lines()
         .find_map(|line| {
@@ -186,13 +187,13 @@ fn result_list(failures: Vec<String>) -> check::CheckReturn {
 }
 
 /// Check the owner and permissions of the configuration files.
-pub fn check_config_permissions() -> check::CheckReturn {
-    let server_uid = redis_uid();
-    REDIS_CONFIG_FILES.with(|files| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    let server_uid = redis_uid(ctx);
+    REDIS_CONFIG_FILES.with(ctx, |files| {
         result_list(
             files
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => config_file_failure(
                         path,
                         metadata.uid(),
@@ -208,8 +209,8 @@ pub fn check_config_permissions() -> check::CheckReturn {
 
 /// Check that the TLS private key files are not accessible by other users,
 /// nor writable by their group.
-pub fn check_key_permissions() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
         let mut paths: Vec<&str> = ["tls-key-file", "tls-client-key-file"]
             .iter()
             .filter_map(|name| value(config, name))
@@ -219,7 +220,7 @@ pub fn check_key_permissions() -> check::CheckReturn {
         result_list(
             paths
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => {
                         let mode = metadata.mode() & 0o777;
                         (mode & 0o037 != 0)
@@ -249,11 +250,11 @@ fn tls_enabled(config: &RedisConfig) -> bool {
 
 /// Run `checker` on the configuration of a server with TLS enabled, fail
 /// when TLS is disabled since no setting can then apply.
-fn with_tls<F>(checker: F) -> check::CheckReturn
+fn with_tls<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: FnOnce(&RedisConfig) -> check::CheckReturn,
 {
-    REDIS_CONFIG.with(|config| {
+    REDIS_CONFIG.with(ctx, |config| {
         if tls_enabled(config) {
             checker(config)
         } else {
@@ -274,13 +275,15 @@ fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn
 }
 
 /// Check that a TLS listener is configured.
-pub fn check_tls_enabled() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| result(tls_enabled(config), || "`tls-port` is not set".to_string()))
+pub fn check_tls_enabled(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
+        result(tls_enabled(config), || "`tls-port` is not set".to_string())
+    })
 }
 
 /// Check that the plaintext listener is disabled, `port` defaults to 6379.
-pub fn check_plaintext_disabled() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| {
+pub fn check_plaintext_disabled(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
         let port = value(config, "port");
         result(!port_enabled(port, true), || {
             format!("plaintext port `{}` is open", port.unwrap_or("6379"))
@@ -298,8 +301,8 @@ fn protocols(config: &RedisConfig) -> Vec<String> {
 }
 
 /// Check that no protocol older than TLS 1.2 is enabled.
-pub fn check_no_weak_protocols() -> check::CheckReturn {
-    with_tls(|config| {
+pub fn check_no_weak_protocols(ctx: &Ctx) -> check::CheckReturn {
+    with_tls(ctx, |config| {
         let weak: Vec<String> = protocols(config)
             .into_iter()
             .filter(|protocol| {
@@ -315,8 +318,8 @@ pub fn check_no_weak_protocols() -> check::CheckReturn {
 }
 
 /// Check that TLS 1.3 is enabled, the hybrid ML-KEM groups only exist in it.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    with_tls(|config| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    with_tls(ctx, |config| {
         let protocols = protocols(config);
         result(
             protocols.iter().any(|p| p.eq_ignore_ascii_case("TLSv1.3")),
@@ -327,8 +330,8 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
 
 /// Check that the TLS 1.2 cipher list enables no weak cipher, unset uses
 /// the OpenSSL defaults which exclude them.
-pub fn check_no_weak_ciphers() -> check::CheckReturn {
-    with_tls(|config| {
+pub fn check_no_weak_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    with_tls(ctx, |config| {
         let weak = value(config, "tls-ciphers")
             .map(weak_ciphers)
             .unwrap_or_default();
@@ -339,8 +342,8 @@ pub fn check_no_weak_ciphers() -> check::CheckReturn {
 }
 
 /// Check that the server cipher preference is used.
-pub fn check_prefer_server_ciphers() -> check::CheckReturn {
-    with_tls(|config| {
+pub fn check_prefer_server_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    with_tls(ctx, |config| {
         let current = value(config, "tls-prefer-server-ciphers");
         result(
             current.is_some_and(|v| v.eq_ignore_ascii_case("yes")),
@@ -355,8 +358,8 @@ pub fn check_prefer_server_ciphers() -> check::CheckReturn {
 }
 
 /// Check that clients must present a certificate, the default.
-pub fn check_auth_clients() -> check::CheckReturn {
-    with_tls(|config| {
+pub fn check_auth_clients(ctx: &Ctx) -> check::CheckReturn {
+    with_tls(ctx, |config| {
         let current = value(config, "tls-auth-clients").unwrap_or("yes");
         result(current.eq_ignore_ascii_case("yes"), || {
             format!("`tls-auth-clients` is `{}`", current)
@@ -366,8 +369,8 @@ pub fn check_auth_clients() -> check::CheckReturn {
 
 /// Check that a replica connects to its master with TLS, passes when the
 /// server is not a replica.
-pub fn check_tls_replication() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| {
+pub fn check_tls_replication(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
         let master = value(config, "replicaof").or(value(config, "slaveof"));
         let Some(master) = master else {
             return (check::CheckState::Pass, Some("not a replica".to_string()));
@@ -381,8 +384,8 @@ pub fn check_tls_replication() -> check::CheckReturn {
 }
 
 /// Check that the cluster bus uses TLS, passes when cluster mode is off.
-pub fn check_tls_cluster() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| {
+pub fn check_tls_cluster(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
         if !value(config, "cluster-enabled").is_some_and(|v| v.eq_ignore_ascii_case("yes")) {
             return (
                 check::CheckState::Pass,
@@ -398,8 +401,8 @@ pub fn check_tls_cluster() -> check::CheckReturn {
 }
 
 /// Check that protected mode is not disabled, it is on by default.
-pub fn check_protected_mode() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| {
+pub fn check_protected_mode(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
         let current = value(config, "protected-mode").unwrap_or("yes");
         result(current.eq_ignore_ascii_case("yes"), || {
             format!("`protected-mode` is `{}`", current)
@@ -416,8 +419,8 @@ fn wildcard_binds(bind: &str) -> Vec<&str> {
 }
 
 /// Check that Redis binds to specific addresses, unset listens everywhere.
-pub fn check_bind() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| match value(config, "bind") {
+pub fn check_bind(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| match value(config, "bind") {
         None => (
             check::CheckState::Fail,
             Some("`bind` is not set, listening on every interface".to_string()),
@@ -471,11 +474,11 @@ fn default_user_rules(lines: &str) -> Vec<&str> {
 /// Check that clients must authenticate: `requirepass` or an ACL disabling
 /// the passwordless `default` user. An `aclfile` replaces the `user`
 /// directives.
-pub fn check_authentication() -> check::CheckReturn {
-    REDIS_CONFIG.with(|config| {
+pub fn check_authentication(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_CONFIG.with(ctx, |config| {
         let requirepass = value(config, "requirepass").is_some_and(|p| !p.is_empty());
         let acl = match value(config, "aclfile") {
-            Some(path) => match rootfs::read_to_string(path) {
+            Some(path) => match ctx.read_to_string(path) {
                 Ok(content) => content,
                 Err(err) => {
                     return (
@@ -494,18 +497,18 @@ pub fn check_authentication() -> check::CheckReturn {
 }
 
 /// Get the TLS library `redis-server` is linked against.
-fn get_redis_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library("redis-server")
+fn get_redis_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library(ctx, "redis-server")
 }
 
 /// Init the TLS library Redis runs with.
-pub fn init_redis_tls_library() {
-    REDIS_TLS_LIBRARY.init(get_redis_tls_library);
+pub fn init_redis_tls_library(ctx: &Ctx) {
+    REDIS_TLS_LIBRARY.init(ctx, || get_redis_tls_library(ctx));
 }
 
 /// Check that Redis runs with a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    REDIS_TLS_LIBRARY.with(|library| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    REDIS_TLS_LIBRARY.with(ctx, |library| {
         if library.supports_mlkem() {
             (check::CheckState::Pass, Some(library.name()))
         } else {
@@ -522,13 +525,13 @@ pub fn check_tls_library_pqc() -> check::CheckReturn {
 
 /// Check that the key exchange groups offer an ML-KEM hybrid group, an unset
 /// `tls-groups` uses the TLS library defaults.
-pub fn check_groups_pqc() -> check::CheckReturn {
-    with_tls(|config| match value(config, "tls-groups") {
+pub fn check_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
+    with_tls(ctx, |config| match value(config, "tls-groups") {
         Some(groups) => result(curve_list_has_mlkem(groups), || {
             format!("no ML-KEM hybrid group in `tls-groups {}`", groups)
         }),
         None => {
-            let library = REDIS_TLS_LIBRARY.try_get().ok();
+            let library = REDIS_TLS_LIBRARY.try_get(ctx).ok();
             result(library.is_some_and(TlsLibrary::mlkem_by_default), || {
                 format!(
                     "`tls-groups` unset and `{}` offers no ML-KEM hybrid group by default",

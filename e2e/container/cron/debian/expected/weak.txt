@@ -1,0 +1,27 @@
+# id  status  reason (why the check does not pass)
+CRN_003  fail
+CRN_004  fail
+CRN_005  fail
+CRN_006  fail
+CRN_007  fail
+CRN_008  fail
+CRN_009  fail
+CRN_010  fail
+CRN_011  fail
+CRN_012  fail
+CRN_013  fail
+CRN_014  fail
+CRN_015  fail
+CRN_016  fail
+CRN_017  fail
+CRN_018  fail
+CRN_019  fail
+CRN_020  fail
+CRN_021  fail
+CRN_022  fail
+CRN_023  fail
+CRN_024  fail
+CRN_025  fail
+CRN_026  fail
+CRN_027  fail
+CRN_028  fail

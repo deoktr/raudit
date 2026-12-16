@@ -1,9 +1,9 @@
+use raudit_core::Ctx;
 use std::path::Path;
 use std::process::{self, Stdio};
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use raudit_core::{log_debug, log_trace};
 
 use crate::utils;
@@ -57,20 +57,21 @@ fn parse_kernel_params(cmdline: &str) -> KernelParams {
 }
 
 /// Get kernel params by reading from `/proc/cmdline`.
-fn get_kernel_params() -> Result<KernelParams, String> {
-    let content = rootfs::read_to_string(CMDLINE_PATH)
+fn get_kernel_params(ctx: &Ctx) -> Result<KernelParams, String> {
+    let content = ctx
+        .read_to_string(CMDLINE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", CMDLINE_PATH, err))?;
     Ok(parse_kernel_params(&content))
 }
 
 /// Init kernel params by reading from `/proc/cmdline`.
-pub fn init_kernel_params() {
-    KERNEL_PARAMS.init(get_kernel_params)
+pub fn init_kernel_params(ctx: &Ctx) {
+    KERNEL_PARAMS.init(ctx, || get_kernel_params(ctx))
 }
 
 /// Get kernel params presence from a collected configuration.
-pub fn check_kernel_params(variable: &str) -> check::CheckReturn {
-    KERNEL_PARAMS.with(|kparams| {
+pub fn check_kernel_params(ctx: &Ctx, variable: &str) -> check::CheckReturn {
+    KERNEL_PARAMS.with(ctx, |kparams| {
         if kparams.contains(&variable.to_string()) {
             (check::CheckState::Pass, None)
         } else {
@@ -80,8 +81,8 @@ pub fn check_kernel_params(variable: &str) -> check::CheckReturn {
 }
 
 /// Get kernel params absence from a collected configuration.
-pub fn check_kernel_params_absent(variable: &str) -> check::CheckReturn {
-    KERNEL_PARAMS.with(|kparams| match find_kernel_param(kparams, variable) {
+pub fn check_kernel_params_absent(ctx: &Ctx, variable: &str) -> check::CheckReturn {
+    KERNEL_PARAMS.with(ctx, |kparams| match find_kernel_param(kparams, variable) {
         None => (check::CheckState::Pass, None),
         Some(param) => (
             check::CheckState::Fail,
@@ -108,8 +109,12 @@ fn kernel_param_value(param: &str) -> &str {
 /// Ensure a kernel param is present with one of the accepted values.
 ///
 /// For parameters where several values are hardened enough.
-pub fn check_kernel_params_value_in(variable: &str, allowed: &[&str]) -> check::CheckReturn {
-    KERNEL_PARAMS.with(|kparams| match find_kernel_param(kparams, variable) {
+pub fn check_kernel_params_value_in(
+    ctx: &Ctx,
+    variable: &str,
+    allowed: &[&str],
+) -> check::CheckReturn {
+    KERNEL_PARAMS.with(ctx, |kparams| match find_kernel_param(kparams, variable) {
         None => (check::CheckState::Fail, Some("param absent".to_string())),
         Some(param) if allowed.contains(&kernel_param_value(param)) => {
             (check::CheckState::Pass, None)
@@ -130,8 +135,8 @@ pub fn check_kernel_params_value_in(variable: &str, allowed: &[&str]) -> check::
 
 /// Ensure a numeric kernel param is present with a value of at least `min`,
 /// the last occurrence winning like the kernel parses them.
-pub fn check_kernel_params_value_min(variable: &str, min: u64) -> check::CheckReturn {
-    KERNEL_PARAMS.with(|kparams| {
+pub fn check_kernel_params_value_min(ctx: &Ctx, variable: &str, min: u64) -> check::CheckReturn {
+    KERNEL_PARAMS.with(ctx, |kparams| {
         let param = kparams.iter().rev().find(|param| {
             param
                 .strip_prefix(variable)
@@ -155,8 +160,12 @@ pub fn check_kernel_params_value_min(variable: &str, min: u64) -> check::CheckRe
 }
 
 /// Ensure a kernel param does not carry one of the values disabling a feature.
-pub fn check_kernel_params_value_absent(variable: &str, forbidden: &[&str]) -> check::CheckReturn {
-    KERNEL_PARAMS.with(|kparams| match find_kernel_param(kparams, variable) {
+pub fn check_kernel_params_value_absent(
+    ctx: &Ctx,
+    variable: &str,
+    forbidden: &[&str],
+) -> check::CheckReturn {
+    KERNEL_PARAMS.with(ctx, |kparams| match find_kernel_param(kparams, variable) {
         None => (check::CheckState::Pass, None),
         Some(param) if forbidden.contains(&kernel_param_value(param)) => (
             check::CheckState::Fail,
@@ -181,8 +190,9 @@ fn parse_kernel_version(version: &str) -> Option<KernelVersion> {
 }
 
 /// Init kernel version by reading `/proc/sys/kernel/osrelease`.
-fn get_kernel_version() -> Result<KernelVersion, String> {
-    let content = rootfs::read_to_string(OSRELEASE_PATH)
+fn get_kernel_version(ctx: &Ctx) -> Result<KernelVersion, String> {
+    let content = ctx
+        .read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", OSRELEASE_PATH, err))?;
     match parse_kernel_version(content.trim()) {
         Some(v) => {
@@ -198,8 +208,8 @@ fn get_kernel_version() -> Result<KernelVersion, String> {
 }
 
 /// Init kernel version by reading `/proc/sys/kernel/osrelease`.
-pub fn init_kernel_version() {
-    KERNEL_VERSION.init(get_kernel_version);
+pub fn init_kernel_version(ctx: &Ctx) {
+    KERNEL_VERSION.init(ctx, || get_kernel_version(ctx));
 }
 
 /// Version of the running kernel, as `(major, minor, patch)`.
@@ -207,14 +217,14 @@ pub fn init_kernel_version() {
 /// Collected on first use, so other modules can compare the running kernel with
 /// the release that introduced or removed a feature without declaring a
 /// dependency on [init_kernel_version].
-pub fn kernel_version() -> Result<KernelVersion, String> {
-    init_kernel_version();
-    KERNEL_VERSION.try_get().copied()
+pub fn kernel_version(ctx: &Ctx) -> Result<KernelVersion, String> {
+    init_kernel_version(ctx);
+    KERNEL_VERSION.try_get(ctx).copied()
 }
 
 /// Apply `skip` to the version of the running kernel.
-fn skip_on_kernel_version(skip: impl FnOnce(KernelVersion) -> bool) -> bool {
-    match kernel_version() {
+fn skip_on_kernel_version(ctx: &Ctx, skip: impl FnOnce(KernelVersion) -> bool) -> bool {
+    match kernel_version(ctx) {
         Ok(version) => skip(version),
         Err(err) => {
             log_debug!("kernel version not available, keeping the check: {err}");
@@ -224,13 +234,13 @@ fn skip_on_kernel_version(skip: impl FnOnce(KernelVersion) -> bool) -> bool {
 }
 
 /// Skip a check when the running kernel is older than `version`.
-pub fn skip_kernel_before(version: KernelVersion) -> bool {
-    skip_on_kernel_version(|running| running < version)
+pub fn skip_kernel_before(ctx: &Ctx, version: KernelVersion) -> bool {
+    skip_on_kernel_version(ctx, |running| running < version)
 }
 
 /// Skip a check when the running kernel is `version` or newer.
-pub fn skip_kernel_since(version: (u32, u32, u32)) -> bool {
-    skip_on_kernel_version(|running| running >= version)
+pub fn skip_kernel_since(ctx: &Ctx, version: (u32, u32, u32)) -> bool {
+    skip_on_kernel_version(ctx, |running| running >= version)
 }
 
 /// Interpret the result of `needs-restarting -r`: exit status 0 when no reboot
@@ -260,13 +270,13 @@ fn parse_needs_restarting(code: Option<i32>, stdout: &str, stderr: &str) -> chec
 
 /// Ask dnf/yum whether a reboot is required with `needs-restarting -r` (RHEL,
 /// Fedora, ...), `None` when the tool is not installed.
-fn needs_restarting() -> Option<check::CheckReturn> {
-    if !rootfs::is_live() {
+fn needs_restarting(ctx: &Ctx) -> Option<check::CheckReturn> {
+    if !ctx.is_live() {
         return None;
     }
-    let mut cmd = if utils::which("needs-restarting").is_some() {
+    let mut cmd = if utils::which(ctx, "needs-restarting").is_some() {
         process::Command::new("needs-restarting")
-    } else if utils::which("dnf").is_some() {
+    } else if utils::which(ctx, "dnf").is_some() {
         let mut cmd = process::Command::new("dnf");
         cmd.arg("needs-restarting");
         cmd
@@ -292,15 +302,17 @@ fn needs_restarting() -> Option<check::CheckReturn> {
 ///
 /// Debian and Ubuntu write `/var/run/reboot-required`, RHEL and Fedora are
 /// asked with `needs-restarting -r`.
-pub fn check_reboot_required() -> check::CheckReturn {
-    if Path::new("/var/run/reboot-required.pkgs").rooted().exists()
-        || Path::new("/var/run/reboot-required").rooted().exists()
-        || Path::new("/var/run/needs_restarting").rooted().exists()
+pub fn check_reboot_required(ctx: &Ctx) -> check::CheckReturn {
+    if Path::new("/var/run/reboot-required.pkgs")
+        .rooted(ctx)
+        .exists()
+        || Path::new("/var/run/reboot-required").rooted(ctx).exists()
+        || Path::new("/var/run/needs_restarting").rooted(ctx).exists()
     {
         return (check::CheckState::Fail, None);
     }
 
-    needs_restarting().unwrap_or((check::CheckState::Pass, None))
+    needs_restarting(ctx).unwrap_or((check::CheckState::Pass, None))
 }
 
 #[cfg(test)]

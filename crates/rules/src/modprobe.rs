@@ -4,6 +4,7 @@
 //! kernel attack surface, and that the modprobe configuration is protected.
 
 use raudit_core::check;
+use raudit_core::check::Registry;
 use raudit_core::check::Severity;
 use raudit_modules::{base, modprobe};
 
@@ -69,55 +70,55 @@ macro_rules! fix_disabled {
     };
 }
 
-pub fn add_checks() {
+pub fn add_checks(r: &mut Registry) {
     // modprobe.d configuration directory and files (KMD_)
     check::Check::new(
         "KMD_001",
         "`/etc/modprobe.d` directory is owned by root",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || base::check_dir_owner_id("/etc/modprobe.d", 0, 0),
+        |ctx| base::check_dir_owner_id(ctx, "/etc/modprobe.d", 0, 0),
         vec![],
     )
     .with_description("`/etc/modprobe.d` holds the module loading policy (blacklist, install, options) that every other module check relies on, non-root ownership lets that user rewrite the policy, re-enable disabled modules or inject module options, allowing for local privilege escalation.")
     .with_fix("`chown root:root /etc/modprobe.d`")
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMD_002",
         "`/etc/modprobe.d` directory has permissions 755 or stricter",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || base::check_dir_permission_or_stricter("/etc/modprobe.d", 0o755),
+        |ctx| base::check_dir_permission_or_stricter(ctx, "/etc/modprobe.d", 0o755),
         vec![],
     )
     .with_description("`/etc/modprobe.d` holds the module loading policy, group or world writable permissions let unprivileged users drop a config file to override blacklists, re-enable disabled modules or inject module options, allowing for local privilege escalation.")
     .with_fix("`chmod 755 /etc/modprobe.d`")
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMD_003",
         "`/etc/modprobe.d` files are owned by root",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || base::check_dir_files_owner_id("/etc/modprobe.d/", 0, 0),
+        |ctx| base::check_dir_files_owner_id(ctx, "/etc/modprobe.d/", 0, 0),
         vec![],
     )
     .with_description("Modprobe reads every `.conf` file in `/etc/modprobe.d` to build the module loading policy, a config file owned by a non-root user lets that user blacklist, re-enable or change options of any module, allowing for local privilege escalation.")
     .with_fix("`chown -R root:root /etc/modprobe.d/*`")
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMD_004",
         "`/etc/modprobe.d` files have permissions 644 or stricter",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || base::check_dir_files_permission_or_stricter("/etc/modprobe.d/", 0o644),
+        |ctx| base::check_dir_files_permission_or_stricter(ctx, "/etc/modprobe.d/", 0o644),
         vec![],
     )
     .with_description("Modprobe reads every `.conf` file in `/etc/modprobe.d` to build the module loading policy, a writable config file lets unprivileged users blacklist, re-enable or change options of any module, allowing for local privilege escalation.")
     .with_fix("`chmod -R 644 /etc/modprobe.d/*`")
-    .register();
+    .register(r);
 
     // blacklisted modules
     check::Check::new(
@@ -125,7 +126,7 @@ pub fn add_checks() {
         "Kernel module `amd76x_edac` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("amd76x_edac"),
+        |ctx| modprobe::check_module_blacklist(ctx, "amd76x_edac"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -133,26 +134,26 @@ pub fn add_checks() {
         "Legacy AMD 76x EDAC memory-error reporting driver.",
     ))
     .with_fix(fix_blacklist!("amd76x_edac"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_002",
         "Kernel module `cdrom` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("cdrom"),
+        |ctx| modprobe::check_module_blacklist(ctx, "cdrom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!("cdrom", "CD/DVD drive support."))
     .with_fix(fix_blacklist!("cdrom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_003",
         "Kernel module `evbug` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("evbug"),
+        |ctx| modprobe::check_module_blacklist(ctx, "evbug"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -160,14 +161,14 @@ pub fn add_checks() {
         "Logs every input event, debug.",
     ))
     .with_fix(fix_blacklist!("evbug"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_004",
         "Kernel module `snd_aw2` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("snd_aw2"),
+        |ctx| modprobe::check_module_blacklist(ctx, "snd_aw2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -175,14 +176,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_blacklist!("snd_aw2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_005",
         "Kernel module `snd_intel8x0` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("snd_intel8x0"),
+        |ctx| modprobe::check_module_blacklist(ctx, "snd_intel8x0"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -190,14 +191,14 @@ pub fn add_checks() {
         "Ancient Intel AC97."
     ))
     .with_fix(fix_blacklist!("snd_intel8x0"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_006",
         "Kernel module `snd_intel8x0m` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("snd_intel8x0m"),
+        |ctx| modprobe::check_module_blacklist(ctx, "snd_intel8x0m"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -205,38 +206,38 @@ pub fn add_checks() {
         "Ancient Intel AC97.",
     ))
     .with_fix(fix_blacklist!("snd_intel8x0m"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_007",
         "Kernel module `snd_pcsp` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("snd_pcsp"),
+        |ctx| modprobe::check_module_blacklist(ctx, "snd_pcsp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!("snd_pcsp", "Speaker as sound card."))
     .with_fix(fix_blacklist!("snd_pcsp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_008",
         "Kernel module `sr_mod` is blacklisted",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("sr_mod"),
+        |ctx| modprobe::check_module_blacklist(ctx, "sr_mod"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!("sr_mod", "CD/DVD drive support."))
     .with_fix(fix_blacklist!("sr_mod"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_009",
         "Kernel module `usbkbd` is blacklisted",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("usbkbd"),
+        |ctx| modprobe::check_module_blacklist(ctx, "usbkbd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -244,14 +245,14 @@ pub fn add_checks() {
         "Legacy boot-protocol drivers superseded by usbhid. Can hijack input at boot.",
     ))
     .with_fix(fix_blacklist!("usbkbd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMB_010",
         "Kernel module `usbmouse` is blacklisted",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_blacklist("usbmouse"),
+        |ctx| modprobe::check_module_blacklist(ctx, "usbmouse"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_blacklist!(
@@ -259,7 +260,7 @@ pub fn add_checks() {
         "Legacy boot-protocol drivers superseded by usbhid. Can hijack input at boot.",
     ))
     .with_fix(fix_blacklist!("usbmouse"))
-    .register();
+    .register(r);
 
     // disabled modules, grouped by theme with a dedicated ID prefix per theme
 
@@ -269,7 +270,7 @@ pub fn add_checks() {
         "Kernel module `adummy` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("adummy"),
+        |ctx| modprobe::check_module_disabled(ctx, "adummy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -277,14 +278,14 @@ pub fn add_checks() {
         "Dummy ATM / ATM-over-TCP test.",
     ))
     .with_fix(fix_disabled!("adummy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_002",
         "Kernel module `atmtcp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("atmtcp"),
+        |ctx| modprobe::check_module_disabled(ctx, "atmtcp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -292,14 +293,14 @@ pub fn add_checks() {
         "Dummy ATM / ATM-over-TCP test.",
     ))
     .with_fix(fix_disabled!("atmtcp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_003",
         "Kernel module `comedi_example_test` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_example_test"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_example_test"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -307,26 +308,26 @@ pub fn add_checks() {
         "Comedi tests."
     ))
     .with_fix(fix_disabled!("comedi_example_test"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_004",
         "Kernel module `comedi_test` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_test"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_test"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("comedi_test", "Comedi tests."))
     .with_fix(fix_disabled!("comedi_test"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_005",
         "Kernel module `dummy_can` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dummy_can"),
+        |ctx| modprobe::check_module_disabled(ctx, "dummy_can"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -334,38 +335,38 @@ pub fn add_checks() {
         "Virtual CAN interfaces."
     ))
     .with_fix(fix_disabled!("dummy_can"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_006",
         "Kernel module `dummy_irq` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dummy_irq"),
+        |ctx| modprobe::check_module_disabled(ctx, "dummy_irq"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dummy_irq", "Fake IRQ generator."))
     .with_fix(fix_disabled!("dummy_irq"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_007",
         "Kernel module `dvb_dummy_fe` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dvb_dummy_fe"),
+        |ctx| modprobe::check_module_disabled(ctx, "dvb_dummy_fe"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dvb_dummy_fe", "Dummy DVB frontend."))
     .with_fix(fix_disabled!("dvb_dummy_fe"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_008",
         "Kernel module `dwc3_haps` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dwc3_haps"),
+        |ctx| modprobe::check_module_disabled(ctx, "dwc3_haps"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -373,14 +374,14 @@ pub fn add_checks() {
         "USB core on FPGA prototype.",
     ))
     .with_fix(fix_disabled!("dwc3_haps"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_009",
         "Kernel module `ehset` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ehset"),
+        |ctx| modprobe::check_module_disabled(ctx, "ehset"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -388,14 +389,14 @@ pub fn add_checks() {
         "USB compliance/test drivers.",
     ))
     .with_fix(fix_disabled!("ehset"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_010",
         "Kernel module `g_zero` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_zero"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_zero"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -403,14 +404,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_zero"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_011",
         "Kernel module `gadgetfs` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gadgetfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "gadgetfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -418,14 +419,14 @@ pub fn add_checks() {
         "USB gadget test/userspace.",
     ))
     .with_fix(fix_disabled!("gadgetfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_012",
         "Kernel module `hangcheck_timer` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hangcheck_timer"),
+        |ctx| modprobe::check_module_disabled(ctx, "hangcheck_timer"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -433,26 +434,26 @@ pub fn add_checks() {
         "Legacy hang detector.",
     ))
     .with_fix(fix_disabled!("hangcheck_timer"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_013",
         "Kernel module `hci_vhci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hci_vhci"),
+        |ctx| modprobe::check_module_disabled(ctx, "hci_vhci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hci_vhci", "Virtual bluetooth HCI."))
     .with_fix(fix_disabled!("hci_vhci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_014",
         "Kernel module `lvstest` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lvstest"),
+        |ctx| modprobe::check_module_disabled(ctx, "lvstest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -460,14 +461,14 @@ pub fn add_checks() {
         "USB compliance/test drivers.",
     ))
     .with_fix(fix_disabled!("lvstest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_015",
         "Kernel module `mac80211_hwsim` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mac80211_hwsim"),
+        |ctx| modprobe::check_module_disabled(ctx, "mac80211_hwsim"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -475,50 +476,50 @@ pub fn add_checks() {
         "Software wifi simulator.",
     ))
     .with_fix(fix_disabled!("mac80211_hwsim"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_016",
         "Kernel module `nfcsim` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfcsim"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfcsim"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfcsim", "NFC simulators."))
     .with_fix(fix_disabled!("nfcsim"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_017",
         "Kernel module `ni_routes_test` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ni_routes_test"),
+        |ctx| modprobe::check_module_disabled(ctx, "ni_routes_test"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ni_routes_test", "Comedi tests."))
     .with_fix(fix_disabled!("ni_routes_test"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_018",
         "Kernel module `nosy` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nosy"),
+        |ctx| modprobe::check_module_disabled(ctx, "nosy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nosy", "FireWire traffic sniffer."))
     .with_fix(fix_disabled!("nosy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_019",
         "Kernel module `null_blk` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("null_blk"),
+        |ctx| modprobe::check_module_disabled(ctx, "null_blk"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -526,14 +527,14 @@ pub fn add_checks() {
         "Null/loop block test devices.",
     ))
     .with_fix(fix_disabled!("null_blk"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_020",
         "Kernel module `pkcs7_test_key` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pkcs7_test_key"),
+        |ctx| modprobe::check_module_disabled(ctx, "pkcs7_test_key"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -541,14 +542,14 @@ pub fn add_checks() {
         "Test key for PKCS#7 parser.",
     ))
     .with_fix(fix_disabled!("pkcs7_test_key"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_021",
         "Kernel module `pktgen` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pktgen"),
+        |ctx| modprobe::check_module_disabled(ctx, "pktgen"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -556,14 +557,14 @@ pub fn add_checks() {
         "Packet generator, root-only.",
     ))
     .with_fix(fix_disabled!("pktgen"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_022",
         "Kernel module `pretimeout_panic` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pretimeout_panic"),
+        |ctx| modprobe::check_module_disabled(ctx, "pretimeout_panic"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -571,14 +572,14 @@ pub fn add_checks() {
         "Watchdog pretimeout panic gov.",
     ))
     .with_fix(fix_disabled!("pretimeout_panic"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_023",
         "Kernel module `raw_gadget` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("raw_gadget"),
+        |ctx| modprobe::check_module_disabled(ctx, "raw_gadget"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -586,26 +587,26 @@ pub fn add_checks() {
         "USB gadget test/userspace.",
     ))
     .with_fix(fix_disabled!("raw_gadget"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_024",
         "Kernel module `rc_loopback` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rc_loopback"),
+        |ctx| modprobe::check_module_disabled(ctx, "rc_loopback"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rc_loopback", "IR loopback test."))
     .with_fix(fix_disabled!("rc_loopback"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_025",
         "Kernel module `snd_aloop` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_aloop"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_aloop"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -613,14 +614,14 @@ pub fn add_checks() {
         "Audio loopback, virtual MIDI.",
     ))
     .with_fix(fix_disabled!("snd_aloop"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_026",
         "Kernel module `snd_dummy` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_dummy"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_dummy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -628,14 +629,14 @@ pub fn add_checks() {
         "Dummy/test sound cards."
     ))
     .with_fix(fix_disabled!("snd_dummy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_027",
         "Kernel module `snd_pcmtest` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_pcmtest"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_pcmtest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -643,14 +644,14 @@ pub fn add_checks() {
         "Dummy/test sound cards.",
     ))
     .with_fix(fix_disabled!("snd_pcmtest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_028",
         "Kernel module `snd_virmidi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_virmidi"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_virmidi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -658,50 +659,50 @@ pub fn add_checks() {
         "Audio loopback, virtual MIDI.",
     ))
     .with_fix(fix_disabled!("snd_virmidi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_029",
         "Kernel module `softdog` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("softdog"),
+        |ctx| modprobe::check_module_disabled(ctx, "softdog"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("softdog", "Software watchdog, test."))
     .with_fix(fix_disabled!("softdog"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_030",
         "Kernel module `tcrypt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tcrypt"),
+        |ctx| modprobe::check_module_disabled(ctx, "tcrypt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tcrypt", "Crypto speed/self test."))
     .with_fix(fix_disabled!("tcrypt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_031",
         "Kernel module `usb_debug` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_debug"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_debug"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("usb_debug", "USB debug gadget."))
     .with_fix(fix_disabled!("usb_debug"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_032",
         "Kernel module `usbip_core` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbip_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbip_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -709,14 +710,14 @@ pub fn add_checks() {
         "USB over IP, a network-exposed USB with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("usbip_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_033",
         "Kernel module `usbip_host` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbip_host"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbip_host"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -724,14 +725,14 @@ pub fn add_checks() {
         "USB over IP, network-exposed USB with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("usbip_host"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_034",
         "Kernel module `usbip_vudc` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbip_vudc"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbip_vudc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -739,26 +740,26 @@ pub fn add_checks() {
         "USB over IP, network-exposed USB with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("usbip_vudc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_035",
         "Kernel module `usbmon` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbmon"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbmon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("usbmon", "USB traffic capture."))
     .with_fix(fix_disabled!("usbmon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_036",
         "Kernel module `usbtest` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbtest"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbtest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -766,26 +767,26 @@ pub fn add_checks() {
         "USB compliance/test drivers.",
     ))
     .with_fix(fix_disabled!("usbtest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_037",
         "Kernel module `vcan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vcan"),
+        |ctx| modprobe::check_module_disabled(ctx, "vcan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vcan", "Virtual CAN interfaces."))
     .with_fix(fix_disabled!("vcan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_038",
         "Kernel module `vhci_hcd` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vhci_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "vhci_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -793,14 +794,14 @@ pub fn add_checks() {
         "USB over IP, network-exposed USB with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("vhci_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_039",
         "Kernel module `vicodec` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vicodec"),
+        |ctx| modprobe::check_module_disabled(ctx, "vicodec"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -808,14 +809,14 @@ pub fn add_checks() {
         "Virtual codec test driver.",
     ))
     .with_fix(fix_disabled!("vicodec"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_040",
         "Kernel module `vim2m` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vim2m"),
+        |ctx| modprobe::check_module_disabled(ctx, "vim2m"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -823,14 +824,14 @@ pub fn add_checks() {
         "Virtual mem2mem test driver.",
     ))
     .with_fix(fix_disabled!("vim2m"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_041",
         "Kernel module `vimc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vimc"),
+        |ctx| modprobe::check_module_disabled(ctx, "vimc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -838,26 +839,26 @@ pub fn add_checks() {
         "Virtual media controller test.",
     ))
     .with_fix(fix_disabled!("vimc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_042",
         "Kernel module `virtual_ncidev` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("virtual_ncidev"),
+        |ctx| modprobe::check_module_disabled(ctx, "virtual_ncidev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("virtual_ncidev", "NFC simulators."))
     .with_fix(fix_disabled!("virtual_ncidev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_043",
         "Kernel module `visl` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("visl"),
+        |ctx| modprobe::check_module_disabled(ctx, "visl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -865,38 +866,38 @@ pub fn add_checks() {
         "Stateless decoder test driver.",
     ))
     .with_fix(fix_disabled!("visl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_044",
         "Kernel module `vivid` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vivid"),
+        |ctx| modprobe::check_module_disabled(ctx, "vivid"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vivid", "Virtual video test driver."))
     .with_fix(fix_disabled!("vivid"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_045",
         "Kernel module `vxcan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vxcan"),
+        |ctx| modprobe::check_module_disabled(ctx, "vxcan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vxcan", "Virtual CAN interfaces."))
     .with_fix(fix_disabled!("vxcan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMT_046",
         "Kernel module `zloop` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("zloop"),
+        |ctx| modprobe::check_module_disabled(ctx, "zloop"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -904,7 +905,7 @@ pub fn add_checks() {
         "Null/loop block test devices.",
     ))
     .with_fix(fix_disabled!("zloop"))
-    .register();
+    .register(r);
 
     // AF_ALG crypto userspace interface (KMC_)
     check::Check::new(
@@ -912,19 +913,19 @@ pub fn add_checks() {
         "Kernel module `af_alg` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("af_alg"),
+        |ctx| modprobe::check_module_disabled(ctx, "af_alg"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("af_alg", "AF_ALG core."))
     .with_fix(fix_disabled!("af_alg"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMC_002",
         "Kernel module `algif_hash` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("algif_hash"),
+        |ctx| modprobe::check_module_disabled(ctx, "algif_hash"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -932,26 +933,26 @@ pub fn add_checks() {
         "AF_ALG hash interface."
     ))
     .with_fix(fix_disabled!("algif_hash"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMC_003",
         "Kernel module `algif_rng` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("algif_rng"),
+        |ctx| modprobe::check_module_disabled(ctx, "algif_rng"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("algif_rng", "AF_ALG RNG interface."))
     .with_fix(fix_disabled!("algif_rng"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMC_004",
         "Kernel module `algif_skcipher` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("algif_skcipher"),
+        |ctx| modprobe::check_module_disabled(ctx, "algif_skcipher"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -959,14 +960,14 @@ pub fn add_checks() {
         "AF_ALG symmetric cipher iface.",
     ))
     .with_fix(fix_disabled!("algif_skcipher"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMC_005",
         "Kernel module `crypto_user` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("crypto_user"),
+        |ctx| modprobe::check_module_disabled(ctx, "crypto_user"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -974,7 +975,7 @@ pub fn add_checks() {
         "Crypto config netlink, root-only.",
     ))
     .with_fix(fix_disabled!("crypto_user"))
-    .register();
+    .register(r);
 
     // niche and legacy network protocols (KMN_)
     check::Check::new(
@@ -982,7 +983,7 @@ pub fn add_checks() {
         "Kernel module `6lowpan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("6lowpan"),
+        |ctx| modprobe::check_module_disabled(ctx, "6lowpan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -990,38 +991,38 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("6lowpan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_002",
         "Kernel module `6pack` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("6pack"),
+        |ctx| modprobe::check_module_disabled(ctx, "6pack"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("6pack", "Ham radio port drivers."))
     .with_fix(fix_disabled!("6pack"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_003",
         "Kernel module `af_802154` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("af_802154"),
+        |ctx| modprobe::check_module_disabled(ctx, "af_802154"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("af_802154", "802.15.4 sockets."))
     .with_fix(fix_disabled!("af_802154"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_004",
         "Kernel module `af_key` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("af_key"),
+        |ctx| modprobe::check_module_disabled(ctx, "af_key"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1029,98 +1030,98 @@ pub fn add_checks() {
         "PF_KEY for IPsec keying, needed by strongSwan/IPsec.",
     ))
     .with_fix(fix_disabled!("af_key"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_005",
         "Kernel module `appletalk` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("appletalk"),
+        |ctx| modprobe::check_module_disabled(ctx, "appletalk"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("appletalk", "AppleTalk."))
     .with_fix(fix_disabled!("appletalk"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_006",
         "Kernel module `arc_rawmode` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("arc_rawmode"),
+        |ctx| modprobe::check_module_disabled(ctx, "arc_rawmode"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("arc_rawmode", "ARCnet."))
     .with_fix(fix_disabled!("arc_rawmode"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_007",
         "Kernel module `arc_rimi` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("arc_rimi"),
+        |ctx| modprobe::check_module_disabled(ctx, "arc_rimi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("arc_rimi", "ARCnet."))
     .with_fix(fix_disabled!("arc_rimi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_008",
         "Kernel module `arcnet` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("arcnet"),
+        |ctx| modprobe::check_module_disabled(ctx, "arcnet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("arcnet", "ARCnet."))
     .with_fix(fix_disabled!("arcnet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_009",
         "Kernel module `arp_tables` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("arp_tables"),
+        |ctx| modprobe::check_module_disabled(ctx, "arp_tables"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("arp_tables", "Legacy iptables backend. Only safe to disable with nftables-only firewall, breaks Docker with iptables-legacy."))
     .with_fix(fix_disabled!("arp_tables"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_010",
         "Kernel module `arptable_filter` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("arptable_filter"),
+        |ctx| modprobe::check_module_disabled(ctx, "arptable_filter"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("arptable_filter", "Legacy iptables backend. Only safe to disable with nftables-only firewall, breaks Docker with iptables-legacy."))
     .with_fix(fix_disabled!("arptable_filter"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_011",
         "Kernel module `atm` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("atm"),
+        |ctx| modprobe::check_module_disabled(ctx, "atm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("atm", "ATM core."))
     .with_fix(fix_disabled!("atm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_012",
         "Kernel module `avmfritz` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("avmfritz"),
+        |ctx| modprobe::check_module_disabled(ctx, "avmfritz"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1128,38 +1129,38 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("avmfritz"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_013",
         "Kernel module `ax25` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ax25"),
+        |ctx| modprobe::check_module_disabled(ctx, "ax25"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ax25", "AX.25 link layer."))
     .with_fix(fix_disabled!("ax25"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_014",
         "Kernel module `batman_adv` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("batman_adv"),
+        |ctx| modprobe::check_module_disabled(ctx, "batman_adv"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("batman_adv", "B.A.T.M.A.N. mesh."))
     .with_fix(fix_disabled!("batman_adv"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_015",
         "Kernel module `baycom_par` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("baycom_par"),
+        |ctx| modprobe::check_module_disabled(ctx, "baycom_par"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1167,14 +1168,14 @@ pub fn add_checks() {
         "Ham radio port drivers.",
     ))
     .with_fix(fix_disabled!("baycom_par"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_016",
         "Kernel module `baycom_ser_fdx` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("baycom_ser_fdx"),
+        |ctx| modprobe::check_module_disabled(ctx, "baycom_ser_fdx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1182,14 +1183,14 @@ pub fn add_checks() {
         "Ham radio port drivers.",
     ))
     .with_fix(fix_disabled!("baycom_ser_fdx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_017",
         "Kernel module `baycom_ser_hdx` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("baycom_ser_hdx"),
+        |ctx| modprobe::check_module_disabled(ctx, "baycom_ser_hdx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1197,38 +1198,38 @@ pub fn add_checks() {
         "Ham radio port drivers.",
     ))
     .with_fix(fix_disabled!("baycom_ser_hdx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_018",
         "Kernel module `bpqether` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bpqether"),
+        |ctx| modprobe::check_module_disabled(ctx, "bpqether"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bpqether", "Ham radio port drivers."))
     .with_fix(fix_disabled!("bpqether"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_019",
         "Kernel module `br2684` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("br2684"),
+        |ctx| modprobe::check_module_disabled(ctx, "br2684"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("br2684", "ATM protocols."))
     .with_fix(fix_disabled!("br2684"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_020",
         "Kernel module `c_can` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("c_can"),
+        |ctx| modprobe::check_module_disabled(ctx, "c_can"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1236,14 +1237,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("c_can"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_021",
         "Kernel module `c_can_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("c_can_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "c_can_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1251,14 +1252,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("c_can_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_022",
         "Kernel module `c_can_platform` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("c_can_platform"),
+        |ctx| modprobe::check_module_disabled(ctx, "c_can_platform"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1266,14 +1267,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("c_can_platform"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_023",
         "Kernel module `caif` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("caif"),
+        |ctx| modprobe::check_module_disabled(ctx, "caif"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1281,14 +1282,14 @@ pub fn add_checks() {
         "ST-Ericsson modem protocol, autoloadable.",
     ))
     .with_fix(fix_disabled!("caif"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_024",
         "Kernel module `caif_socket` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("caif_socket"),
+        |ctx| modprobe::check_module_disabled(ctx, "caif_socket"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1296,14 +1297,14 @@ pub fn add_checks() {
         "ST-Ericsson modem protocol, autoloadable.",
     ))
     .with_fix(fix_disabled!("caif_socket"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_025",
         "Kernel module `caif_usb` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("caif_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "caif_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1311,14 +1312,14 @@ pub fn add_checks() {
         "ST-Ericsson modem protocol, autoloadable.",
     ))
     .with_fix(fix_disabled!("caif_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_026",
         "Kernel module `can` is disabled",
         Severity::High,
         vec!["module", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("can"),
+        |ctx| modprobe::check_module_disabled(ctx, "can"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1326,14 +1327,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_027",
         "Kernel module `can327` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can327"),
+        |ctx| modprobe::check_module_disabled(ctx, "can327"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1341,14 +1342,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can327"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_028",
         "Kernel module `can_bcm` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can_bcm"),
+        |ctx| modprobe::check_module_disabled(ctx, "can_bcm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1356,14 +1357,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can_bcm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_029",
         "Kernel module `can_dev` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can_dev"),
+        |ctx| modprobe::check_module_disabled(ctx, "can_dev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1371,14 +1372,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can_dev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_030",
         "Kernel module `can_gw` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can_gw"),
+        |ctx| modprobe::check_module_disabled(ctx, "can_gw"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1386,14 +1387,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can_gw"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_031",
         "Kernel module `can_isotp` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can_isotp"),
+        |ctx| modprobe::check_module_disabled(ctx, "can_isotp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1401,14 +1402,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can_isotp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_032",
         "Kernel module `can_j1939` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can_j1939"),
+        |ctx| modprobe::check_module_disabled(ctx, "can_j1939"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1416,14 +1417,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can_j1939"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_033",
         "Kernel module `can_raw` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("can_raw"),
+        |ctx| modprobe::check_module_disabled(ctx, "can_raw"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1431,26 +1432,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("can_raw"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_034",
         "Kernel module `capmode` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("capmode"),
+        |ctx| modprobe::check_module_disabled(ctx, "capmode"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("capmode", "ARCnet."))
     .with_fix(fix_disabled!("capmode"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_035",
         "Kernel module `cc770` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cc770"),
+        |ctx| modprobe::check_module_disabled(ctx, "cc770"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1458,14 +1459,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("cc770"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_036",
         "Kernel module `cc770_isa` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cc770_isa"),
+        |ctx| modprobe::check_module_disabled(ctx, "cc770_isa"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1473,14 +1474,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("cc770_isa"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_037",
         "Kernel module `cc770_platform` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cc770_platform"),
+        |ctx| modprobe::check_module_disabled(ctx, "cc770_platform"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1488,14 +1489,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("cc770_platform"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_038",
         "Kernel module `chnl_net` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("chnl_net"),
+        |ctx| modprobe::check_module_disabled(ctx, "chnl_net"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1503,86 +1504,86 @@ pub fn add_checks() {
         "ST-Ericsson modem protocol, autoloadable.",
     ))
     .with_fix(fix_disabled!("chnl_net"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_039",
         "Kernel module `clip` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("clip"),
+        |ctx| modprobe::check_module_disabled(ctx, "clip"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("clip", "ATM protocols."))
     .with_fix(fix_disabled!("clip"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_040",
         "Kernel module `com20020` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("com20020"),
+        |ctx| modprobe::check_module_disabled(ctx, "com20020"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("com20020", "ARCnet."))
     .with_fix(fix_disabled!("com20020"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_041",
         "Kernel module `com20020_cs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("com20020_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "com20020_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("com20020_cs", "ARCnet."))
     .with_fix(fix_disabled!("com20020_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_042",
         "Kernel module `com20020_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("com20020_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "com20020_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("com20020_pci", "ARCnet."))
     .with_fix(fix_disabled!("com20020_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_043",
         "Kernel module `com90io` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("com90io"),
+        |ctx| modprobe::check_module_disabled(ctx, "com90io"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("com90io", "ARCnet."))
     .with_fix(fix_disabled!("com90io"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_044",
         "Kernel module `com90xx` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("com90xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "com90xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("com90xx", "ARCnet."))
     .with_fix(fix_disabled!("com90xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_045",
         "Kernel module `ctucanfd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ctucanfd"),
+        |ctx| modprobe::check_module_disabled(ctx, "ctucanfd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1590,14 +1591,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ctucanfd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_046",
         "Kernel module `ctucanfd_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ctucanfd_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "ctucanfd_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1605,26 +1606,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ctucanfd_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_047",
         "Kernel module `cxacru` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cxacru"),
+        |ctx| modprobe::check_module_disabled(ctx, "cxacru"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cxacru", "ADSL modem drivers."))
     .with_fix(fix_disabled!("cxacru"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_048",
         "Kernel module `dccp` is disabled",
         Severity::High,
         vec!["module", "CIS", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("dccp"),
+        |ctx| modprobe::check_module_disabled(ctx, "dccp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1632,14 +1633,14 @@ pub fn add_checks() {
         "DCCP transport, autoloadable. Removed from recent kernels.",
     ))
     .with_fix(fix_disabled!("dccp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_049",
         "Kernel module `decnet` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("decnet"),
+        |ctx| modprobe::check_module_disabled(ctx, "decnet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1647,26 +1648,26 @@ pub fn add_checks() {
         "Removed upstream, keep for old kernels.",
     ))
     .with_fix(fix_disabled!("decnet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_050",
         "Kernel module `defxx` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("defxx"),
+        |ctx| modprobe::check_module_disabled(ctx, "defxx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("defxx", "FDDI."))
     .with_fix(fix_disabled!("defxx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_051",
         "Kernel module `dsa_core` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("dsa_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "dsa_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1674,14 +1675,14 @@ pub fn add_checks() {
         "Switch chip offload, embedded.",
     ))
     .with_fix(fix_disabled!("dsa_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_052",
         "Kernel module `econet` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("econet"),
+        |ctx| modprobe::check_module_disabled(ctx, "econet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1689,14 +1690,14 @@ pub fn add_checks() {
         "Removed upstream, keep for old kernels.",
     ))
     .with_fix(fix_disabled!("econet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_053",
         "Kernel module `ems_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ems_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "ems_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1704,14 +1705,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ems_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_054",
         "Kernel module `ems_pcmcia` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ems_pcmcia"),
+        |ctx| modprobe::check_module_disabled(ctx, "ems_pcmcia"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1719,14 +1720,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ems_pcmcia"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_055",
         "Kernel module `ems_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ems_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ems_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1734,26 +1735,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ems_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_056",
         "Kernel module `eni` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("eni"),
+        |ctx| modprobe::check_module_disabled(ctx, "eni"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("eni", "ATM NIC drivers."))
     .with_fix(fix_disabled!("eni"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_057",
         "Kernel module `esd_402_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("esd_402_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "esd_402_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1761,14 +1762,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("esd_402_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_058",
         "Kernel module `esd_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("esd_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "esd_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1776,14 +1777,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("esd_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_059",
         "Kernel module `etas_es58x` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("etas_es58x"),
+        |ctx| modprobe::check_module_disabled(ctx, "etas_es58x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1791,14 +1792,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("etas_es58x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_060",
         "Kernel module `f81601` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("f81601"),
+        |ctx| modprobe::check_module_disabled(ctx, "f81601"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1806,14 +1807,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("f81601"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_061",
         "Kernel module `f81604` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("f81604"),
+        |ctx| modprobe::check_module_disabled(ctx, "f81604"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1821,86 +1822,86 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("f81604"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_062",
         "Kernel module `farsync` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("farsync"),
+        |ctx| modprobe::check_module_disabled(ctx, "farsync"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("farsync", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("farsync"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_063",
         "Kernel module `fdp` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fdp"),
+        |ctx| modprobe::check_module_disabled(ctx, "fdp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fdp", "NFC reader drivers."))
     .with_fix(fix_disabled!("fdp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_064",
         "Kernel module `fdp_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fdp_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "fdp_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fdp_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("fdp_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_065",
         "Kernel module `fore_200e` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fore_200e"),
+        |ctx| modprobe::check_module_disabled(ctx, "fore_200e"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fore_200e", "ATM NIC drivers."))
     .with_fix(fix_disabled!("fore_200e"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_066",
         "Kernel module `fou` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("fou"),
+        |ctx| modprobe::check_module_disabled(ctx, "fou"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fou", "Foo-over-UDP encapsulation."))
     .with_fix(fix_disabled!("fou"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_067",
         "Kernel module `fou6` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("fou6"),
+        |ctx| modprobe::check_module_disabled(ctx, "fou6"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fou6", "Foo-over-UDP encapsulation."))
     .with_fix(fix_disabled!("fou6"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_068",
         "Kernel module `gs_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gs_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "gs_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1908,14 +1909,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("gs_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_069",
         "Kernel module `hci` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hci"),
+        |ctx| modprobe::check_module_disabled(ctx, "hci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1923,26 +1924,26 @@ pub fn add_checks() {
         "NFC core, autoloadable via socket(AF_NFC).",
     ))
     .with_fix(fix_disabled!("hci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_070",
         "Kernel module `hdlc` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hdlc", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("hdlc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_071",
         "Kernel module `hdlc_cisco` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc_cisco"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc_cisco"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -1950,50 +1951,50 @@ pub fn add_checks() {
         "Synchronous WAN cards."
     ))
     .with_fix(fix_disabled!("hdlc_cisco"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_072",
         "Kernel module `hdlc_fr` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc_fr"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc_fr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hdlc_fr", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("hdlc_fr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_073",
         "Kernel module `hdlc_ppp` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc_ppp"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc_ppp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hdlc_ppp", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("hdlc_ppp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_074",
         "Kernel module `hdlc_raw` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc_raw"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc_raw"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hdlc_raw", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("hdlc_raw"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_075",
         "Kernel module `hdlc_raw_eth` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc_raw_eth"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc_raw_eth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2001,50 +2002,50 @@ pub fn add_checks() {
         "Synchronous WAN cards.",
     ))
     .with_fix(fix_disabled!("hdlc_raw_eth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_076",
         "Kernel module `hdlc_x25` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlc_x25"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlc_x25"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hdlc_x25", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("hdlc_x25"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_077",
         "Kernel module `hdlcdrv` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hdlcdrv"),
+        |ctx| modprobe::check_module_disabled(ctx, "hdlcdrv"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hdlcdrv", "Ham radio port drivers."))
     .with_fix(fix_disabled!("hdlcdrv"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_078",
         "Kernel module `he` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("he"),
+        |ctx| modprobe::check_module_disabled(ctx, "he"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("he", "ATM NIC drivers."))
     .with_fix(fix_disabled!("he"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_079",
         "Kernel module `hfcmulti` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hfcmulti"),
+        |ctx| modprobe::check_module_disabled(ctx, "hfcmulti"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2052,14 +2053,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("hfcmulti"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_080",
         "Kernel module `hfcpci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hfcpci"),
+        |ctx| modprobe::check_module_disabled(ctx, "hfcpci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2067,14 +2068,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("hfcpci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_081",
         "Kernel module `hfcsusb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hfcsusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "hfcsusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2082,14 +2083,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("hfcsusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_082",
         "Kernel module `hi311x` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hi311x"),
+        |ctx| modprobe::check_module_disabled(ctx, "hi311x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2097,14 +2098,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("hi311x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_083",
         "Kernel module `hsr` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hsr"),
+        |ctx| modprobe::check_module_disabled(ctx, "hsr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2112,38 +2113,38 @@ pub fn add_checks() {
         "IEC 62439-3 industrial redundancy.",
     ))
     .with_fix(fix_disabled!("hsr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_084",
         "Kernel module `idt77252` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("idt77252"),
+        |ctx| modprobe::check_module_disabled(ctx, "idt77252"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("idt77252", "ATM NIC drivers."))
     .with_fix(fix_disabled!("idt77252"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_085",
         "Kernel module `ieee802154` is disabled",
         Severity::High,
         vec!["module", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("ieee802154"),
+        |ctx| modprobe::check_module_disabled(ctx, "ieee802154"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ieee802154", "802.15.4 stack."))
     .with_fix(fix_disabled!("ieee802154"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_086",
         "Kernel module `ieee802154_6lowpan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ieee802154_6lowpan"),
+        |ctx| modprobe::check_module_disabled(ctx, "ieee802154_6lowpan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2151,14 +2152,14 @@ pub fn add_checks() {
         "802.15.4 stack.",
     ))
     .with_fix(fix_disabled!("ieee802154_6lowpan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_087",
         "Kernel module `ieee802154_socket` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ieee802154_socket"),
+        |ctx| modprobe::check_module_disabled(ctx, "ieee802154_socket"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2166,26 +2167,26 @@ pub fn add_checks() {
         "802.15.4 stack."
     ))
     .with_fix(fix_disabled!("ieee802154_socket"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_088",
         "Kernel module `ife` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ife"),
+        |ctx| modprobe::check_module_disabled(ctx, "ife"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ife", "Inter-FE protocol."))
     .with_fix(fix_disabled!("ife"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_089",
         "Kernel module `ifi_canfd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ifi_canfd"),
+        |ctx| modprobe::check_module_disabled(ctx, "ifi_canfd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2193,14 +2194,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ifi_canfd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_090",
         "Kernel module `ila` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ila"),
+        |ctx| modprobe::check_module_disabled(ctx, "ila"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2208,38 +2209,38 @@ pub fn add_checks() {
         "IPv6 identifier-locator addressing.",
     ))
     .with_fix(fix_disabled!("ila"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_091",
         "Kernel module `ip_tables` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ip_tables"),
+        |ctx| modprobe::check_module_disabled(ctx, "ip_tables"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ip_tables", "Legacy iptables backend. Only safe to disable with nftables-only firewall, breaks Docker with iptables-legacy."))
     .with_fix(fix_disabled!("ip_tables"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_092",
         "Kernel module `iphase` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("iphase"),
+        |ctx| modprobe::check_module_disabled(ctx, "iphase"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("iphase", "ATM NIC drivers."))
     .with_fix(fix_disabled!("iphase"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_093",
         "Kernel module `ipx` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ipx"),
+        |ctx| modprobe::check_module_disabled(ctx, "ipx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2247,14 +2248,14 @@ pub fn add_checks() {
         "Removed upstream, keep for old kernels.",
     ))
     .with_fix(fix_disabled!("ipx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_094",
         "Kernel module `irda` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("irda"),
+        |ctx| modprobe::check_module_disabled(ctx, "irda"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2262,14 +2263,14 @@ pub fn add_checks() {
         "Removed upstream, keep for old kernels.",
     ))
     .with_fix(fix_disabled!("irda"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_095",
         "Kernel module `isdnhdlc` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("isdnhdlc"),
+        |ctx| modprobe::check_module_disabled(ctx, "isdnhdlc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2277,14 +2278,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("isdnhdlc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_096",
         "Kernel module `janz_ican3` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("janz_ican3"),
+        |ctx| modprobe::check_module_disabled(ctx, "janz_ican3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2292,14 +2293,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("janz_ican3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_097",
         "Kernel module `kcm` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("kcm"),
+        |ctx| modprobe::check_module_disabled(ctx, "kcm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2307,14 +2308,14 @@ pub fn add_checks() {
         "Kernel Connection Multiplexor.",
     ))
     .with_fix(fix_disabled!("kcm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_098",
         "Kernel module `kvaser_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kvaser_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "kvaser_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2322,14 +2323,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("kvaser_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_099",
         "Kernel module `kvaser_pciefd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kvaser_pciefd"),
+        |ctx| modprobe::check_module_disabled(ctx, "kvaser_pciefd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2337,14 +2338,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("kvaser_pciefd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_100",
         "Kernel module `kvaser_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kvaser_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "kvaser_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2352,14 +2353,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("kvaser_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_101",
         "Kernel module `l1oip` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("l1oip"),
+        |ctx| modprobe::check_module_disabled(ctx, "l1oip"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2367,14 +2368,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("l1oip"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_102",
         "Kernel module `l2tp_core` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2382,14 +2383,14 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_103",
         "Kernel module `l2tp_debugfs` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_debugfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_debugfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2397,14 +2398,14 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_debugfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_104",
         "Kernel module `l2tp_eth` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_eth"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_eth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2412,14 +2413,14 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_eth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_105",
         "Kernel module `l2tp_ip` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_ip"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_ip"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2427,14 +2428,14 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_ip"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_106",
         "Kernel module `l2tp_ip6` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_ip6"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_ip6"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2442,14 +2443,14 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_ip6"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_107",
         "Kernel module `l2tp_netlink` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_netlink"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_netlink"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2457,14 +2458,14 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_netlink"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_108",
         "Kernel module `l2tp_ppp` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("l2tp_ppp"),
+        |ctx| modprobe::check_module_disabled(ctx, "l2tp_ppp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2472,62 +2473,62 @@ pub fn add_checks() {
         "L2TP VPN, also ISP PPPoE tunnels.",
     ))
     .with_fix(fix_disabled!("l2tp_ppp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_109",
         "Kernel module `lanai` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lanai"),
+        |ctx| modprobe::check_module_disabled(ctx, "lanai"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lanai", "ATM NIC drivers."))
     .with_fix(fix_disabled!("lanai"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_110",
         "Kernel module `lapb` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lapb"),
+        |ctx| modprobe::check_module_disabled(ctx, "lapb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lapb", "LAPB, X.25 layer 2."))
     .with_fix(fix_disabled!("lapb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_111",
         "Kernel module `lapbether` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lapbether"),
+        |ctx| modprobe::check_module_disabled(ctx, "lapbether"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lapbether", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("lapbether"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_112",
         "Kernel module `lec` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lec"),
+        |ctx| modprobe::check_module_disabled(ctx, "lec"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lec", "ATM protocols."))
     .with_fix(fix_disabled!("lec"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_113",
         "Kernel module `mISDN_core` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mISDN_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "mISDN_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2535,14 +2536,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("mISDN_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_114",
         "Kernel module `mISDN_dsp` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mISDN_dsp"),
+        |ctx| modprobe::check_module_disabled(ctx, "mISDN_dsp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2550,14 +2551,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("mISDN_dsp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_115",
         "Kernel module `mISDNinfineon` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mISDNinfineon"),
+        |ctx| modprobe::check_module_disabled(ctx, "mISDNinfineon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2565,14 +2566,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("mISDNinfineon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_116",
         "Kernel module `mISDNipac` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mISDNipac"),
+        |ctx| modprobe::check_module_disabled(ctx, "mISDNipac"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2580,14 +2581,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("mISDNipac"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_117",
         "Kernel module `mISDNisar` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mISDNisar"),
+        |ctx| modprobe::check_module_disabled(ctx, "mISDNisar"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2595,14 +2596,14 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("mISDNisar"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_118",
         "Kernel module `m_can` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("m_can"),
+        |ctx| modprobe::check_module_disabled(ctx, "m_can"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2610,14 +2611,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("m_can"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_119",
         "Kernel module `m_can_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("m_can_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "m_can_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2625,14 +2626,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("m_can_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_120",
         "Kernel module `m_can_platform` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("m_can_platform"),
+        |ctx| modprobe::check_module_disabled(ctx, "m_can_platform"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2640,26 +2641,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("m_can_platform"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_121",
         "Kernel module `mac802154` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mac802154"),
+        |ctx| modprobe::check_module_disabled(ctx, "mac802154"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mac802154", "802.15.4 stack."))
     .with_fix(fix_disabled!("mac802154"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_122",
         "Kernel module `mcba_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mcba_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcba_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2667,14 +2668,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("mcba_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_123",
         "Kernel module `mcp251xfd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mcp251xfd"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcp251xfd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2682,38 +2683,38 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("mcp251xfd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_124",
         "Kernel module `mei_phy` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mei_phy"),
+        |ctx| modprobe::check_module_disabled(ctx, "mei_phy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mei_phy", "NFC reader drivers."))
     .with_fix(fix_disabled!("mei_phy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_125",
         "Kernel module `microread` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("microread"),
+        |ctx| modprobe::check_module_disabled(ctx, "microread"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("microread", "NFC reader drivers."))
     .with_fix(fix_disabled!("microread"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_126",
         "Kernel module `microread_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("microread_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "microread_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2721,14 +2722,14 @@ pub fn add_checks() {
         "NFC reader drivers."
     ))
     .with_fix(fix_disabled!("microread_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_127",
         "Kernel module `microread_mei` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("microread_mei"),
+        |ctx| modprobe::check_module_disabled(ctx, "microread_mei"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2736,74 +2737,74 @@ pub fn add_checks() {
         "NFC reader drivers."
     ))
     .with_fix(fix_disabled!("microread_mei"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_128",
         "Kernel module `mkiss` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mkiss"),
+        |ctx| modprobe::check_module_disabled(ctx, "mkiss"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mkiss", "Ham radio port drivers."))
     .with_fix(fix_disabled!("mkiss"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_129",
         "Kernel module `mpls_gso` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("mpls_gso"),
+        |ctx| modprobe::check_module_disabled(ctx, "mpls_gso"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mpls_gso", "MPLS."))
     .with_fix(fix_disabled!("mpls_gso"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_130",
         "Kernel module `mpls_iptunnel` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("mpls_iptunnel"),
+        |ctx| modprobe::check_module_disabled(ctx, "mpls_iptunnel"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mpls_iptunnel", "MPLS."))
     .with_fix(fix_disabled!("mpls_iptunnel"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_131",
         "Kernel module `mpls_router` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("mpls_router"),
+        |ctx| modprobe::check_module_disabled(ctx, "mpls_router"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mpls_router", "MPLS."))
     .with_fix(fix_disabled!("mpls_router"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_132",
         "Kernel module `mpoa` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mpoa"),
+        |ctx| modprobe::check_module_disabled(ctx, "mpoa"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mpoa", "ATM protocols."))
     .with_fix(fix_disabled!("mpoa"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_133",
         "Kernel module `n_gsm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("n_gsm"),
+        |ctx| modprobe::check_module_disabled(ctx, "n_gsm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2811,26 +2812,26 @@ pub fn add_checks() {
         "GSM 07.10 mux line discipline, cellular modems.",
     ))
     .with_fix(fix_disabled!("n_gsm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_134",
         "Kernel module `n_hdlc` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("n_hdlc"),
+        |ctx| modprobe::check_module_disabled(ctx, "n_hdlc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("n_hdlc", "HDLC line discipline."))
     .with_fix(fix_disabled!("n_hdlc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_135",
         "Kernel module `nci` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nci"),
+        |ctx| modprobe::check_module_disabled(ctx, "nci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2838,14 +2839,14 @@ pub fn add_checks() {
         "NFC core, autoloadable via socket(AF_NFC).",
     ))
     .with_fix(fix_disabled!("nci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_136",
         "Kernel module `nci_spi` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nci_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "nci_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2853,14 +2854,14 @@ pub fn add_checks() {
         "NFC core, autoloadable via socket(AF_NFC).",
     ))
     .with_fix(fix_disabled!("nci_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_137",
         "Kernel module `nci_uart` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nci_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "nci_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2868,14 +2869,14 @@ pub fn add_checks() {
         "NFC core, autoloadable via socket(AF_NFC).",
     ))
     .with_fix(fix_disabled!("nci_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_138",
         "Kernel module `nct6694_canfd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nct6694_canfd"),
+        |ctx| modprobe::check_module_disabled(ctx, "nct6694_canfd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2883,14 +2884,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("nct6694_canfd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_139",
         "Kernel module `netjet` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("netjet"),
+        |ctx| modprobe::check_module_disabled(ctx, "netjet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2898,26 +2899,26 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("netjet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_140",
         "Kernel module `netrom` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("netrom"),
+        |ctx| modprobe::check_module_disabled(ctx, "netrom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("netrom", "NET/ROM."))
     .with_fix(fix_disabled!("netrom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_141",
         "Kernel module `nfc` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfc"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2925,14 +2926,14 @@ pub fn add_checks() {
         "NFC core, autoloadable via socket(AF_NFC).",
     ))
     .with_fix(fix_disabled!("nfc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_142",
         "Kernel module `nfc_digital` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfc_digital"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfc_digital"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -2940,74 +2941,74 @@ pub fn add_checks() {
         "NFC core, autoloadable via socket(AF_NFC).",
     ))
     .with_fix(fix_disabled!("nfc_digital"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_143",
         "Kernel module `nfcmrvl` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfcmrvl"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfcmrvl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfcmrvl", "NFC reader drivers."))
     .with_fix(fix_disabled!("nfcmrvl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_144",
         "Kernel module `nfcmrvl_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfcmrvl_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfcmrvl_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfcmrvl_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("nfcmrvl_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_145",
         "Kernel module `nfcmrvl_spi` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfcmrvl_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfcmrvl_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfcmrvl_spi", "NFC reader drivers."))
     .with_fix(fix_disabled!("nfcmrvl_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_146",
         "Kernel module `nfcmrvl_uart` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfcmrvl_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfcmrvl_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfcmrvl_uart", "NFC reader drivers."))
     .with_fix(fix_disabled!("nfcmrvl_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_147",
         "Kernel module `nfcmrvl_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nfcmrvl_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfcmrvl_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfcmrvl_usb", "NFC reader drivers."))
     .with_fix(fix_disabled!("nfcmrvl_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_148",
         "Kernel module `nhc_dest` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_dest"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_dest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3015,14 +3016,14 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_dest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_149",
         "Kernel module `nhc_fragment` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_fragment"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_fragment"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3030,14 +3031,14 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_fragment"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_150",
         "Kernel module `nhc_hop` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_hop"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_hop"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3045,14 +3046,14 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_hop"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_151",
         "Kernel module `nhc_ipv6` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_ipv6"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_ipv6"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3060,14 +3061,14 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_ipv6"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_152",
         "Kernel module `nhc_mobility` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_mobility"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_mobility"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3075,14 +3076,14 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_mobility"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_153",
         "Kernel module `nhc_routing` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_routing"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_routing"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3090,14 +3091,14 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_routing"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_154",
         "Kernel module `nhc_udp` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nhc_udp"),
+        |ctx| modprobe::check_module_disabled(ctx, "nhc_udp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3105,62 +3106,62 @@ pub fn add_checks() {
         "6LoWPAN header compression.",
     ))
     .with_fix(fix_disabled!("nhc_udp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_155",
         "Kernel module `nicstar` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nicstar"),
+        |ctx| modprobe::check_module_disabled(ctx, "nicstar"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nicstar", "ATM NIC drivers."))
     .with_fix(fix_disabled!("nicstar"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_156",
         "Kernel module `nsh` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("nsh"),
+        |ctx| modprobe::check_module_disabled(ctx, "nsh"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nsh", "Network Service Header, SFC."))
     .with_fix(fix_disabled!("nsh"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_157",
         "Kernel module `nxp_nci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nxp_nci"),
+        |ctx| modprobe::check_module_disabled(ctx, "nxp_nci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nxp_nci", "NFC reader drivers."))
     .with_fix(fix_disabled!("nxp_nci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_158",
         "Kernel module `nxp_nci_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nxp_nci_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "nxp_nci_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nxp_nci_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("nxp_nci_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_159",
         "Kernel module `openvswitch` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("openvswitch"),
+        |ctx| modprobe::check_module_disabled(ctx, "openvswitch"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3168,14 +3169,14 @@ pub fn add_checks() {
         "Open vSwitch, needed by some container/SDN setups.",
     ))
     .with_fix(fix_disabled!("openvswitch"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_160",
         "Kernel module `p8022` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("p8022"),
+        |ctx| modprobe::check_module_disabled(ctx, "p8022"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3183,14 +3184,14 @@ pub fn add_checks() {
         "Removed upstream, keep for old kernels.",
     ))
     .with_fix(fix_disabled!("p8022"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_161",
         "Kernel module `p8023` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("p8023"),
+        |ctx| modprobe::check_module_disabled(ctx, "p8023"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3198,38 +3199,38 @@ pub fn add_checks() {
         "Removed upstream, keep for old kernels.",
     ))
     .with_fix(fix_disabled!("p8023"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_162",
         "Kernel module `pc300too` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pc300too"),
+        |ctx| modprobe::check_module_disabled(ctx, "pc300too"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pc300too", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("pc300too"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_163",
         "Kernel module `pci200syn` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pci200syn"),
+        |ctx| modprobe::check_module_disabled(ctx, "pci200syn"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pci200syn", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("pci200syn"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_164",
         "Kernel module `peak_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("peak_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "peak_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3237,14 +3238,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("peak_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_165",
         "Kernel module `peak_pciefd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("peak_pciefd"),
+        |ctx| modprobe::check_module_disabled(ctx, "peak_pciefd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3252,14 +3253,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("peak_pciefd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_166",
         "Kernel module `peak_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("peak_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "peak_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3267,14 +3268,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("peak_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_167",
         "Kernel module `phonet` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("phonet"),
+        |ctx| modprobe::check_module_disabled(ctx, "phonet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3282,14 +3283,14 @@ pub fn add_checks() {
         "Nokia modem protocol, autoloadable.",
     ))
     .with_fix(fix_disabled!("phonet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_168",
         "Kernel module `phy_can_transceiver` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("phy_can_transceiver"),
+        |ctx| modprobe::check_module_disabled(ctx, "phy_can_transceiver"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3297,26 +3298,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("phy_can_transceiver"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_169",
         "Kernel module `plip` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("plip"),
+        |ctx| modprobe::check_module_disabled(ctx, "plip"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("plip", "Parallel-port IP."))
     .with_fix(fix_disabled!("plip"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_170",
         "Kernel module `plx_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("plx_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "plx_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3324,98 +3325,98 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("plx_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_171",
         "Kernel module `pn532_uart` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn532_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn532_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn532_uart", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn532_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_172",
         "Kernel module `pn533` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn533"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn533"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn533", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn533"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_173",
         "Kernel module `pn533_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn533_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn533_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn533_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn533_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_174",
         "Kernel module `pn533_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn533_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn533_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn533_usb", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn533_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_175",
         "Kernel module `pn544` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn544"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn544"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn544", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn544"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_176",
         "Kernel module `pn544_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn544_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn544_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn544_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn544_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_177",
         "Kernel module `pn544_mei` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn544_mei"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn544_mei"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pn544_mei", "NFC reader drivers."))
     .with_fix(fix_disabled!("pn544_mei"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_178",
         "Kernel module `pn_pep` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pn_pep"),
+        |ctx| modprobe::check_module_disabled(ctx, "pn_pep"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3423,50 +3424,50 @@ pub fn add_checks() {
         "Nokia modem protocol, autoloadable.",
     ))
     .with_fix(fix_disabled!("pn_pep"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_179",
         "Kernel module `port100` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("port100"),
+        |ctx| modprobe::check_module_disabled(ctx, "port100"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("port100", "NFC reader drivers."))
     .with_fix(fix_disabled!("port100"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_180",
         "Kernel module `pppoatm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pppoatm"),
+        |ctx| modprobe::check_module_disabled(ctx, "pppoatm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pppoatm", "ATM protocols."))
     .with_fix(fix_disabled!("pppoatm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_181",
         "Kernel module `psample` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("psample"),
+        |ctx| modprobe::check_module_disabled(ctx, "psample"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("psample", "Packet sampling."))
     .with_fix(fix_disabled!("psample"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_182",
         "Kernel module `psnap` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("psnap"),
+        |ctx| modprobe::check_module_disabled(ctx, "psnap"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3474,14 +3475,14 @@ pub fn add_checks() {
         "SNAP, only used by the dead protocols above.",
     ))
     .with_fix(fix_disabled!("psnap"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_183",
         "Kernel module `qrtr` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("qrtr"),
+        |ctx| modprobe::check_module_disabled(ctx, "qrtr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3489,14 +3490,14 @@ pub fn add_checks() {
         "Qualcomm IPC router, autoloadable.",
     ))
     .with_fix(fix_disabled!("qrtr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_184",
         "Kernel module `qrtr_mhi` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("qrtr_mhi"),
+        |ctx| modprobe::check_module_disabled(ctx, "qrtr_mhi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3504,14 +3505,14 @@ pub fn add_checks() {
         "Qualcomm IPC router, autoloadable.",
     ))
     .with_fix(fix_disabled!("qrtr_mhi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_185",
         "Kernel module `qrtr_smd` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("qrtr_smd"),
+        |ctx| modprobe::check_module_disabled(ctx, "qrtr_smd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3519,14 +3520,14 @@ pub fn add_checks() {
         "Qualcomm IPC router, autoloadable.",
     ))
     .with_fix(fix_disabled!("qrtr_smd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_186",
         "Kernel module `qrtr_tun` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("qrtr_tun"),
+        |ctx| modprobe::check_module_disabled(ctx, "qrtr_tun"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3534,14 +3535,14 @@ pub fn add_checks() {
         "Qualcomm IPC router, autoloadable.",
     ))
     .with_fix(fix_disabled!("qrtr_tun"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_187",
         "Kernel module `rds` is disabled",
         Severity::High,
         vec!["module", "CIS", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("rds"),
+        |ctx| modprobe::check_module_disabled(ctx, "rds"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3549,14 +3550,14 @@ pub fn add_checks() {
         "RDS, Oracle RAC uses it, autoloadable, with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("rds"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_188",
         "Kernel module `rds_rdma` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rds_rdma"),
+        |ctx| modprobe::check_module_disabled(ctx, "rds_rdma"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3564,14 +3565,14 @@ pub fn add_checks() {
         "RDS, Oracle RAC uses it, autoloadable, with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("rds_rdma"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_189",
         "Kernel module `rds_tcp` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rds_tcp"),
+        |ctx| modprobe::check_module_disabled(ctx, "rds_tcp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3579,74 +3580,74 @@ pub fn add_checks() {
         "RDS, Oracle RAC uses it, autoloadable, with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("rds_tcp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_190",
         "Kernel module `rfc1051` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rfc1051"),
+        |ctx| modprobe::check_module_disabled(ctx, "rfc1051"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rfc1051", "ARCnet."))
     .with_fix(fix_disabled!("rfc1051"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_191",
         "Kernel module `rfc1201` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rfc1201"),
+        |ctx| modprobe::check_module_disabled(ctx, "rfc1201"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rfc1201", "ARCnet."))
     .with_fix(fix_disabled!("rfc1201"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_192",
         "Kernel module `rose` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rose"),
+        |ctx| modprobe::check_module_disabled(ctx, "rose"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rose", "ROSE."))
     .with_fix(fix_disabled!("rose"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_193",
         "Kernel module `s3fwrn5` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("s3fwrn5"),
+        |ctx| modprobe::check_module_disabled(ctx, "s3fwrn5"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("s3fwrn5", "NFC reader drivers."))
     .with_fix(fix_disabled!("s3fwrn5"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_194",
         "Kernel module `s3fwrn5_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("s3fwrn5_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "s3fwrn5_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("s3fwrn5_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("s3fwrn5_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_195",
         "Kernel module `s3fwrn82_uart` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("s3fwrn82_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "s3fwrn82_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3654,14 +3655,14 @@ pub fn add_checks() {
         "NFC reader drivers."
     ))
     .with_fix(fix_disabled!("s3fwrn82_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_196",
         "Kernel module `sctp` is disabled",
         Severity::High,
         vec!["module", "CIS", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("sctp"),
+        |ctx| modprobe::check_module_disabled(ctx, "sctp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3669,14 +3670,14 @@ pub fn add_checks() {
         "SCTP a network protocol used mostly in telecom. Autoloadable. With LPE CVE history.",
     ))
     .with_fix(fix_disabled!("sctp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_197",
         "Kernel module `sctp_diag` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sctp_diag"),
+        |ctx| modprobe::check_module_disabled(ctx, "sctp_diag"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3684,14 +3685,14 @@ pub fn add_checks() {
         "SCTP, telecom. Autoloadable.",
     ))
     .with_fix(fix_disabled!("sctp_diag"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_198",
         "Kernel module `sja1000` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sja1000"),
+        |ctx| modprobe::check_module_disabled(ctx, "sja1000"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3699,14 +3700,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("sja1000"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_199",
         "Kernel module `sja1000_isa` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sja1000_isa"),
+        |ctx| modprobe::check_module_disabled(ctx, "sja1000_isa"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3714,14 +3715,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("sja1000_isa"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_200",
         "Kernel module `sja1000_platform` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sja1000_platform"),
+        |ctx| modprobe::check_module_disabled(ctx, "sja1000_platform"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3729,26 +3730,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("sja1000_platform"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_201",
         "Kernel module `skfp` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("skfp"),
+        |ctx| modprobe::check_module_disabled(ctx, "skfp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("skfp", "FDDI."))
     .with_fix(fix_disabled!("skfp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_202",
         "Kernel module `slcan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("slcan"),
+        |ctx| modprobe::check_module_disabled(ctx, "slcan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3756,14 +3757,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("slcan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_203",
         "Kernel module `smc` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("smc"),
+        |ctx| modprobe::check_module_disabled(ctx, "smc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3771,14 +3772,14 @@ pub fn add_checks() {
         "IBM Shared Memory Comm., autoloadable.",
     ))
     .with_fix(fix_disabled!("smc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_204",
         "Kernel module `smc_diag` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("smc_diag"),
+        |ctx| modprobe::check_module_disabled(ctx, "smc_diag"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3786,14 +3787,14 @@ pub fn add_checks() {
         "IBM Shared Memory Comm., autoloadable.",
     ))
     .with_fix(fix_disabled!("smc_diag"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_205",
         "Kernel module `softing` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("softing"),
+        |ctx| modprobe::check_module_disabled(ctx, "softing"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3801,14 +3802,14 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("softing"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_206",
         "Kernel module `softing_cs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("softing_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "softing_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3816,26 +3817,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("softing_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_207",
         "Kernel module `solos_pci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("solos_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "solos_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("solos_pci", "ATM NIC drivers."))
     .with_fix(fix_disabled!("solos_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_208",
         "Kernel module `speedfax` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("speedfax"),
+        |ctx| modprobe::check_module_disabled(ctx, "speedfax"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3843,110 +3844,110 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("speedfax"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_209",
         "Kernel module `speedtch` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("speedtch"),
+        |ctx| modprobe::check_module_disabled(ctx, "speedtch"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("speedtch", "ADSL modem drivers."))
     .with_fix(fix_disabled!("speedtch"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_210",
         "Kernel module `st21nfca_hci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("st21nfca_hci"),
+        |ctx| modprobe::check_module_disabled(ctx, "st21nfca_hci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("st21nfca_hci", "NFC reader drivers."))
     .with_fix(fix_disabled!("st21nfca_hci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_211",
         "Kernel module `st21nfca_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("st21nfca_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "st21nfca_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("st21nfca_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("st21nfca_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_212",
         "Kernel module `st95hf` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("st95hf"),
+        |ctx| modprobe::check_module_disabled(ctx, "st95hf"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("st95hf", "NFC reader drivers."))
     .with_fix(fix_disabled!("st95hf"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_213",
         "Kernel module `st_nci` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("st_nci"),
+        |ctx| modprobe::check_module_disabled(ctx, "st_nci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("st_nci", "NFC reader drivers."))
     .with_fix(fix_disabled!("st_nci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_214",
         "Kernel module `st_nci_i2c` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("st_nci_i2c"),
+        |ctx| modprobe::check_module_disabled(ctx, "st_nci_i2c"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("st_nci_i2c", "NFC reader drivers."))
     .with_fix(fix_disabled!("st_nci_i2c"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_215",
         "Kernel module `st_nci_spi` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("st_nci_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "st_nci_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("st_nci_spi", "NFC reader drivers."))
     .with_fix(fix_disabled!("st_nci_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_216",
         "Kernel module `suni` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("suni"),
+        |ctx| modprobe::check_module_disabled(ctx, "suni"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("suni", "ATM NIC drivers."))
     .with_fix(fix_disabled!("suni"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_217",
         "Kernel module `tcan4x5x` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tcan4x5x"),
+        |ctx| modprobe::check_module_disabled(ctx, "tcan4x5x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3954,38 +3955,38 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("tcan4x5x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_218",
         "Kernel module `tipc` is disabled",
         Severity::High,
         vec!["module", "CIS", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("tipc"),
+        |ctx| modprobe::check_module_disabled(ctx, "tipc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tipc", "TIPC, autoloadable."))
     .with_fix(fix_disabled!("tipc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_219",
         "Kernel module `tipc_diag` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tipc_diag"),
+        |ctx| modprobe::check_module_disabled(ctx, "tipc_diag"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tipc_diag", "TIPC, autoloadable."))
     .with_fix(fix_disabled!("tipc_diag"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_220",
         "Kernel module `tls` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tls"),
+        |ctx| modprobe::check_module_disabled(ctx, "tls"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -3993,26 +3994,26 @@ pub fn add_checks() {
         "KTLS offload. Apps transparently fall back to userspace TLS.",
     ))
     .with_fix(fix_disabled!("tls"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_221",
         "Kernel module `trf7970a` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("trf7970a"),
+        |ctx| modprobe::check_module_disabled(ctx, "trf7970a"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("trf7970a", "NFC reader drivers."))
     .with_fix(fix_disabled!("trf7970a"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_222",
         "Kernel module `ucan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ucan"),
+        |ctx| modprobe::check_module_disabled(ctx, "ucan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4020,26 +4021,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("ucan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_223",
         "Kernel module `ueagle_atm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ueagle_atm"),
+        |ctx| modprobe::check_module_disabled(ctx, "ueagle_atm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ueagle_atm", "USB ADSL modems."))
     .with_fix(fix_disabled!("ueagle_atm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_224",
         "Kernel module `usb_8dev` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_8dev"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_8dev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4047,26 +4048,26 @@ pub fn add_checks() {
         "Controller Area Network CAN bus controller/vendor driver.",
     ))
     .with_fix(fix_disabled!("usb_8dev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_225",
         "Kernel module `usbatm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbatm"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbatm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("usbatm", "USB ADSL modems."))
     .with_fix(fix_disabled!("usbatm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_226",
         "Kernel module `vport_geneve` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vport_geneve"),
+        |ctx| modprobe::check_module_disabled(ctx, "vport_geneve"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4074,14 +4075,14 @@ pub fn add_checks() {
         "Open vSwitch, needed by some container/SDN setups.",
     ))
     .with_fix(fix_disabled!("vport_geneve"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_227",
         "Kernel module `vport_gre` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vport_gre"),
+        |ctx| modprobe::check_module_disabled(ctx, "vport_gre"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4089,14 +4090,14 @@ pub fn add_checks() {
         "Open vSwitch, needed by some container/SDN setups.",
     ))
     .with_fix(fix_disabled!("vport_gre"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_228",
         "Kernel module `vport_vxlan` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vport_vxlan"),
+        |ctx| modprobe::check_module_disabled(ctx, "vport_vxlan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4104,14 +4105,14 @@ pub fn add_checks() {
         "Open vSwitch, needed by some container/SDN setups.",
     ))
     .with_fix(fix_disabled!("vport_vxlan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_229",
         "Kernel module `w6692` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w6692"),
+        |ctx| modprobe::check_module_disabled(ctx, "w6692"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4119,55 +4120,55 @@ pub fn add_checks() {
         "ISDN driver, legacy telephony.",
     ))
     .with_fix(fix_disabled!("w6692"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_230",
         "Kernel module `wanxl` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wanxl"),
+        |ctx| modprobe::check_module_disabled(ctx, "wanxl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("wanxl", "Synchronous WAN cards."))
     .with_fix(fix_disabled!("wanxl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_231",
         "Kernel module `x25` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("x25"),
+        |ctx| modprobe::check_module_disabled(ctx, "x25"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("x25", "X.25."))
     .with_fix(fix_disabled!("x25"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_232",
         "Kernel module `xusbatm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xusbatm"),
+        |ctx| modprobe::check_module_disabled(ctx, "xusbatm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xusbatm", "USB ADSL modems."))
     .with_fix(fix_disabled!("xusbatm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMN_233",
         "Kernel module `yam` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("yam"),
+        |ctx| modprobe::check_module_disabled(ctx, "yam"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("yam", "Ham radio port drivers."))
     .with_fix(fix_disabled!("yam"))
-    .register();
+    .register(r);
 
     // legacy and uncommon filesystems (KMF_)
     check::Check::new(
@@ -4175,67 +4176,67 @@ pub fn add_checks() {
         "Kernel module `adfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("adfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "adfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("adfs", "Historic filesystems."))
     .with_fix(fix_disabled!("adfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_002",
         "Kernel module `affs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("affs"),
+        |ctx| modprobe::check_module_disabled(ctx, "affs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("affs", "Historic filesystems."))
     .with_fix(fix_disabled!("affs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_003",
         "Kernel module `befs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("befs"),
+        |ctx| modprobe::check_module_disabled(ctx, "befs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("befs", "Historic filesystems."))
     .with_fix(fix_disabled!("befs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_004",
         "Kernel module `bfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "bfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bfs", "Historic filesystems."))
     .with_fix(fix_disabled!("bfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_005",
         "Kernel module `coda` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("coda"),
+        |ctx| modprobe::check_module_disabled(ctx, "coda"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("coda", "Exotic network fs."))
     .with_fix(fix_disabled!("coda"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_006",
         "Kernel module `cramfs` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("cramfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "cramfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4243,38 +4244,38 @@ pub fn add_checks() {
         "Rare filesystems, udf/hfs, also optical/Mac media on workstations.",
     ))
     .with_fix(fix_disabled!("cramfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_007",
         "Kernel module `efs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("efs"),
+        |ctx| modprobe::check_module_disabled(ctx, "efs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("efs", "Historic filesystems."))
     .with_fix(fix_disabled!("efs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_008",
         "Kernel module `erofs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("erofs"),
+        |ctx| modprobe::check_module_disabled(ctx, "erofs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("erofs", "Maintained but rarely needed on x86 servers, f2fs: some SSDs. Erofs: some container/snap images."))
     .with_fix(fix_disabled!("erofs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_009",
         "Kernel module `exfat` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("exfat"),
+        |ctx| modprobe::check_module_disabled(ctx, "exfat"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4282,38 +4283,38 @@ pub fn add_checks() {
         "Same pattern as ntfs3, USB sticks.",
     ))
     .with_fix(fix_disabled!("exfat"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_010",
         "Kernel module `exofs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("exofs"),
+        |ctx| modprobe::check_module_disabled(ctx, "exofs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("exofs", "Removed upstream."))
     .with_fix(fix_disabled!("exofs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_011",
         "Kernel module `f2fs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("f2fs"),
+        |ctx| modprobe::check_module_disabled(ctx, "f2fs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("f2fs", "Maintained but rarely needed on x86 servers, f2fs: some SSDs. Erofs: some container/snap images."))
     .with_fix(fix_disabled!("f2fs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_012",
         "Kernel module `freevxfs` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("freevxfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "freevxfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4321,14 +4322,14 @@ pub fn add_checks() {
         "Rare filesystems, udf/hfs*: also optical/Mac media on workstations.",
     ))
     .with_fix(fix_disabled!("freevxfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_013",
         "Kernel module `hfs` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("hfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "hfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4336,14 +4337,14 @@ pub fn add_checks() {
         "Rare filesystems, udf/hfs*: also optical/Mac media on workstations.",
     ))
     .with_fix(fix_disabled!("hfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_014",
         "Kernel module `hfsplus` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("hfsplus"),
+        |ctx| modprobe::check_module_disabled(ctx, "hfsplus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4351,26 +4352,26 @@ pub fn add_checks() {
         "Rare filesystems, udf/hfs*: also optical/Mac media on workstations.",
     ))
     .with_fix(fix_disabled!("hfsplus"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_015",
         "Kernel module `hpfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hpfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "hpfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hpfs", "Historic filesystems."))
     .with_fix(fix_disabled!("hpfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_016",
         "Kernel module `jffs2` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("jffs2"),
+        |ctx| modprobe::check_module_disabled(ctx, "jffs2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4378,74 +4379,74 @@ pub fn add_checks() {
         "Rare filesystems, udf/hfs*: also optical/Mac media on workstations.",
     ))
     .with_fix(fix_disabled!("jffs2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_017",
         "Kernel module `jfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("jfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "jfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("jfs", "Maintained but rarely needed on x86 servers, f2fs: some SSDs. Erofs: some container/snap images."))
     .with_fix(fix_disabled!("jfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_018",
         "Kernel module `minix` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("minix"),
+        |ctx| modprobe::check_module_disabled(ctx, "minix"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("minix", "Historic filesystems."))
     .with_fix(fix_disabled!("minix"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_019",
         "Kernel module `mtd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mtd"),
+        |ctx| modprobe::check_module_disabled(ctx, "mtd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mtd", "Raw flash, embedded."))
     .with_fix(fix_disabled!("mtd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_020",
         "Kernel module `nilfs2` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nilfs2"),
+        |ctx| modprobe::check_module_disabled(ctx, "nilfs2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nilfs2", "Historic filesystems."))
     .with_fix(fix_disabled!("nilfs2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_021",
         "Kernel module `ntfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ntfs", "Removed upstream."))
     .with_fix(fix_disabled!("ntfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_022",
         "Kernel module `ntfs3` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("ntfs3"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntfs3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4453,14 +4454,14 @@ pub fn add_checks() {
         "Modern NTFS. Workstations mounting NTFS USB drives need it.",
     ))
     .with_fix(fix_disabled!("ntfs3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_023",
         "Kernel module `ocfs2_dlm` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2_dlm"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2_dlm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4468,14 +4469,14 @@ pub fn add_checks() {
         "Legacy, uncommon or network filesystem module.",
     ))
     .with_fix(fix_disabled!("ocfs2_dlm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_024",
         "Kernel module `ocfs2_dlmfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2_dlmfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2_dlmfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4483,14 +4484,14 @@ pub fn add_checks() {
         "Legacy, uncommon or network filesystem module.",
     ))
     .with_fix(fix_disabled!("ocfs2_dlmfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_025",
         "Kernel module `ocfs2_nodemanager` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2_nodemanager"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2_nodemanager"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4498,14 +4499,14 @@ pub fn add_checks() {
         "Legacy, uncommon or network filesystem module.",
     ))
     .with_fix(fix_disabled!("ocfs2_nodemanager"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_026",
         "Kernel module `ocfs2_stack_o2cb` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2_stack_o2cb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2_stack_o2cb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4513,14 +4514,14 @@ pub fn add_checks() {
         "Legacy, uncommon or network filesystem module.",
     ))
     .with_fix(fix_disabled!("ocfs2_stack_o2cb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_027",
         "Kernel module `ocfs2_stack_user` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2_stack_user"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2_stack_user"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4528,14 +4529,14 @@ pub fn add_checks() {
         "Legacy, uncommon or network filesystem module.",
     ))
     .with_fix(fix_disabled!("ocfs2_stack_user"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_028",
         "Kernel module `ocfs2_stackglue` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2_stackglue"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2_stackglue"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4543,38 +4544,38 @@ pub fn add_checks() {
         "Legacy, uncommon or network filesystem module.",
     ))
     .with_fix(fix_disabled!("ocfs2_stackglue"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_029",
         "Kernel module `omfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("omfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "omfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("omfs", "Historic filesystems."))
     .with_fix(fix_disabled!("omfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_030",
         "Kernel module `orangefs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("orangefs"),
+        |ctx| modprobe::check_module_disabled(ctx, "orangefs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("orangefs", "Exotic network fs."))
     .with_fix(fix_disabled!("orangefs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_031",
         "Kernel module `pstore_blk` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pstore_blk"),
+        |ctx| modprobe::check_module_disabled(ctx, "pstore_blk"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4582,14 +4583,14 @@ pub fn add_checks() {
         "Pstore on block/EFI vars. Keep ramoops/pstore for crash logs.",
     ))
     .with_fix(fix_disabled!("pstore_blk"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_032",
         "Kernel module `pstore_zone` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pstore_zone"),
+        |ctx| modprobe::check_module_disabled(ctx, "pstore_zone"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4597,62 +4598,62 @@ pub fn add_checks() {
         "Pstore on block/EFI vars. Keep ramoops/pstore for crash logs.",
     ))
     .with_fix(fix_disabled!("pstore_zone"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_033",
         "Kernel module `qnx4` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("qnx4"),
+        |ctx| modprobe::check_module_disabled(ctx, "qnx4"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("qnx4", "Historic filesystems."))
     .with_fix(fix_disabled!("qnx4"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_034",
         "Kernel module `qnx6` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("qnx6"),
+        |ctx| modprobe::check_module_disabled(ctx, "qnx6"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("qnx6", "Historic filesystems."))
     .with_fix(fix_disabled!("qnx6"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_035",
         "Kernel module `reiserfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("reiserfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "reiserfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("reiserfs", "Removed upstream."))
     .with_fix(fix_disabled!("reiserfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_036",
         "Kernel module `romfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("romfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "romfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("romfs", "Embedded / zoned-block fs."))
     .with_fix(fix_disabled!("romfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_037",
         "Kernel module `squashfs` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation"],
-        || modprobe::check_module_disabled("squashfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "squashfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4660,38 +4661,38 @@ pub fn add_checks() {
         "Needed for snap where built as a module.",
     ))
     .with_fix(fix_disabled!("squashfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_038",
         "Kernel module `sysv` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sysv"),
+        |ctx| modprobe::check_module_disabled(ctx, "sysv"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("sysv", "Historic filesystems."))
     .with_fix(fix_disabled!("sysv"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_039",
         "Kernel module `ubifs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ubifs"),
+        |ctx| modprobe::check_module_disabled(ctx, "ubifs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ubifs", "Raw flash, embedded."))
     .with_fix(fix_disabled!("ubifs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_040",
         "Kernel module `udf` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("udf"),
+        |ctx| modprobe::check_module_disabled(ctx, "udf"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4699,26 +4700,26 @@ pub fn add_checks() {
         "Rare filesystems, udf/hfs*: also optical/Mac media on workstations.",
     ))
     .with_fix(fix_disabled!("udf"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_041",
         "Kernel module `ufs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ufs"),
+        |ctx| modprobe::check_module_disabled(ctx, "ufs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ufs", "Historic filesystems."))
     .with_fix(fix_disabled!("ufs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_042",
         "Kernel module `vboxsf` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vboxsf"),
+        |ctx| modprobe::check_module_disabled(ctx, "vboxsf"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4726,14 +4727,14 @@ pub fn add_checks() {
         "VirtualBox shared folders."
     ))
     .with_fix(fix_disabled!("vboxsf"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_043",
         "Kernel module `zonefs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("zonefs"),
+        |ctx| modprobe::check_module_disabled(ctx, "zonefs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4741,7 +4742,7 @@ pub fn add_checks() {
         "Embedded / zoned-block fs."
     ))
     .with_fix(fix_disabled!("zonefs"))
-    .register();
+    .register(r);
 
     // network filesystems and storage services (KMF_)
     check::Check::new(
@@ -4749,91 +4750,91 @@ pub fn add_checks() {
         "Kernel module `9p` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9p"),
+        |ctx| modprobe::check_module_disabled(ctx, "9p"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9p", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9p"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_061",
         "Kernel module `9pnet` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9pnet"),
+        |ctx| modprobe::check_module_disabled(ctx, "9pnet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9pnet", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9pnet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_062",
         "Kernel module `9pnet_fd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9pnet_fd"),
+        |ctx| modprobe::check_module_disabled(ctx, "9pnet_fd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9pnet_fd", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9pnet_fd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_063",
         "Kernel module `9pnet_rdma` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9pnet_rdma"),
+        |ctx| modprobe::check_module_disabled(ctx, "9pnet_rdma"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9pnet_rdma", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9pnet_rdma"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_064",
         "Kernel module `9pnet_usbg` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9pnet_usbg"),
+        |ctx| modprobe::check_module_disabled(ctx, "9pnet_usbg"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9pnet_usbg", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9pnet_usbg"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_065",
         "Kernel module `9pnet_virtio` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9pnet_virtio"),
+        |ctx| modprobe::check_module_disabled(ctx, "9pnet_virtio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9pnet_virtio", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9pnet_virtio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_066",
         "Kernel module `9pnet_xen` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("9pnet_xen"),
+        |ctx| modprobe::check_module_disabled(ctx, "9pnet_xen"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("9pnet_xen", "Plan9 sharing, qemu/VMM host-guest. Dev workstations running VMs may need 9pnet_virtio *in the guest*."))
     .with_fix(fix_disabled!("9pnet_xen"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_067",
         "Kernel module `aoe` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("aoe"),
+        |ctx| modprobe::check_module_disabled(ctx, "aoe"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4841,14 +4842,14 @@ pub fn add_checks() {
         "ATA over Ethernet, dead protocol, with repeated CVE history.",
     ))
     .with_fix(fix_disabled!("aoe"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_068",
         "Kernel module `auth_rpcgss` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("auth_rpcgss"),
+        |ctx| modprobe::check_module_disabled(ctx, "auth_rpcgss"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4856,86 +4857,86 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("auth_rpcgss"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_069",
         "Kernel module `ceph` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ceph"),
+        |ctx| modprobe::check_module_disabled(ctx, "ceph"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ceph", "Ceph fs/block client."))
     .with_fix(fix_disabled!("ceph"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_070",
         "Kernel module `cifs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("cifs"),
+        |ctx| modprobe::check_module_disabled(ctx, "cifs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cifs", "SMB client."))
     .with_fix(fix_disabled!("cifs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_071",
         "Kernel module `cifs_arc4` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("cifs_arc4"),
+        |ctx| modprobe::check_module_disabled(ctx, "cifs_arc4"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cifs_arc4", "SMB client."))
     .with_fix(fix_disabled!("cifs_arc4"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_072",
         "Kernel module `cifs_md4` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("cifs_md4"),
+        |ctx| modprobe::check_module_disabled(ctx, "cifs_md4"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cifs_md4", "SMB client."))
     .with_fix(fix_disabled!("cifs_md4"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_073",
         "Kernel module `cxgbit` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("cxgbit"),
+        |ctx| modprobe::check_module_disabled(ctx, "cxgbit"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cxgbit", "LIO storage target."))
     .with_fix(fix_disabled!("cxgbit"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_074",
         "Kernel module `dlm` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("dlm"),
+        |ctx| modprobe::check_module_disabled(ctx, "dlm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dlm", "Cluster filesystems."))
     .with_fix(fix_disabled!("dlm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_075",
         "Kernel module `drbd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("drbd"),
+        |ctx| modprobe::check_module_disabled(ctx, "drbd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4943,26 +4944,26 @@ pub fn add_checks() {
         "Network block devices / replication.",
     ))
     .with_fix(fix_disabled!("drbd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_076",
         "Kernel module `gfs2` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("gfs2"),
+        |ctx| modprobe::check_module_disabled(ctx, "gfs2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("gfs2", "Cluster filesystems."))
     .with_fix(fix_disabled!("gfs2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_077",
         "Kernel module `grace` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("grace"),
+        |ctx| modprobe::check_module_disabled(ctx, "grace"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4970,14 +4971,14 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("grace"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_078",
         "Kernel module `iscsi_target_mod` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("iscsi_target_mod"),
+        |ctx| modprobe::check_module_disabled(ctx, "iscsi_target_mod"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -4985,26 +4986,26 @@ pub fn add_checks() {
         "LIO storage target.",
     ))
     .with_fix(fix_disabled!("iscsi_target_mod"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_079",
         "Kernel module `iscsi_tcp` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("iscsi_tcp"),
+        |ctx| modprobe::check_module_disabled(ctx, "iscsi_tcp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("iscsi_tcp", "ISCSI initiator."))
     .with_fix(fix_disabled!("iscsi_tcp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_080",
         "Kernel module `kafs` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kafs"),
+        |ctx| modprobe::check_module_disabled(ctx, "kafs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5012,14 +5013,14 @@ pub fn add_checks() {
         "AFS filesystem/protocol, autoloadable via rxrpc socket.",
     ))
     .with_fix(fix_disabled!("kafs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_081",
         "Kernel module `ksmbd` is disabled",
         Severity::Critical,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ksmbd"),
+        |ctx| modprobe::check_module_disabled(ctx, "ksmbd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5027,38 +5028,38 @@ pub fn add_checks() {
         "In-kernel SMB server, has had serious pre-auth RCEs.",
     ))
     .with_fix(fix_disabled!("ksmbd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_082",
         "Kernel module `libceph` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("libceph"),
+        |ctx| modprobe::check_module_disabled(ctx, "libceph"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("libceph", "Ceph fs/block client."))
     .with_fix(fix_disabled!("libceph"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_083",
         "Kernel module `libiscsi` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("libiscsi"),
+        |ctx| modprobe::check_module_disabled(ctx, "libiscsi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("libiscsi", "ISCSI initiator."))
     .with_fix(fix_disabled!("libiscsi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_084",
         "Kernel module `lockd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("lockd"),
+        |ctx| modprobe::check_module_disabled(ctx, "lockd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5066,14 +5067,14 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("lockd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_085",
         "Kernel module `nbd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("nbd"),
+        |ctx| modprobe::check_module_disabled(ctx, "nbd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5081,38 +5082,38 @@ pub fn add_checks() {
         "Network block devices / replication.",
     ))
     .with_fix(fix_disabled!("nbd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_086",
         "Kernel module `nfs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfs", "NFS client."))
     .with_fix(fix_disabled!("nfs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_087",
         "Kernel module `nfs_acl` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfs_acl"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfs_acl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfs_acl", "NFS client."))
     .with_fix(fix_disabled!("nfs_acl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_088",
         "Kernel module `nfs_common` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("nfs_common"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfs_common"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5120,26 +5121,26 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("nfs_common"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_089",
         "Kernel module `nfs_layout_flexfiles` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfs_layout_flexfiles"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfs_layout_flexfiles"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfs_layout_flexfiles", "NFS client."))
     .with_fix(fix_disabled!("nfs_layout_flexfiles"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_090",
         "Kernel module `nfs_layout_nfsv41_files` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfs_layout_nfsv41_files"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfs_layout_nfsv41_files"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5147,86 +5148,86 @@ pub fn add_checks() {
         "NFS client.",
     ))
     .with_fix(fix_disabled!("nfs_layout_nfsv41_files"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_091",
         "Kernel module `nfsd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("nfsd"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfsd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfsd", "NFS server."))
     .with_fix(fix_disabled!("nfsd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_092",
         "Kernel module `nfsv2` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfsv2"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfsv2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfsv2", "NFS client."))
     .with_fix(fix_disabled!("nfsv2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_093",
         "Kernel module `nfsv3` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfsv3"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfsv3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfsv3", "NFS client."))
     .with_fix(fix_disabled!("nfsv3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_094",
         "Kernel module `nfsv4` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nfsv4"),
+        |ctx| modprobe::check_module_disabled(ctx, "nfsv4"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nfsv4", "NFS client."))
     .with_fix(fix_disabled!("nfsv4"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_095",
         "Kernel module `ocfs2` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ocfs2"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfs2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ocfs2", "Cluster filesystems."))
     .with_fix(fix_disabled!("ocfs2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_096",
         "Kernel module `rbd` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("rbd"),
+        |ctx| modprobe::check_module_disabled(ctx, "rbd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rbd", "Ceph fs/block client."))
     .with_fix(fix_disabled!("rbd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_097",
         "Kernel module `rnbd_client` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("rnbd_client"),
+        |ctx| modprobe::check_module_disabled(ctx, "rnbd_client"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5234,14 +5235,14 @@ pub fn add_checks() {
         "Network block devices / replication.",
     ))
     .with_fix(fix_disabled!("rnbd_client"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_098",
         "Kernel module `rnbd_server` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("rnbd_server"),
+        |ctx| modprobe::check_module_disabled(ctx, "rnbd_server"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5249,14 +5250,14 @@ pub fn add_checks() {
         "Network block devices / replication.",
     ))
     .with_fix(fix_disabled!("rnbd_server"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_099",
         "Kernel module `rpcrdma` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("rpcrdma"),
+        |ctx| modprobe::check_module_disabled(ctx, "rpcrdma"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5264,14 +5265,14 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("rpcrdma"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_100",
         "Kernel module `rpcsec_gss_krb5` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("rpcsec_gss_krb5"),
+        |ctx| modprobe::check_module_disabled(ctx, "rpcsec_gss_krb5"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5279,14 +5280,14 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("rpcsec_gss_krb5"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_101",
         "Kernel module `rxrpc` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rxrpc"),
+        |ctx| modprobe::check_module_disabled(ctx, "rxrpc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5294,26 +5295,26 @@ pub fn add_checks() {
         "AFS filesystem/protocol, autoloadable via rxrpc socket.",
     ))
     .with_fix(fix_disabled!("rxrpc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_102",
         "Kernel module `sbp_target` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("sbp_target"),
+        |ctx| modprobe::check_module_disabled(ctx, "sbp_target"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("sbp_target", "LIO storage target."))
     .with_fix(fix_disabled!("sbp_target"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_103",
         "Kernel module `scsi_transport_iscsi` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("scsi_transport_iscsi"),
+        |ctx| modprobe::check_module_disabled(ctx, "scsi_transport_iscsi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5321,14 +5322,14 @@ pub fn add_checks() {
         "ISCSI initiator.",
     ))
     .with_fix(fix_disabled!("scsi_transport_iscsi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_104",
         "Kernel module `sunrpc` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("sunrpc"),
+        |ctx| modprobe::check_module_disabled(ctx, "sunrpc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5336,14 +5337,14 @@ pub fn add_checks() {
         "NFS/RPC dependencies. Disable together with NFS.",
     ))
     .with_fix(fix_disabled!("sunrpc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_105",
         "Kernel module `target_core_file` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("target_core_file"),
+        |ctx| modprobe::check_module_disabled(ctx, "target_core_file"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5351,14 +5352,14 @@ pub fn add_checks() {
         "LIO storage target file backend.",
     ))
     .with_fix(fix_disabled!("target_core_file"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_106",
         "Kernel module `target_core_iblock` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("target_core_iblock"),
+        |ctx| modprobe::check_module_disabled(ctx, "target_core_iblock"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5366,14 +5367,14 @@ pub fn add_checks() {
         "LIO storage target block backend.",
     ))
     .with_fix(fix_disabled!("target_core_iblock"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_107",
         "Kernel module `target_core_mod` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("target_core_mod"),
+        |ctx| modprobe::check_module_disabled(ctx, "target_core_mod"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5381,14 +5382,14 @@ pub fn add_checks() {
         "LIO storage target.",
     ))
     .with_fix(fix_disabled!("target_core_mod"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_108",
         "Kernel module `target_core_pscsi` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("target_core_pscsi"),
+        |ctx| modprobe::check_module_disabled(ctx, "target_core_pscsi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5396,14 +5397,14 @@ pub fn add_checks() {
         "LIO storage target SCSI backend.",
     ))
     .with_fix(fix_disabled!("target_core_pscsi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_109",
         "Kernel module `target_core_user` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("target_core_user"),
+        |ctx| modprobe::check_module_disabled(ctx, "target_core_user"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5411,14 +5412,14 @@ pub fn add_checks() {
         "LIO storage target userspace backend.",
     ))
     .with_fix(fix_disabled!("target_core_user"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_110",
         "Kernel module `tcm_fc` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("tcm_fc"),
+        |ctx| modprobe::check_module_disabled(ctx, "tcm_fc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5426,14 +5427,14 @@ pub fn add_checks() {
         "LIO Fibre-Channel target fabric.",
     ))
     .with_fix(fix_disabled!("tcm_fc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_111",
         "Kernel module `tcm_loop` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("tcm_loop"),
+        |ctx| modprobe::check_module_disabled(ctx, "tcm_loop"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5441,14 +5442,14 @@ pub fn add_checks() {
         "LIO loopback SCSI target fabric.",
     ))
     .with_fix(fix_disabled!("tcm_loop"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_112",
         "Kernel module `virtiofs` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("virtiofs"),
+        |ctx| modprobe::check_module_disabled(ctx, "virtiofs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5456,14 +5457,14 @@ pub fn add_checks() {
         "Virtio shared fs, VM guests.",
     ))
     .with_fix(fix_disabled!("virtiofs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_113",
         "Kernel module `overlay` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "conditional"],
-        || modprobe::check_module_disabled("overlay"),
+        |ctx| modprobe::check_module_disabled(ctx, "overlay"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5471,14 +5472,14 @@ pub fn add_checks() {
         "OverlayFS stacks filesystems and is reachable by unprivileged users through user namespaces, it has been the entry point of several local privilege escalations (CVE-2021-3493, CVE-2023-0386, CVE-2023-2640). Breaks the `overlay2` storage driver of Docker and Podman, containerd and live images.",
     ))
     .with_fix(fix_disabled!("overlay"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_114",
         "Kernel module `fuse` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "conditional"],
-        || modprobe::check_module_disabled("fuse"),
+        |ctx| modprobe::check_module_disabled(ctx, "fuse"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5486,14 +5487,14 @@ pub fn add_checks() {
         "Filesystems in userspace, mountable by unprivileged users through `fusermount`. Breaks sshfs, AppImage, Flatpak document portal, rootless containers with `fuse-overlayfs` and GVfs.",
     ))
     .with_fix(fix_disabled!("fuse"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_115",
         "Kernel module `fscache` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "conditional"],
-        || modprobe::check_module_disabled("fscache"),
+        |ctx| modprobe::check_module_disabled(ctx, "fscache"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5501,14 +5502,14 @@ pub fn add_checks() {
         "Local cache of network filesystems (NFS, CIFS, AFS, Ceph) used with `cachefilesd`.",
     ))
     .with_fix(fix_disabled!("fscache"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMF_116",
         "Kernel module `smbfs_common` is disabled",
         Severity::Medium,
         vec!["module", "CIS", "server", "conditional"],
-        || modprobe::check_module_disabled("smbfs_common"),
+        |ctx| modprobe::check_module_disabled(ctx, "smbfs_common"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5516,7 +5517,7 @@ pub fn add_checks() {
         "Code shared by the SMB client (`cifs`) and the in-kernel SMB server (`ksmbd`).",
     ))
     .with_fix(fix_disabled!("smbfs_common"))
-    .register();
+    .register(r);
 
     // bluetooth (KMO_)
     check::Check::new(
@@ -5524,19 +5525,19 @@ pub fn add_checks() {
         "Kernel module `ath3k` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ath3k"),
+        |ctx| modprobe::check_module_disabled(ctx, "ath3k"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ath3k", "Additional vendor drivers."))
     .with_fix(fix_disabled!("ath3k"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_002",
         "Kernel module `bcm203x` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bcm203x"),
+        |ctx| modprobe::check_module_disabled(ctx, "bcm203x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5544,26 +5545,26 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("bcm203x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_003",
         "Kernel module `bfusb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bfusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "bfusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bfusb", "Additional vendor drivers."))
     .with_fix(fix_disabled!("bfusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_004",
         "Kernel module `bluecard_cs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bluecard_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "bluecard_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5571,38 +5572,38 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("bluecard_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_005",
         "Kernel module `bluetooth` is disabled",
         Severity::High,
         vec!["module", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("bluetooth"),
+        |ctx| modprobe::check_module_disabled(ctx, "bluetooth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bluetooth", "Core stack."))
     .with_fix(fix_disabled!("bluetooth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_006",
         "Kernel module `bluetooth_6lowpan` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bluetooth_6lowpan"),
+        |ctx| modprobe::check_module_disabled(ctx, "bluetooth_6lowpan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bluetooth_6lowpan", "BLE 6LoWPAN."))
     .with_fix(fix_disabled!("bluetooth_6lowpan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_007",
         "Kernel module `bnep` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bnep"),
+        |ctx| modprobe::check_module_disabled(ctx, "bnep"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5610,14 +5611,14 @@ pub fn add_checks() {
         "BT network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).",
     ))
     .with_fix(fix_disabled!("bnep"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_008",
         "Kernel module `bpa10x` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bpa10x"),
+        |ctx| modprobe::check_module_disabled(ctx, "bpa10x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5625,50 +5626,50 @@ pub fn add_checks() {
         "Additional vendor drivers."
     ))
     .with_fix(fix_disabled!("bpa10x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_009",
         "Kernel module `bt3c_cs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bt3c_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "bt3c_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bt3c_cs", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("bt3c_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_010",
         "Kernel module `btbcm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btbcm"),
+        |ctx| modprobe::check_module_disabled(ctx, "btbcm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btbcm", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btbcm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_011",
         "Kernel module `btintel` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btintel"),
+        |ctx| modprobe::check_module_disabled(ctx, "btintel"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btintel", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btintel"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_012",
         "Kernel module `btintel_pcie` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btintel_pcie"),
+        |ctx| modprobe::check_module_disabled(ctx, "btintel_pcie"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5676,146 +5677,146 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("btintel_pcie"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_013",
         "Kernel module `btmrvl` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btmrvl"),
+        |ctx| modprobe::check_module_disabled(ctx, "btmrvl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btmrvl", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btmrvl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_014",
         "Kernel module `btmrvl_sdio` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btmrvl_sdio"),
+        |ctx| modprobe::check_module_disabled(ctx, "btmrvl_sdio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btmrvl_sdio", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btmrvl_sdio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_015",
         "Kernel module `btmtk` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btmtk"),
+        |ctx| modprobe::check_module_disabled(ctx, "btmtk"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btmtk", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btmtk"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_016",
         "Kernel module `btmtksdio` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btmtksdio"),
+        |ctx| modprobe::check_module_disabled(ctx, "btmtksdio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btmtksdio", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btmtksdio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_017",
         "Kernel module `btmtkuart` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btmtkuart"),
+        |ctx| modprobe::check_module_disabled(ctx, "btmtkuart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btmtkuart", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btmtkuart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_018",
         "Kernel module `btnxpuart` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btnxpuart"),
+        |ctx| modprobe::check_module_disabled(ctx, "btnxpuart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btnxpuart", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btnxpuart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_019",
         "Kernel module `btqca` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btqca"),
+        |ctx| modprobe::check_module_disabled(ctx, "btqca"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btqca", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btqca"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_020",
         "Kernel module `btrsi` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btrsi"),
+        |ctx| modprobe::check_module_disabled(ctx, "btrsi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btrsi", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btrsi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_021",
         "Kernel module `btrtl` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btrtl"),
+        |ctx| modprobe::check_module_disabled(ctx, "btrtl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btrtl", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btrtl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_022",
         "Kernel module `btsdio` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btsdio"),
+        |ctx| modprobe::check_module_disabled(ctx, "btsdio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btsdio", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btsdio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_023",
         "Kernel module `btusb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "btusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("btusb", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("btusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_024",
         "Kernel module `dtl1_cs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dtl1_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "dtl1_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5823,14 +5824,14 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("dtl1_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_025",
         "Kernel module `hci_bcm4377` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hci_bcm4377"),
+        |ctx| modprobe::check_module_disabled(ctx, "hci_bcm4377"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5838,14 +5839,14 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("hci_bcm4377"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_026",
         "Kernel module `hci_nokia` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hci_nokia"),
+        |ctx| modprobe::check_module_disabled(ctx, "hci_nokia"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5853,14 +5854,14 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("hci_nokia"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_027",
         "Kernel module `hci_uart` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hci_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "hci_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5868,14 +5869,14 @@ pub fn add_checks() {
         "Additional vendor drivers.",
     ))
     .with_fix(fix_disabled!("hci_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_028",
         "Kernel module `hidp` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hidp"),
+        |ctx| modprobe::check_module_disabled(ctx, "hidp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5883,14 +5884,14 @@ pub fn add_checks() {
         "BT network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).",
     ))
     .with_fix(fix_disabled!("hidp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_029",
         "Kernel module `rfcomm` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rfcomm"),
+        |ctx| modprobe::check_module_disabled(ctx, "rfcomm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5898,19 +5899,19 @@ pub fn add_checks() {
         "BT network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).",
     ))
     .with_fix(fix_disabled!("rfcomm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_030",
         "Kernel module `virtio_bt` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("virtio_bt"),
+        |ctx| modprobe::check_module_disabled(ctx, "virtio_bt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("virtio_bt", "Vendor HCI drivers."))
     .with_fix(fix_disabled!("virtio_bt"))
-    .register();
+    .register(r);
 
     // wireless LAN (Wi-Fi) (KMO_)
     check::Check::new(
@@ -5918,24 +5919,24 @@ pub fn add_checks() {
         "Kernel module `cfg80211` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("cfg80211"),
+        |ctx| modprobe::check_module_disabled(ctx, "cfg80211"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cfg80211", "Wireless core."))
     .with_fix(fix_disabled!("cfg80211"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMO_041",
         "Kernel module `mac80211` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mac80211"),
+        |ctx| modprobe::check_module_disabled(ctx, "mac80211"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mac80211", "Soft-MAC layer."))
     .with_fix(fix_disabled!("mac80211"))
-    .register();
+    .register(r);
 
     // USB (KMU_)
     check::Check::new(
@@ -5943,7 +5944,7 @@ pub fn add_checks() {
         "Kernel module `adutux` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("adutux"),
+        |ctx| modprobe::check_module_disabled(ctx, "adutux"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5951,14 +5952,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("adutux"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_002",
         "Kernel module `apple_mfi_fastcharge` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("apple_mfi_fastcharge"),
+        |ctx| modprobe::check_module_disabled(ctx, "apple_mfi_fastcharge"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5966,14 +5967,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("apple_mfi_fastcharge"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_003",
         "Kernel module `appledisplay` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("appledisplay"),
+        |ctx| modprobe::check_module_disabled(ctx, "appledisplay"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5981,14 +5982,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("appledisplay"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_004",
         "Kernel module `aqc111` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("aqc111"),
+        |ctx| modprobe::check_module_disabled(ctx, "aqc111"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -5996,14 +5997,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("aqc111"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_005",
         "Kernel module `ark3116` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ark3116"),
+        |ctx| modprobe::check_module_disabled(ctx, "ark3116"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6011,14 +6012,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("ark3116"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_006",
         "Kernel module `asix` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("asix"),
+        |ctx| modprobe::check_module_disabled(ctx, "asix"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6026,14 +6027,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("asix"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_007",
         "Kernel module `ax88179_178a` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ax88179_178a"),
+        |ctx| modprobe::check_module_disabled(ctx, "ax88179_178a"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6041,14 +6042,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("ax88179_178a"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_008",
         "Kernel module `bcma_hcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bcma_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "bcma_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6056,14 +6057,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("bcma_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_009",
         "Kernel module `belkin_sa` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("belkin_sa"),
+        |ctx| modprobe::check_module_disabled(ctx, "belkin_sa"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6071,14 +6072,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("belkin_sa"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_010",
         "Kernel module `catc` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("catc"),
+        |ctx| modprobe::check_module_disabled(ctx, "catc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6086,14 +6087,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("catc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_011",
         "Kernel module `cdc_eem` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("cdc_eem"),
+        |ctx| modprobe::check_module_disabled(ctx, "cdc_eem"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6101,14 +6102,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("cdc_eem"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_012",
         "Kernel module `cdc_ether` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("cdc_ether"),
+        |ctx| modprobe::check_module_disabled(ctx, "cdc_ether"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6116,14 +6117,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("cdc_ether"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_013",
         "Kernel module `cdc_mbim` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("cdc_mbim"),
+        |ctx| modprobe::check_module_disabled(ctx, "cdc_mbim"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6131,14 +6132,14 @@ pub fn add_checks() {
         "Laptops with LTE modems."
     ))
     .with_fix(fix_disabled!("cdc_mbim"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_014",
         "Kernel module `cdc_ncm` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("cdc_ncm"),
+        |ctx| modprobe::check_module_disabled(ctx, "cdc_ncm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6146,26 +6147,26 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("cdc_ncm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_015",
         "Kernel module `cdc_wdm` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("cdc_wdm"),
+        |ctx| modprobe::check_module_disabled(ctx, "cdc_wdm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cdc_wdm", "Laptops with LTE modems."))
     .with_fix(fix_disabled!("cdc_wdm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_016",
         "Kernel module `ch341` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ch341"),
+        |ctx| modprobe::check_module_disabled(ctx, "ch341"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6173,14 +6174,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("ch341"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_017",
         "Kernel module `ch9200` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ch9200"),
+        |ctx| modprobe::check_module_disabled(ctx, "ch9200"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6188,14 +6189,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("ch9200"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_018",
         "Kernel module `chaoskey` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("chaoskey"),
+        |ctx| modprobe::check_module_disabled(ctx, "chaoskey"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6203,14 +6204,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("chaoskey"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_019",
         "Kernel module `cp210x` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("cp210x"),
+        |ctx| modprobe::check_module_disabled(ctx, "cp210x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6218,14 +6219,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("cp210x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_020",
         "Kernel module `cx82310_eth` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("cx82310_eth"),
+        |ctx| modprobe::check_module_disabled(ctx, "cx82310_eth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6233,14 +6234,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("cx82310_eth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_021",
         "Kernel module `cypress_cy7c63` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cypress_cy7c63"),
+        |ctx| modprobe::check_module_disabled(ctx, "cypress_cy7c63"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6248,14 +6249,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("cypress_cy7c63"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_022",
         "Kernel module `cypress_m8` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("cypress_m8"),
+        |ctx| modprobe::check_module_disabled(ctx, "cypress_m8"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6263,14 +6264,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("cypress_m8"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_023",
         "Kernel module `cytherm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cytherm"),
+        |ctx| modprobe::check_module_disabled(ctx, "cytherm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6278,14 +6279,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("cytherm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_024",
         "Kernel module `digi_acceleport` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("digi_acceleport"),
+        |ctx| modprobe::check_module_disabled(ctx, "digi_acceleport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6293,14 +6294,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("digi_acceleport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_025",
         "Kernel module `dm9601` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("dm9601"),
+        |ctx| modprobe::check_module_disabled(ctx, "dm9601"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6308,14 +6309,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("dm9601"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_026",
         "Kernel module `ehci_fsl` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ehci_fsl"),
+        |ctx| modprobe::check_module_disabled(ctx, "ehci_fsl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6323,14 +6324,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("ehci_fsl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_027",
         "Kernel module `emi26` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("emi26"),
+        |ctx| modprobe::check_module_disabled(ctx, "emi26"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6338,14 +6339,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("emi26"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_028",
         "Kernel module `emi62` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("emi62"),
+        |ctx| modprobe::check_module_disabled(ctx, "emi62"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6353,14 +6354,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("emi62"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_029",
         "Kernel module `ezusb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ezusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ezusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6368,14 +6369,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("ezusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_030",
         "Kernel module `f81232` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("f81232"),
+        |ctx| modprobe::check_module_disabled(ctx, "f81232"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6383,14 +6384,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("f81232"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_031",
         "Kernel module `f81534` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("f81534"),
+        |ctx| modprobe::check_module_disabled(ctx, "f81534"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6398,14 +6399,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("f81534"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_032",
         "Kernel module `fsl_mph_dr_of` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fsl_mph_dr_of"),
+        |ctx| modprobe::check_module_disabled(ctx, "fsl_mph_dr_of"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6413,14 +6414,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("fsl_mph_dr_of"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_033",
         "Kernel module `ftdi_sio` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ftdi_sio"),
+        |ctx| modprobe::check_module_disabled(ctx, "ftdi_sio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6428,14 +6429,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("ftdi_sio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_034",
         "Kernel module `g_acm_ms` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_acm_ms"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_acm_ms"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6443,14 +6444,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_acm_ms"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_035",
         "Kernel module `g_audio` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_audio"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_audio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6458,14 +6459,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_audio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_036",
         "Kernel module `g_cdc` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_cdc"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_cdc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6473,14 +6474,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_cdc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_037",
         "Kernel module `g_dbgp` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_dbgp"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_dbgp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6488,14 +6489,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_dbgp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_038",
         "Kernel module `g_ether` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_ether"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_ether"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6503,14 +6504,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_ether"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_039",
         "Kernel module `g_ffs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_ffs"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_ffs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6518,14 +6519,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_ffs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_040",
         "Kernel module `g_hid` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_hid"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_hid"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6533,14 +6534,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_hid"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_041",
         "Kernel module `g_mass_storage` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_mass_storage"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_mass_storage"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6548,14 +6549,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_mass_storage"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_042",
         "Kernel module `g_midi` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_midi"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_midi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6563,14 +6564,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_midi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_043",
         "Kernel module `g_ncm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_ncm"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_ncm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6578,14 +6579,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_ncm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_044",
         "Kernel module `g_nokia` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_nokia"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_nokia"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6593,14 +6594,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_nokia"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_045",
         "Kernel module `g_printer` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_printer"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_printer"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6608,14 +6609,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_printer"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_046",
         "Kernel module `g_serial` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_serial"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_serial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6623,14 +6624,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_serial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_047",
         "Kernel module `g_webcam` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g_webcam"),
+        |ctx| modprobe::check_module_disabled(ctx, "g_webcam"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6638,14 +6639,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("g_webcam"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_048",
         "Kernel module `gl620a` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("gl620a"),
+        |ctx| modprobe::check_module_disabled(ctx, "gl620a"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6653,26 +6654,26 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("gl620a"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_049",
         "Kernel module `hso` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("hso"),
+        |ctx| modprobe::check_module_disabled(ctx, "hso"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hso", "Laptops with LTE modems."))
     .with_fix(fix_disabled!("hso"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_050",
         "Kernel module `huawei_cdc_ncm` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("huawei_cdc_ncm"),
+        |ctx| modprobe::check_module_disabled(ctx, "huawei_cdc_ncm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6680,14 +6681,14 @@ pub fn add_checks() {
         "Laptops with LTE modems.",
     ))
     .with_fix(fix_disabled!("huawei_cdc_ncm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_051",
         "Kernel module `idmouse` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("idmouse"),
+        |ctx| modprobe::check_module_disabled(ctx, "idmouse"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6695,14 +6696,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("idmouse"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_052",
         "Kernel module `int51x1` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("int51x1"),
+        |ctx| modprobe::check_module_disabled(ctx, "int51x1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6710,14 +6711,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("int51x1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_053",
         "Kernel module `io_edgeport` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("io_edgeport"),
+        |ctx| modprobe::check_module_disabled(ctx, "io_edgeport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6725,14 +6726,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("io_edgeport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_054",
         "Kernel module `io_ti` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("io_ti"),
+        |ctx| modprobe::check_module_disabled(ctx, "io_ti"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6740,14 +6741,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("io_ti"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_055",
         "Kernel module `iowarrior` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("iowarrior"),
+        |ctx| modprobe::check_module_disabled(ctx, "iowarrior"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6755,14 +6756,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("iowarrior"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_056",
         "Kernel module `ipaq` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ipaq"),
+        |ctx| modprobe::check_module_disabled(ctx, "ipaq"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6770,14 +6771,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("ipaq"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_057",
         "Kernel module `ipheth` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ipheth"),
+        |ctx| modprobe::check_module_disabled(ctx, "ipheth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6785,14 +6786,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("ipheth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_058",
         "Kernel module `isight_firmware` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("isight_firmware"),
+        |ctx| modprobe::check_module_disabled(ctx, "isight_firmware"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6800,14 +6801,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("isight_firmware"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_059",
         "Kernel module `isp116x_hcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("isp116x_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "isp116x_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6815,14 +6816,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("isp116x_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_060",
         "Kernel module `isp1760` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("isp1760"),
+        |ctx| modprobe::check_module_disabled(ctx, "isp1760"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6830,26 +6831,26 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("isp1760"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_061",
         "Kernel module `kalmia` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("kalmia"),
+        |ctx| modprobe::check_module_disabled(ctx, "kalmia"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("kalmia", "Laptops with LTE modems."))
     .with_fix(fix_disabled!("kalmia"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_062",
         "Kernel module `kaweth` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("kaweth"),
+        |ctx| modprobe::check_module_disabled(ctx, "kaweth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6857,14 +6858,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("kaweth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_063",
         "Kernel module `keyspan` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("keyspan"),
+        |ctx| modprobe::check_module_disabled(ctx, "keyspan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6872,14 +6873,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("keyspan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_064",
         "Kernel module `kl5kusb105` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("kl5kusb105"),
+        |ctx| modprobe::check_module_disabled(ctx, "kl5kusb105"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6887,14 +6888,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("kl5kusb105"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_065",
         "Kernel module `lan78xx` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("lan78xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "lan78xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6902,14 +6903,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("lan78xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_066",
         "Kernel module `ldusb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ldusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ldusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6917,14 +6918,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("ldusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_067",
         "Kernel module `legousbtower` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("legousbtower"),
+        |ctx| modprobe::check_module_disabled(ctx, "legousbtower"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6932,14 +6933,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("legousbtower"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_068",
         "Kernel module `lg_vl6000` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("lg_vl6000"),
+        |ctx| modprobe::check_module_disabled(ctx, "lg_vl6000"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6947,14 +6948,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("lg_vl6000"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_069",
         "Kernel module `libcomposite` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("libcomposite"),
+        |ctx| modprobe::check_module_disabled(ctx, "libcomposite"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6962,14 +6963,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("libcomposite"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_070",
         "Kernel module `mcs7830` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("mcs7830"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcs7830"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6977,14 +6978,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("mcs7830"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_071",
         "Kernel module `mct_u232` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mct_u232"),
+        |ctx| modprobe::check_module_disabled(ctx, "mct_u232"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -6992,14 +6993,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("mct_u232"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_072",
         "Kernel module `mdc800` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mdc800"),
+        |ctx| modprobe::check_module_disabled(ctx, "mdc800"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7007,14 +7008,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("mdc800"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_073",
         "Kernel module `metro_usb` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("metro_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "metro_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7022,14 +7023,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("metro_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_074",
         "Kernel module `mos7720` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mos7720"),
+        |ctx| modprobe::check_module_disabled(ctx, "mos7720"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7037,14 +7038,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("mos7720"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_075",
         "Kernel module `mos7840` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mos7840"),
+        |ctx| modprobe::check_module_disabled(ctx, "mos7840"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7052,14 +7053,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("mos7840"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_076",
         "Kernel module `mxuport` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mxuport"),
+        |ctx| modprobe::check_module_disabled(ctx, "mxuport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7067,14 +7068,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("mxuport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_077",
         "Kernel module `navman` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("navman"),
+        |ctx| modprobe::check_module_disabled(ctx, "navman"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7082,14 +7083,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("navman"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_078",
         "Kernel module `net1080` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("net1080"),
+        |ctx| modprobe::check_module_disabled(ctx, "net1080"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7097,14 +7098,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("net1080"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_079",
         "Kernel module `omninet` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("omninet"),
+        |ctx| modprobe::check_module_disabled(ctx, "omninet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7112,14 +7113,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("omninet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_080",
         "Kernel module `opticon` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("opticon"),
+        |ctx| modprobe::check_module_disabled(ctx, "opticon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7127,26 +7128,26 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("opticon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_081",
         "Kernel module `option` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("option"),
+        |ctx| modprobe::check_module_disabled(ctx, "option"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("option", "Laptops with LTE modems."))
     .with_fix(fix_disabled!("option"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_082",
         "Kernel module `oti6858` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("oti6858"),
+        |ctx| modprobe::check_module_disabled(ctx, "oti6858"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7154,14 +7155,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("oti6858"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_083",
         "Kernel module `oxu210hp_hcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("oxu210hp_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "oxu210hp_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7169,14 +7170,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("oxu210hp_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_084",
         "Kernel module `pegasus` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("pegasus"),
+        |ctx| modprobe::check_module_disabled(ctx, "pegasus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7184,14 +7185,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("pegasus"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_085",
         "Kernel module `pl2303` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("pl2303"),
+        |ctx| modprobe::check_module_disabled(ctx, "pl2303"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7199,14 +7200,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("pl2303"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_086",
         "Kernel module `plusb` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("plusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "plusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7214,14 +7215,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("plusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_087",
         "Kernel module `qmi_wwan` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("qmi_wwan"),
+        |ctx| modprobe::check_module_disabled(ctx, "qmi_wwan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7229,14 +7230,14 @@ pub fn add_checks() {
         "Laptops with LTE modems."
     ))
     .with_fix(fix_disabled!("qmi_wwan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_088",
         "Kernel module `quatech2` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("quatech2"),
+        |ctx| modprobe::check_module_disabled(ctx, "quatech2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7244,14 +7245,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("quatech2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_089",
         "Kernel module `r8152` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("r8152"),
+        |ctx| modprobe::check_module_disabled(ctx, "r8152"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7259,14 +7260,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("r8152"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_090",
         "Kernel module `r8153_ecm` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("r8153_ecm"),
+        |ctx| modprobe::check_module_disabled(ctx, "r8153_ecm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7274,14 +7275,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("r8153_ecm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_091",
         "Kernel module `r8a66597_hcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("r8a66597_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "r8a66597_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7289,14 +7290,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("r8a66597_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_092",
         "Kernel module `rndis_host` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("rndis_host"),
+        |ctx| modprobe::check_module_disabled(ctx, "rndis_host"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7304,14 +7305,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("rndis_host"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_093",
         "Kernel module `rtl8150` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("rtl8150"),
+        |ctx| modprobe::check_module_disabled(ctx, "rtl8150"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7319,14 +7320,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("rtl8150"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_094",
         "Kernel module `safe_serial` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("safe_serial"),
+        |ctx| modprobe::check_module_disabled(ctx, "safe_serial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7334,26 +7335,26 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("safe_serial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_095",
         "Kernel module `sierra` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("sierra"),
+        |ctx| modprobe::check_module_disabled(ctx, "sierra"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("sierra", "Laptops with LTE modems."))
     .with_fix(fix_disabled!("sierra"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_096",
         "Kernel module `sierra_net` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("sierra_net"),
+        |ctx| modprobe::check_module_disabled(ctx, "sierra_net"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7361,14 +7362,14 @@ pub fn add_checks() {
         "Laptops with LTE modems.",
     ))
     .with_fix(fix_disabled!("sierra_net"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_097",
         "Kernel module `sisusbvga` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sisusbvga"),
+        |ctx| modprobe::check_module_disabled(ctx, "sisusbvga"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7376,14 +7377,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("sisusbvga"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_098",
         "Kernel module `sl811_cs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sl811_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "sl811_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7391,14 +7392,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("sl811_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_099",
         "Kernel module `sl811_hcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sl811_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "sl811_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7406,14 +7407,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("sl811_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_100",
         "Kernel module `smsc75xx` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("smsc75xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "smsc75xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7421,14 +7422,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("smsc75xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_101",
         "Kernel module `smsc95xx` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("smsc95xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "smsc95xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7436,14 +7437,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("smsc95xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_102",
         "Kernel module `spcp8x5` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("spcp8x5"),
+        |ctx| modprobe::check_module_disabled(ctx, "spcp8x5"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7451,14 +7452,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("spcp8x5"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_103",
         "Kernel module `sr9700` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("sr9700"),
+        |ctx| modprobe::check_module_disabled(ctx, "sr9700"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7466,14 +7467,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("sr9700"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_104",
         "Kernel module `sr9800` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("sr9800"),
+        |ctx| modprobe::check_module_disabled(ctx, "sr9800"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7481,14 +7482,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("sr9800"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_105",
         "Kernel module `ssb_hcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ssb_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "ssb_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7496,14 +7497,14 @@ pub fn add_checks() {
         "Obsolete host controllers.",
     ))
     .with_fix(fix_disabled!("ssb_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_106",
         "Kernel module `ssu100` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ssu100"),
+        |ctx| modprobe::check_module_disabled(ctx, "ssu100"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7511,14 +7512,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("ssu100"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_107",
         "Kernel module `symbolserial` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("symbolserial"),
+        |ctx| modprobe::check_module_disabled(ctx, "symbolserial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7526,14 +7527,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("symbolserial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_108",
         "Kernel module `tcm_usb_gadget` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tcm_usb_gadget"),
+        |ctx| modprobe::check_module_disabled(ctx, "tcm_usb_gadget"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7541,14 +7542,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("tcm_usb_gadget"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_109",
         "Kernel module `ti_usb_3410_5052` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ti_usb_3410_5052"),
+        |ctx| modprobe::check_module_disabled(ctx, "ti_usb_3410_5052"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7556,14 +7557,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("ti_usb_3410_5052"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_110",
         "Kernel module `trancevibrator` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("trancevibrator"),
+        |ctx| modprobe::check_module_disabled(ctx, "trancevibrator"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7571,26 +7572,26 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("trancevibrator"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_111",
         "Kernel module `uas` is disabled",
         Severity::High,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("uas"),
+        |ctx| modprobe::check_module_disabled(ctx, "uas"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("uas", "USB attached SCSI, modern USB disks use this instead of usb_storage. Disabling only usb_storage leaves the door open."))
     .with_fix(fix_disabled!("uas"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_112",
         "Kernel module `udc_core` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("udc_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "udc_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7598,14 +7599,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("udc_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_113",
         "Kernel module `ums_alauda` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_alauda"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_alauda"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7613,14 +7614,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_alauda"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_114",
         "Kernel module `ums_cypress` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_cypress"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_cypress"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7628,14 +7629,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_cypress"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_115",
         "Kernel module `ums_datafab` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_datafab"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_datafab"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7643,14 +7644,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_datafab"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_116",
         "Kernel module `ums_eneub6250` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_eneub6250"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_eneub6250"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7658,14 +7659,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_eneub6250"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_117",
         "Kernel module `ums_freecom` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_freecom"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_freecom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7673,14 +7674,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_freecom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_118",
         "Kernel module `ums_isd200` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_isd200"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_isd200"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7688,14 +7689,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_isd200"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_119",
         "Kernel module `ums_jumpshot` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_jumpshot"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_jumpshot"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7703,14 +7704,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_jumpshot"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_120",
         "Kernel module `ums_karma` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_karma"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_karma"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7718,14 +7719,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_karma"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_121",
         "Kernel module `ums_onetouch` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_onetouch"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_onetouch"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7733,14 +7734,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_onetouch"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_122",
         "Kernel module `ums_realtek` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_realtek"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_realtek"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7748,14 +7749,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_realtek"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_123",
         "Kernel module `ums_sddr09` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_sddr09"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_sddr09"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7763,14 +7764,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_sddr09"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_124",
         "Kernel module `ums_sddr55` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ums_sddr55"),
+        |ctx| modprobe::check_module_disabled(ctx, "ums_sddr55"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7778,14 +7779,14 @@ pub fn add_checks() {
         "Exotic card-reader sub-drivers of usb-storage.",
     ))
     .with_fix(fix_disabled!("ums_sddr55"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_125",
         "Kernel module `usb_f_acm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_acm"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_acm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7793,14 +7794,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_acm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_126",
         "Kernel module `usb_f_ecm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_ecm"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_ecm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7808,14 +7809,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_ecm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_127",
         "Kernel module `usb_f_ecm_subset` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_ecm_subset"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_ecm_subset"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7823,14 +7824,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_ecm_subset"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_128",
         "Kernel module `usb_f_eem` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_eem"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_eem"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7838,14 +7839,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_eem"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_129",
         "Kernel module `usb_f_ffs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_ffs"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_ffs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7853,14 +7854,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_ffs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_130",
         "Kernel module `usb_f_fs` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_fs"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_fs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7868,14 +7869,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_fs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_131",
         "Kernel module `usb_f_hid` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_hid"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_hid"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7883,14 +7884,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_hid"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_132",
         "Kernel module `usb_f_mass_storage` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_mass_storage"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_mass_storage"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7898,14 +7899,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_mass_storage"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_133",
         "Kernel module `usb_f_midi` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_midi"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_midi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7913,14 +7914,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_midi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_134",
         "Kernel module `usb_f_midi2` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_midi2"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_midi2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7928,14 +7929,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_midi2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_135",
         "Kernel module `usb_f_ncm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_ncm"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_ncm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7943,14 +7944,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_ncm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_136",
         "Kernel module `usb_f_obex` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_obex"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_obex"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7958,14 +7959,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_obex"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_137",
         "Kernel module `usb_f_phonet` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_phonet"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_phonet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7973,14 +7974,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_phonet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_138",
         "Kernel module `usb_f_printer` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_printer"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_printer"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -7988,14 +7989,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_printer"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_139",
         "Kernel module `usb_f_rndis` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_rndis"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_rndis"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8003,14 +8004,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_rndis"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_140",
         "Kernel module `usb_f_serial` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_serial"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_serial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8018,14 +8019,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_serial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_141",
         "Kernel module `usb_f_ss_lb` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_ss_lb"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_ss_lb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8033,14 +8034,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_ss_lb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_142",
         "Kernel module `usb_f_tcm` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_tcm"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_tcm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8048,14 +8049,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_tcm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_143",
         "Kernel module `usb_f_uac1` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_uac1"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_uac1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8063,14 +8064,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_uac1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_144",
         "Kernel module `usb_f_uac1_legacy` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_uac1_legacy"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_uac1_legacy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8078,14 +8079,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_uac1_legacy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_145",
         "Kernel module `usb_f_uac2` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_uac2"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_uac2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8093,14 +8094,14 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_uac2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_146",
         "Kernel module `usb_f_uvc` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_f_uvc"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_f_uvc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8108,26 +8109,26 @@ pub fn add_checks() {
         "USB gadget function driver, makes the host present itself as a USB device.",
     ))
     .with_fix(fix_disabled!("usb_f_uvc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_147",
         "Kernel module `usb_storage` is disabled",
         Severity::High,
         vec!["module", "CIS", "STIG", "server"],
-        || modprobe::check_module_disabled("usb_storage"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_storage"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("usb_storage", "USB mass storage."))
     .with_fix(fix_disabled!("usb_storage"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_148",
         "Kernel module `usb_wwan` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("usb_wwan"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_wwan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8135,14 +8136,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("usb_wwan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_149",
         "Kernel module `usbio` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbio"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8150,14 +8151,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("usbio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_150",
         "Kernel module `usblcd` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usblcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "usblcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8165,26 +8166,26 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("usblcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_151",
         "Kernel module `usblp` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("usblp"),
+        |ctx| modprobe::check_module_disabled(ctx, "usblp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("usblp", "USB printers."))
     .with_fix(fix_disabled!("usblp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_152",
         "Kernel module `usbnet` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("usbnet"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbnet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8192,14 +8193,14 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("usbnet"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_153",
         "Kernel module `usbserial` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("usbserial"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbserial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8207,14 +8208,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("usbserial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_154",
         "Kernel module `usbsevseg` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbsevseg"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbsevseg"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8222,26 +8223,26 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("usbsevseg"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_155",
         "Kernel module `usbtmc` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usbtmc"),
+        |ctx| modprobe::check_module_disabled(ctx, "usbtmc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("usbtmc", "USB test & measurement."))
     .with_fix(fix_disabled!("usbtmc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_156",
         "Kernel module `uss720` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("uss720"),
+        |ctx| modprobe::check_module_disabled(ctx, "uss720"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8249,14 +8250,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("uss720"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_157",
         "Kernel module `visor` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("visor"),
+        |ctx| modprobe::check_module_disabled(ctx, "visor"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8264,14 +8265,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("visor"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_158",
         "Kernel module `whiteheat` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("whiteheat"),
+        |ctx| modprobe::check_module_disabled(ctx, "whiteheat"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8279,14 +8280,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("whiteheat"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_159",
         "Kernel module `xr_serial` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("xr_serial"),
+        |ctx| modprobe::check_module_disabled(ctx, "xr_serial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8294,14 +8295,14 @@ pub fn add_checks() {
         "Dev boards, UPS, ham radio, serial consoles, common on workstations/dev servers.",
     ))
     .with_fix(fix_disabled!("xr_serial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_160",
         "Kernel module `yurex` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("yurex"),
+        |ctx| modprobe::check_module_disabled(ctx, "yurex"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8309,14 +8310,14 @@ pub fn add_checks() {
         "Gadgets, LED signs, firmware loaders...",
     ))
     .with_fix(fix_disabled!("yurex"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMU_161",
         "Kernel module `zaurus` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("zaurus"),
+        |ctx| modprobe::check_module_disabled(ctx, "zaurus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8324,7 +8325,7 @@ pub fn add_checks() {
         "USB NIC dongles are common even on servers, verify before disabling.",
     ))
     .with_fix(fix_disabled!("zaurus"))
-    .register();
+    .register(r);
 
     // fireWire (IEEE 1394) (KMK_)
     check::Check::new(
@@ -8332,7 +8333,7 @@ pub fn add_checks() {
         "Kernel module `dv1394` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dv1394"),
+        |ctx| modprobe::check_module_disabled(ctx, "dv1394"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8340,62 +8341,62 @@ pub fn add_checks() {
         "Removed upstream, old stack.",
     ))
     .with_fix(fix_disabled!("dv1394"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_002",
         "Kernel module `firewire_core` is disabled",
         Severity::High,
         vec!["module", "STIG", "server", "workstation"],
-        || modprobe::check_module_disabled("firewire_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "firewire_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("firewire_core", "Core stack."))
     .with_fix(fix_disabled!("firewire_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_003",
         "Kernel module `firewire_net` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("firewire_net"),
+        |ctx| modprobe::check_module_disabled(ctx, "firewire_net"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("firewire_net", "Core stack."))
     .with_fix(fix_disabled!("firewire_net"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_004",
         "Kernel module `firewire_ohci` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("firewire_ohci"),
+        |ctx| modprobe::check_module_disabled(ctx, "firewire_ohci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("firewire_ohci", "Core stack."))
     .with_fix(fix_disabled!("firewire_ohci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_005",
         "Kernel module `firewire_sbp2` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("firewire_sbp2"),
+        |ctx| modprobe::check_module_disabled(ctx, "firewire_sbp2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("firewire_sbp2", "Core stack."))
     .with_fix(fix_disabled!("firewire_sbp2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_006",
         "Kernel module `ohci1394` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ohci1394"),
+        |ctx| modprobe::check_module_disabled(ctx, "ohci1394"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8403,14 +8404,14 @@ pub fn add_checks() {
         "Removed upstream, old stack.",
     ))
     .with_fix(fix_disabled!("ohci1394"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_007",
         "Kernel module `raw1394` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("raw1394"),
+        |ctx| modprobe::check_module_disabled(ctx, "raw1394"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8418,14 +8419,14 @@ pub fn add_checks() {
         "Removed upstream, old stack.",
     ))
     .with_fix(fix_disabled!("raw1394"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_008",
         "Kernel module `sbp2` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sbp2"),
+        |ctx| modprobe::check_module_disabled(ctx, "sbp2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8433,14 +8434,14 @@ pub fn add_checks() {
         "Removed upstream, old stack."
     ))
     .with_fix(fix_disabled!("sbp2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMK_009",
         "Kernel module `video1394` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("video1394"),
+        |ctx| modprobe::check_module_disabled(ctx, "video1394"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8448,7 +8449,7 @@ pub fn add_checks() {
         "Removed upstream, old stack.",
     ))
     .with_fix(fix_disabled!("video1394"))
-    .register();
+    .register(r);
 
     // thunderbolt (KMJ_)
     check::Check::new(
@@ -8456,7 +8457,7 @@ pub fn add_checks() {
         "Kernel module `intel_wmi_thunderbolt` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_wmi_thunderbolt"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_wmi_thunderbolt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8464,38 +8465,38 @@ pub fn add_checks() {
         "WMI force-power interface.",
     ))
     .with_fix(fix_disabled!("intel_wmi_thunderbolt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMJ_002",
         "Kernel module `thunderbolt` is disabled",
         Severity::High,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("thunderbolt"),
+        |ctx| modprobe::check_module_disabled(ctx, "thunderbolt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("thunderbolt", "Core driver."))
     .with_fix(fix_disabled!("thunderbolt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMJ_003",
         "Kernel module `thunderbolt_net` is disabled",
         Severity::High,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("thunderbolt_net"),
+        |ctx| modprobe::check_module_disabled(ctx, "thunderbolt_net"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("thunderbolt_net", "TB networking."))
     .with_fix(fix_disabled!("thunderbolt_net"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMJ_004",
         "Kernel module `typec_thunderbolt` is disabled",
         Severity::High,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("typec_thunderbolt"),
+        |ctx| modprobe::check_module_disabled(ctx, "typec_thunderbolt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8503,7 +8504,7 @@ pub fn add_checks() {
         "USB-C alt-mode entry for TB.",
     ))
     .with_fix(fix_disabled!("typec_thunderbolt"))
-    .register();
+    .register(r);
 
     // GPS / GNSS (KMH_)
     check::Check::new(
@@ -8511,7 +8512,7 @@ pub fn add_checks() {
         "Kernel module `garmin_gps` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("garmin_gps"),
+        |ctx| modprobe::check_module_disabled(ctx, "garmin_gps"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8519,14 +8520,14 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("garmin_gps"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMH_002",
         "Kernel module `gnss` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gnss"),
+        |ctx| modprobe::check_module_disabled(ctx, "gnss"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8534,14 +8535,14 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("gnss"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMH_003",
         "Kernel module `gnss_mtk` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gnss_mtk"),
+        |ctx| modprobe::check_module_disabled(ctx, "gnss_mtk"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8549,14 +8550,14 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("gnss_mtk"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMH_004",
         "Kernel module `gnss_serial` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gnss_serial"),
+        |ctx| modprobe::check_module_disabled(ctx, "gnss_serial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8564,14 +8565,14 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("gnss_serial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMH_005",
         "Kernel module `gnss_sirf` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gnss_sirf"),
+        |ctx| modprobe::check_module_disabled(ctx, "gnss_sirf"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8579,14 +8580,14 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("gnss_sirf"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMH_006",
         "Kernel module `gnss_ubx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gnss_ubx"),
+        |ctx| modprobe::check_module_disabled(ctx, "gnss_ubx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8594,14 +8595,14 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("gnss_ubx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMH_007",
         "Kernel module `gnss_usb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gnss_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "gnss_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8609,7 +8610,7 @@ pub fn add_checks() {
         "GPS/GNSS receiver driver, autoloaded when a USB GPS is plugged.",
     ))
     .with_fix(fix_disabled!("gnss_usb"))
-    .register();
+    .register(r);
 
     // optical, floppy and legacy removable media (KMP_)
     check::Check::new(
@@ -8617,7 +8618,7 @@ pub fn add_checks() {
         "Kernel module `alcor_pci` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("alcor_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "alcor_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8625,14 +8626,14 @@ pub fn add_checks() {
         "SD/MMC card readers, workstation laptops often need these. Servers don't.",
     ))
     .with_fix(fix_disabled!("alcor_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_002",
         "Kernel module `cb710` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("cb710"),
+        |ctx| modprobe::check_module_disabled(ctx, "cb710"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8640,26 +8641,26 @@ pub fn add_checks() {
         "SD/MMC card readers, workstation laptops often need these. Servers don't.",
     ))
     .with_fix(fix_disabled!("cb710"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_003",
         "Kernel module `floppy` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("floppy"),
+        |ctx| modprobe::check_module_disabled(ctx, "floppy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("floppy", "FDD."))
     .with_fix(fix_disabled!("floppy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_004",
         "Kernel module `jmb38x_ms` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("jmb38x_ms"),
+        |ctx| modprobe::check_module_disabled(ctx, "jmb38x_ms"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8667,14 +8668,14 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("jmb38x_ms"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_005",
         "Kernel module `memstick` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("memstick"),
+        |ctx| modprobe::check_module_disabled(ctx, "memstick"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8682,14 +8683,14 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("memstick"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_006",
         "Kernel module `ms_block` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("ms_block"),
+        |ctx| modprobe::check_module_disabled(ctx, "ms_block"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8697,14 +8698,14 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("ms_block"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_007",
         "Kernel module `mspro_block` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("mspro_block"),
+        |ctx| modprobe::check_module_disabled(ctx, "mspro_block"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8712,14 +8713,14 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("mspro_block"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_008",
         "Kernel module `r592` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("r592"),
+        |ctx| modprobe::check_module_disabled(ctx, "r592"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8727,14 +8728,14 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("r592"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_009",
         "Kernel module `rtsx_pci` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("rtsx_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "rtsx_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8742,14 +8743,14 @@ pub fn add_checks() {
         "SD/MMC card readers, workstation laptops often need these. Servers don't.",
     ))
     .with_fix(fix_disabled!("rtsx_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_010",
         "Kernel module `rtsx_usb` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("rtsx_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "rtsx_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8757,14 +8758,14 @@ pub fn add_checks() {
         "SD/MMC card readers, workstation laptops often need these. Servers don't.",
     ))
     .with_fix(fix_disabled!("rtsx_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_011",
         "Kernel module `rtsx_usb_ms` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("rtsx_usb_ms"),
+        |ctx| modprobe::check_module_disabled(ctx, "rtsx_usb_ms"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8772,14 +8773,14 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("rtsx_usb_ms"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_012",
         "Kernel module `tifm_7xx1` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("tifm_7xx1"),
+        |ctx| modprobe::check_module_disabled(ctx, "tifm_7xx1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8787,14 +8788,14 @@ pub fn add_checks() {
         "SD/MMC card readers, workstation laptops often need these. Servers don't.",
     ))
     .with_fix(fix_disabled!("tifm_7xx1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_013",
         "Kernel module `tifm_core` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("tifm_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "tifm_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8802,14 +8803,14 @@ pub fn add_checks() {
         "SD/MMC card readers, workstation laptops often need these. Servers don't.",
     ))
     .with_fix(fix_disabled!("tifm_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMP_014",
         "Kernel module `tifm_ms` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("tifm_ms"),
+        |ctx| modprobe::check_module_disabled(ctx, "tifm_ms"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8817,7 +8818,7 @@ pub fn add_checks() {
         "Sony MemoryStick readers, old laptops.",
     ))
     .with_fix(fix_disabled!("tifm_ms"))
-    .register();
+    .register(r);
 
     // audio and PC speaker (KMA_)
     check::Check::new(
@@ -8825,7 +8826,7 @@ pub fn add_checks() {
         "Kernel module `ac97` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ac97"),
+        |ctx| modprobe::check_module_disabled(ctx, "ac97"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8833,14 +8834,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ac97"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_002",
         "Kernel module `ac97_codec` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ac97_codec"),
+        |ctx| modprobe::check_module_disabled(ctx, "ac97_codec"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8848,14 +8849,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ac97_codec"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_003",
         "Kernel module `ac97_plugin_ad1980` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ac97_plugin_ad1980"),
+        |ctx| modprobe::check_module_disabled(ctx, "ac97_plugin_ad1980"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8863,14 +8864,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ac97_plugin_ad1980"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_004",
         "Kernel module `ac97_plugin_wm97xx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ac97_plugin_wm97xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "ac97_plugin_wm97xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8878,14 +8879,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ac97_plugin_wm97xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_005",
         "Kernel module `ad1816` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ad1816"),
+        |ctx| modprobe::check_module_disabled(ctx, "ad1816"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8893,14 +8894,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ad1816"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_006",
         "Kernel module `ad1848` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ad1848"),
+        |ctx| modprobe::check_module_disabled(ctx, "ad1848"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8908,14 +8909,14 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("ad1848"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_007",
         "Kernel module `ad1889` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ad1889"),
+        |ctx| modprobe::check_module_disabled(ctx, "ad1889"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8923,14 +8924,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ad1889"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_008",
         "Kernel module `adlib_card` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("adlib_card"),
+        |ctx| modprobe::check_module_disabled(ctx, "adlib_card"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8938,14 +8939,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("adlib_card"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_009",
         "Kernel module `aedsp16` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("aedsp16"),
+        |ctx| modprobe::check_module_disabled(ctx, "aedsp16"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8953,14 +8954,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("aedsp16"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_010",
         "Kernel module `ali5455` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ali5455"),
+        |ctx| modprobe::check_module_disabled(ctx, "ali5455"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8968,14 +8969,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("ali5455"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_011",
         "Kernel module `audio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("audio"),
+        |ctx| modprobe::check_module_disabled(ctx, "audio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8983,14 +8984,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("audio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_012",
         "Kernel module `awe_wave` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("awe_wave"),
+        |ctx| modprobe::check_module_disabled(ctx, "awe_wave"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -8998,14 +8999,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("awe_wave"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_013",
         "Kernel module `btaudio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("btaudio"),
+        |ctx| modprobe::check_module_disabled(ctx, "btaudio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9013,14 +9014,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("btaudio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_014",
         "Kernel module `cmpci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cmpci"),
+        |ctx| modprobe::check_module_disabled(ctx, "cmpci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9028,14 +9029,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("cmpci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_015",
         "Kernel module `cs4232` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cs4232"),
+        |ctx| modprobe::check_module_disabled(ctx, "cs4232"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9043,14 +9044,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("cs4232"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_016",
         "Kernel module `cs4281` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cs4281"),
+        |ctx| modprobe::check_module_disabled(ctx, "cs4281"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9058,14 +9059,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("cs4281"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_017",
         "Kernel module `cs461x` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cs461x"),
+        |ctx| modprobe::check_module_disabled(ctx, "cs461x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9073,14 +9074,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("cs461x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_018",
         "Kernel module `cs46xx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cs46xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "cs46xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9088,14 +9089,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("cs46xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_019",
         "Kernel module `dmasound_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dmasound_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "dmasound_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9103,14 +9104,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("dmasound_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_020",
         "Kernel module `dmasound_pmac` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dmasound_pmac"),
+        |ctx| modprobe::check_module_disabled(ctx, "dmasound_pmac"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9118,14 +9119,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("dmasound_pmac"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_021",
         "Kernel module `emu10k1` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("emu10k1"),
+        |ctx| modprobe::check_module_disabled(ctx, "emu10k1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9133,14 +9134,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("emu10k1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_022",
         "Kernel module `es1370` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("es1370"),
+        |ctx| modprobe::check_module_disabled(ctx, "es1370"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9148,14 +9149,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("es1370"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_023",
         "Kernel module `es1371` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("es1371"),
+        |ctx| modprobe::check_module_disabled(ctx, "es1371"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9163,14 +9164,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("es1371"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_024",
         "Kernel module `esssolo1` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("esssolo1"),
+        |ctx| modprobe::check_module_disabled(ctx, "esssolo1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9178,14 +9179,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("esssolo1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_025",
         "Kernel module `forte` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("forte"),
+        |ctx| modprobe::check_module_disabled(ctx, "forte"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9193,14 +9194,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("forte"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_026",
         "Kernel module `gus` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gus"),
+        |ctx| modprobe::check_module_disabled(ctx, "gus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9208,14 +9209,14 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("gus"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_027",
         "Kernel module `harmony` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("harmony"),
+        |ctx| modprobe::check_module_disabled(ctx, "harmony"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9223,14 +9224,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("harmony"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_028",
         "Kernel module `i810_audio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i810_audio"),
+        |ctx| modprobe::check_module_disabled(ctx, "i810_audio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9238,14 +9239,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("i810_audio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_029",
         "Kernel module `kahlua` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kahlua"),
+        |ctx| modprobe::check_module_disabled(ctx, "kahlua"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9253,14 +9254,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("kahlua"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_030",
         "Kernel module `mad16` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mad16"),
+        |ctx| modprobe::check_module_disabled(ctx, "mad16"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9268,14 +9269,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("mad16"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_031",
         "Kernel module `maestro` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("maestro"),
+        |ctx| modprobe::check_module_disabled(ctx, "maestro"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9283,14 +9284,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("maestro"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_032",
         "Kernel module `maestro3` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("maestro3"),
+        |ctx| modprobe::check_module_disabled(ctx, "maestro3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9298,14 +9299,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("maestro3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_033",
         "Kernel module `maui` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("maui"),
+        |ctx| modprobe::check_module_disabled(ctx, "maui"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9313,14 +9314,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("maui"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_034",
         "Kernel module `mpu401` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mpu401"),
+        |ctx| modprobe::check_module_disabled(ctx, "mpu401"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9328,14 +9329,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("mpu401"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_035",
         "Kernel module `nm256_audio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nm256_audio"),
+        |ctx| modprobe::check_module_disabled(ctx, "nm256_audio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9343,14 +9344,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("nm256_audio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_036",
         "Kernel module `opl3` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("opl3"),
+        |ctx| modprobe::check_module_disabled(ctx, "opl3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9358,14 +9359,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("opl3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_037",
         "Kernel module `opl3sa` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("opl3sa"),
+        |ctx| modprobe::check_module_disabled(ctx, "opl3sa"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9373,14 +9374,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("opl3sa"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_038",
         "Kernel module `opl3sa2` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("opl3sa2"),
+        |ctx| modprobe::check_module_disabled(ctx, "opl3sa2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9388,14 +9389,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("opl3sa2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_039",
         "Kernel module `pas2` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pas2"),
+        |ctx| modprobe::check_module_disabled(ctx, "pas2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9403,26 +9404,26 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("pas2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_040",
         "Kernel module `pcspkr` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pcspkr"),
+        |ctx| modprobe::check_module_disabled(ctx, "pcspkr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pcspkr", "PC speaker beep."))
     .with_fix(fix_disabled!("pcspkr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_041",
         "Kernel module `pss` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pss"),
+        |ctx| modprobe::check_module_disabled(ctx, "pss"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9430,14 +9431,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("pss"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_042",
         "Kernel module `rme96xx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rme96xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "rme96xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9445,14 +9446,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("rme96xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_043",
         "Kernel module `sb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sb"),
+        |ctx| modprobe::check_module_disabled(ctx, "sb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9460,14 +9461,14 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("sb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_044",
         "Kernel module `sb_lib` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sb_lib"),
+        |ctx| modprobe::check_module_disabled(ctx, "sb_lib"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9475,14 +9476,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("sb_lib"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_045",
         "Kernel module `sequencer` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sequencer"),
+        |ctx| modprobe::check_module_disabled(ctx, "sequencer"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9490,14 +9491,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("sequencer"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_046",
         "Kernel module `sgalaxy` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sgalaxy"),
+        |ctx| modprobe::check_module_disabled(ctx, "sgalaxy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9505,14 +9506,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("sgalaxy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_047",
         "Kernel module `snd` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("snd"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9520,14 +9521,14 @@ pub fn add_checks() {
         "ALSA cores, disabling blocks all audio.",
     ))
     .with_fix(fix_disabled!("snd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_048",
         "Kernel module `snd_hda_core` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("snd_hda_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_hda_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9535,26 +9536,26 @@ pub fn add_checks() {
         "ALSA cores, disabling blocks all audio.",
     ))
     .with_fix(fix_disabled!("snd_hda_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_049",
         "Kernel module `snd_mixer_oss` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_mixer_oss"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_mixer_oss"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("snd_mixer_oss", "OSS emulation."))
     .with_fix(fix_disabled!("snd_mixer_oss"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_050",
         "Kernel module `snd_mpu401` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_mpu401"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_mpu401"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9562,14 +9563,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_mpu401"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_051",
         "Kernel module `snd_mpu401_uart` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_mpu401_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_mpu401_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9577,14 +9578,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_mpu401_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_052",
         "Kernel module `snd_mts64` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_mts64"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_mts64"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9592,14 +9593,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_mts64"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_053",
         "Kernel module `snd_opl3_lib` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_opl3_lib"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_opl3_lib"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9607,14 +9608,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_opl3_lib"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_054",
         "Kernel module `snd_opl3_synth` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_opl3_synth"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_opl3_synth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9622,14 +9623,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_opl3_synth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_055",
         "Kernel module `snd_pcm` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("snd_pcm"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_pcm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9637,14 +9638,14 @@ pub fn add_checks() {
         "ALSA cores, disabling blocks all audio.",
     ))
     .with_fix(fix_disabled!("snd_pcm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_056",
         "Kernel module `snd_pcm_oss` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_pcm_oss"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_pcm_oss"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9652,14 +9653,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("snd_pcm_oss"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_057",
         "Kernel module `snd_portman2x4` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_portman2x4"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_portman2x4"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9667,14 +9668,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_portman2x4"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_058",
         "Kernel module `snd_seq` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("snd_seq"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_seq"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9682,14 +9683,14 @@ pub fn add_checks() {
         "ALSA cores, disabling blocks all audio.",
     ))
     .with_fix(fix_disabled!("snd_seq"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_059",
         "Kernel module `snd_seq_device` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("snd_seq_device"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_seq_device"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9697,14 +9698,14 @@ pub fn add_checks() {
         "ALSA sequencer device layer.",
     ))
     .with_fix(fix_disabled!("snd_seq_device"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_060",
         "Kernel module `snd_serial_u16550` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_serial_u16550"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_serial_u16550"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9712,14 +9713,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_serial_u16550"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_061",
         "Kernel module `snd_timer` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("snd_timer"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_timer"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9727,14 +9728,14 @@ pub fn add_checks() {
         "ALSA cores, disabling blocks all audio.",
     ))
     .with_fix(fix_disabled!("snd_timer"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_062",
         "Kernel module `snd_vx_lib` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("snd_vx_lib"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_vx_lib"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9742,14 +9743,14 @@ pub fn add_checks() {
         "Legacy MIDI/synth ports.",
     ))
     .with_fix(fix_disabled!("snd_vx_lib"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_063",
         "Kernel module `sonicvibes` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sonicvibes"),
+        |ctx| modprobe::check_module_disabled(ctx, "sonicvibes"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9757,14 +9758,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("sonicvibes"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_064",
         "Kernel module `sound` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sound"),
+        |ctx| modprobe::check_module_disabled(ctx, "sound"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9772,14 +9773,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("sound"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_065",
         "Kernel module `soundcard` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("soundcard"),
+        |ctx| modprobe::check_module_disabled(ctx, "soundcard"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9787,14 +9788,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("soundcard"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_066",
         "Kernel module `soundcore` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("soundcore"),
+        |ctx| modprobe::check_module_disabled(ctx, "soundcore"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9802,14 +9803,14 @@ pub fn add_checks() {
         "ALSA cores, disabling blocks all audio.",
     ))
     .with_fix(fix_disabled!("soundcore"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_067",
         "Kernel module `sscape` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sscape"),
+        |ctx| modprobe::check_module_disabled(ctx, "sscape"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9817,14 +9818,14 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("sscape"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_068",
         "Kernel module `trident` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("trident"),
+        |ctx| modprobe::check_module_disabled(ctx, "trident"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9832,14 +9833,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("trident"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_069",
         "Kernel module `trix` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("trix"),
+        |ctx| modprobe::check_module_disabled(ctx, "trix"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9847,14 +9848,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("trix"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_070",
         "Kernel module `uart401` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("uart401"),
+        |ctx| modprobe::check_module_disabled(ctx, "uart401"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9862,14 +9863,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("uart401"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_071",
         "Kernel module `uart6850` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("uart6850"),
+        |ctx| modprobe::check_module_disabled(ctx, "uart6850"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9877,14 +9878,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("uart6850"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_072",
         "Kernel module `usb_midi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("usb_midi"),
+        |ctx| modprobe::check_module_disabled(ctx, "usb_midi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9892,14 +9893,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("usb_midi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_073",
         "Kernel module `v_midi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("v_midi"),
+        |ctx| modprobe::check_module_disabled(ctx, "v_midi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9907,14 +9908,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("v_midi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_074",
         "Kernel module `via82cxxx_audio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("via82cxxx_audio"),
+        |ctx| modprobe::check_module_disabled(ctx, "via82cxxx_audio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9922,14 +9923,14 @@ pub fn add_checks() {
         "Legacy OSS/ISA audio driver, removed upstream. Kept for old-kernel coverage.",
     ))
     .with_fix(fix_disabled!("via82cxxx_audio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_075",
         "Kernel module `wavefront` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wavefront"),
+        |ctx| modprobe::check_module_disabled(ctx, "wavefront"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9937,14 +9938,14 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("wavefront"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMA_076",
         "Kernel module `ymfpci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ymfpci"),
+        |ctx| modprobe::check_module_disabled(ctx, "ymfpci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9952,7 +9953,7 @@ pub fn add_checks() {
         "Removed from upstream long ago.",
     ))
     .with_fix(fix_disabled!("ymfpci"))
-    .register();
+    .register(r);
 
     // legacy framebuffers (fbdev) (KMR_)
     check::Check::new(
@@ -9960,7 +9961,7 @@ pub fn add_checks() {
         "Kernel module `arcfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("arcfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "arcfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9968,14 +9969,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("arcfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_002",
         "Kernel module `arkfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("arkfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "arkfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9983,14 +9984,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("arkfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_003",
         "Kernel module `aty128fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("aty128fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "aty128fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -9998,14 +9999,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("aty128fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_004",
         "Kernel module `atyfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("atyfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "atyfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10013,14 +10014,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("atyfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_005",
         "Kernel module `carminefb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("carminefb"),
+        |ctx| modprobe::check_module_disabled(ctx, "carminefb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10028,14 +10029,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("carminefb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_006",
         "Kernel module `cirrusfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cirrusfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "cirrusfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10043,14 +10044,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("cirrusfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_007",
         "Kernel module `cyber2000fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cyber2000fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "cyber2000fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10058,14 +10059,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("cyber2000fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_008",
         "Kernel module `cyblafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cyblafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "cyblafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10073,14 +10074,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("cyblafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_009",
         "Kernel module `fb_ddc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fb_ddc"),
+        |ctx| modprobe::check_module_disabled(ctx, "fb_ddc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10088,14 +10089,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("fb_ddc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_010",
         "Kernel module `g450_pll` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("g450_pll"),
+        |ctx| modprobe::check_module_disabled(ctx, "g450_pll"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10103,14 +10104,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("g450_pll"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_011",
         "Kernel module `gx1fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gx1fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "gx1fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10118,14 +10119,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("gx1fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_012",
         "Kernel module `hecubafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hecubafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "hecubafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10133,14 +10134,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("hecubafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_013",
         "Kernel module `hgafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hgafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "hgafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10148,14 +10149,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("hgafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_014",
         "Kernel module `i2c_matroxfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i2c_matroxfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "i2c_matroxfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10163,14 +10164,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("i2c_matroxfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_015",
         "Kernel module `i740fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i740fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "i740fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10178,14 +10179,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("i740fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_016",
         "Kernel module `i810fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i810fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "i810fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10193,14 +10194,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("i810fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_017",
         "Kernel module `intel_agp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_agp"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_agp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10208,14 +10209,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("intel_agp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_018",
         "Kernel module `intelfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intelfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "intelfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10223,14 +10224,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("intelfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_019",
         "Kernel module `kyrofb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kyrofb"),
+        |ctx| modprobe::check_module_disabled(ctx, "kyrofb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10238,14 +10239,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("kyrofb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_020",
         "Kernel module `lxfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lxfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "lxfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10253,14 +10254,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("lxfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_021",
         "Kernel module `macmodes` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("macmodes"),
+        |ctx| modprobe::check_module_disabled(ctx, "macmodes"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10268,14 +10269,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("macmodes"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_022",
         "Kernel module `matroxfb_DAC1064` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_DAC1064"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_DAC1064"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10283,14 +10284,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_DAC1064"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_023",
         "Kernel module `matroxfb_Ti3026` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_Ti3026"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_Ti3026"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10298,14 +10299,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_Ti3026"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_024",
         "Kernel module `matroxfb_accel` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_accel"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_accel"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10313,14 +10314,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_accel"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_025",
         "Kernel module `matroxfb_base` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_base"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_base"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10328,14 +10329,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_base"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_026",
         "Kernel module `matroxfb_bases` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_bases"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_bases"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10343,14 +10344,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_bases"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_027",
         "Kernel module `matroxfb_crtc2` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_crtc2"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_crtc2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10358,14 +10359,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_crtc2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_028",
         "Kernel module `matroxfb_g450` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_g450"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_g450"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10373,14 +10374,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_g450"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_029",
         "Kernel module `matroxfb_maven` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_maven"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_maven"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10388,14 +10389,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_maven"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_030",
         "Kernel module `matroxfb_misc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matroxfb_misc"),
+        |ctx| modprobe::check_module_disabled(ctx, "matroxfb_misc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10403,14 +10404,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("matroxfb_misc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_031",
         "Kernel module `mb862xxfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mb862xxfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "mb862xxfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10418,14 +10419,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("mb862xxfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_032",
         "Kernel module `metronomefb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("metronomefb"),
+        |ctx| modprobe::check_module_disabled(ctx, "metronomefb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10433,14 +10434,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("metronomefb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_033",
         "Kernel module `n411` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("n411"),
+        |ctx| modprobe::check_module_disabled(ctx, "n411"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10448,14 +10449,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("n411"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_034",
         "Kernel module `neofb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("neofb"),
+        |ctx| modprobe::check_module_disabled(ctx, "neofb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10463,14 +10464,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("neofb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_035",
         "Kernel module `nvidiafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nvidiafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "nvidiafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10478,14 +10479,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("nvidiafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_036",
         "Kernel module `ocfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ocfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ocfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10493,14 +10494,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("ocfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_037",
         "Kernel module `pm2fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pm2fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "pm2fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10508,14 +10509,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("pm2fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_038",
         "Kernel module `pm3fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pm3fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "pm3fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10523,14 +10524,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("pm3fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_039",
         "Kernel module `radeonfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("radeonfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "radeonfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10538,14 +10539,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("radeonfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_040",
         "Kernel module `rivafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rivafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "rivafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10553,14 +10554,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("rivafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_041",
         "Kernel module `s1d13xxxfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("s1d13xxxfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "s1d13xxxfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10568,14 +10569,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("s1d13xxxfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_042",
         "Kernel module `s3fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("s3fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "s3fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10583,14 +10584,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("s3fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_043",
         "Kernel module `savagefb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("savagefb"),
+        |ctx| modprobe::check_module_disabled(ctx, "savagefb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10598,14 +10599,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("savagefb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_044",
         "Kernel module `sis_agp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sis_agp"),
+        |ctx| modprobe::check_module_disabled(ctx, "sis_agp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10613,14 +10614,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("sis_agp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_045",
         "Kernel module `sisfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sisfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "sisfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10628,14 +10629,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("sisfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_046",
         "Kernel module `sm501fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sm501fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "sm501fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10643,14 +10644,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("sm501fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_047",
         "Kernel module `sm712fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sm712fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "sm712fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10658,14 +10659,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("sm712fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_048",
         "Kernel module `smscufx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("smscufx"),
+        |ctx| modprobe::check_module_disabled(ctx, "smscufx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10673,14 +10674,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("smscufx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_049",
         "Kernel module `ssd1307fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ssd1307fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ssd1307fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10688,14 +10689,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("ssd1307fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_050",
         "Kernel module `sstfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sstfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "sstfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10703,14 +10704,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("sstfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_051",
         "Kernel module `svgalib` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("svgalib"),
+        |ctx| modprobe::check_module_disabled(ctx, "svgalib"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10718,14 +10719,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("svgalib"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_052",
         "Kernel module `tdfxfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tdfxfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "tdfxfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10733,14 +10734,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("tdfxfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_053",
         "Kernel module `tridentfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tridentfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "tridentfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10748,14 +10749,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("tridentfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_054",
         "Kernel module `udlfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("udlfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "udlfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10763,14 +10764,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("udlfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_055",
         "Kernel module `uvesafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("uvesafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "uvesafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10778,14 +10779,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("uvesafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_056",
         "Kernel module `vesafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vesafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "vesafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10793,14 +10794,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("vesafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_057",
         "Kernel module `vfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "vfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10808,14 +10809,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("vfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_058",
         "Kernel module `vga16fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vga16fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "vga16fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10823,14 +10824,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("vga16fb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_059",
         "Kernel module `viafb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("viafb"),
+        |ctx| modprobe::check_module_disabled(ctx, "viafb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10838,14 +10839,14 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("viafb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMR_060",
         "Kernel module `vt8623fb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vt8623fb"),
+        |ctx| modprobe::check_module_disabled(ctx, "vt8623fb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10853,7 +10854,7 @@ pub fn add_checks() {
         "Legacy PCI framebuffer fbdev driver, superseded by DRM/KMS.",
     ))
     .with_fix(fix_disabled!("vt8623fb"))
-    .register();
+    .register(r);
 
     // media capture, DVB, infrared (KME_)
     check::Check::new(
@@ -10861,19 +10862,19 @@ pub fn add_checks() {
         "Kernel module `ati_remote` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ati_remote"),
+        |ctx| modprobe::check_module_disabled(ctx, "ati_remote"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ati_remote", "Infrared/remotes."))
     .with_fix(fix_disabled!("ati_remote"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_002",
         "Kernel module `cx2341x` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cx2341x"),
+        |ctx| modprobe::check_module_disabled(ctx, "cx2341x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10881,14 +10882,14 @@ pub fn add_checks() {
         "Legacy TV capture support.",
     ))
     .with_fix(fix_disabled!("cx2341x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_003",
         "Kernel module `cypress_firmware` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cypress_firmware"),
+        |ctx| modprobe::check_module_disabled(ctx, "cypress_firmware"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10896,74 +10897,74 @@ pub fn add_checks() {
         "Legacy TV capture support.",
     ))
     .with_fix(fix_disabled!("cypress_firmware"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_004",
         "Kernel module `dsbr100` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dsbr100"),
+        |ctx| modprobe::check_module_disabled(ctx, "dsbr100"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dsbr100", "FM radio USB sticks."))
     .with_fix(fix_disabled!("dsbr100"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_005",
         "Kernel module `dvb_core` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("dvb_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "dvb_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dvb_core", "Digital TV."))
     .with_fix(fix_disabled!("dvb_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_006",
         "Kernel module `dvb_pll` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("dvb_pll"),
+        |ctx| modprobe::check_module_disabled(ctx, "dvb_pll"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dvb_pll", "Digital TV."))
     .with_fix(fix_disabled!("dvb_pll"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_007",
         "Kernel module `ene_ir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ene_ir"),
+        |ctx| modprobe::check_module_disabled(ctx, "ene_ir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ene_ir", "Infrared/remotes."))
     .with_fix(fix_disabled!("ene_ir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_008",
         "Kernel module `fintek_cir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("fintek_cir"),
+        |ctx| modprobe::check_module_disabled(ctx, "fintek_cir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fintek_cir", "Infrared/remotes."))
     .with_fix(fix_disabled!("fintek_cir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_009",
         "Kernel module `firedtv` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("firedtv"),
+        |ctx| modprobe::check_module_disabled(ctx, "firedtv"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -10971,74 +10972,74 @@ pub fn add_checks() {
         "Legacy TV capture support.",
     ))
     .with_fix(fix_disabled!("firedtv"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_010",
         "Kernel module `igorplugusb` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("igorplugusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "igorplugusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("igorplugusb", "Infrared/remotes."))
     .with_fix(fix_disabled!("igorplugusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_011",
         "Kernel module `iguanair` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("iguanair"),
+        |ctx| modprobe::check_module_disabled(ctx, "iguanair"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("iguanair", "Infrared/remotes."))
     .with_fix(fix_disabled!("iguanair"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_012",
         "Kernel module `imon` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("imon"),
+        |ctx| modprobe::check_module_disabled(ctx, "imon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("imon", "Infrared/remotes."))
     .with_fix(fix_disabled!("imon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_013",
         "Kernel module `ir_toy` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ir_toy"),
+        |ctx| modprobe::check_module_disabled(ctx, "ir_toy"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ir_toy", "Infrared/remotes."))
     .with_fix(fix_disabled!("ir_toy"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_014",
         "Kernel module `ite_cir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ite_cir"),
+        |ctx| modprobe::check_module_disabled(ctx, "ite_cir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ite_cir", "Infrared/remotes."))
     .with_fix(fix_disabled!("ite_cir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_015",
         "Kernel module `m2m_deinterlace` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("m2m_deinterlace"),
+        |ctx| modprobe::check_module_disabled(ctx, "m2m_deinterlace"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11046,14 +11047,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("m2m_deinterlace"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_016",
         "Kernel module `mc` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("mc"),
+        |ctx| modprobe::check_module_disabled(ctx, "mc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11061,122 +11062,122 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("mc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_017",
         "Kernel module `mceusb` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mceusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "mceusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mceusb", "Infrared/remotes."))
     .with_fix(fix_disabled!("mceusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_018",
         "Kernel module `nuvoton_cir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("nuvoton_cir"),
+        |ctx| modprobe::check_module_disabled(ctx, "nuvoton_cir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nuvoton_cir", "Infrared/remotes."))
     .with_fix(fix_disabled!("nuvoton_cir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_019",
         "Kernel module `radio_shark` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("radio_shark"),
+        |ctx| modprobe::check_module_disabled(ctx, "radio_shark"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("radio_shark", "FM radio USB sticks."))
     .with_fix(fix_disabled!("radio_shark"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_020",
         "Kernel module `rc_core` is disabled",
         Severity::Medium,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("rc_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "rc_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rc_core", "Infrared/remotes."))
     .with_fix(fix_disabled!("rc_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_021",
         "Kernel module `redrat3` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("redrat3"),
+        |ctx| modprobe::check_module_disabled(ctx, "redrat3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("redrat3", "Infrared/remotes."))
     .with_fix(fix_disabled!("redrat3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_022",
         "Kernel module `serial_ir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("serial_ir"),
+        |ctx| modprobe::check_module_disabled(ctx, "serial_ir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("serial_ir", "Infrared/remotes."))
     .with_fix(fix_disabled!("serial_ir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_023",
         "Kernel module `shark2` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("shark2"),
+        |ctx| modprobe::check_module_disabled(ctx, "shark2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("shark2", "FM radio USB sticks."))
     .with_fix(fix_disabled!("shark2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_024",
         "Kernel module `streamzap` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("streamzap"),
+        |ctx| modprobe::check_module_disabled(ctx, "streamzap"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("streamzap", "Infrared/remotes."))
     .with_fix(fix_disabled!("streamzap"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_025",
         "Kernel module `tea575x` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tea575x"),
+        |ctx| modprobe::check_module_disabled(ctx, "tea575x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tea575x", "FM radio USB sticks."))
     .with_fix(fix_disabled!("tea575x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_026",
         "Kernel module `ttpci_eeprom` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ttpci_eeprom"),
+        |ctx| modprobe::check_module_disabled(ctx, "ttpci_eeprom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11184,38 +11185,38 @@ pub fn add_checks() {
         "Legacy TV capture support.",
     ))
     .with_fix(fix_disabled!("ttpci_eeprom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_027",
         "Kernel module `ttusbir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("ttusbir"),
+        |ctx| modprobe::check_module_disabled(ctx, "ttusbir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ttusbir", "Infrared/remotes."))
     .with_fix(fix_disabled!("ttusbir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_028",
         "Kernel module `tuner` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tuner"),
+        |ctx| modprobe::check_module_disabled(ctx, "tuner"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tuner", "Legacy TV capture support."))
     .with_fix(fix_disabled!("tuner"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_029",
         "Kernel module `tveeprom` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tveeprom"),
+        |ctx| modprobe::check_module_disabled(ctx, "tveeprom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11223,26 +11224,26 @@ pub fn add_checks() {
         "Legacy TV capture support.",
     ))
     .with_fix(fix_disabled!("tveeprom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_030",
         "Kernel module `uvcvideo` is disabled",
         Severity::Medium,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("uvcvideo"),
+        |ctx| modprobe::check_module_disabled(ctx, "uvcvideo"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("uvcvideo", "USB webcams."))
     .with_fix(fix_disabled!("uvcvideo"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_031",
         "Kernel module `v4l2_async` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_async"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_async"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11250,14 +11251,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_async"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_032",
         "Kernel module `v4l2_cci` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_cci"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_cci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11265,14 +11266,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_cci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_033",
         "Kernel module `v4l2_common` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_common"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_common"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11280,14 +11281,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_common"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_034",
         "Kernel module `v4l2_dv_timings` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_dv_timings"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_dv_timings"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11295,14 +11296,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_dv_timings"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_035",
         "Kernel module `v4l2_flash_led_class` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_flash_led_class"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_flash_led_class"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11310,14 +11311,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_flash_led_class"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_036",
         "Kernel module `v4l2_fwnode` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_fwnode"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_fwnode"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11325,14 +11326,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_fwnode"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_037",
         "Kernel module `v4l2_mem2mem` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("v4l2_mem2mem"),
+        |ctx| modprobe::check_module_disabled(ctx, "v4l2_mem2mem"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11340,14 +11341,14 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("v4l2_mem2mem"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_038",
         "Kernel module `videodev` is disabled",
         Severity::Medium,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("videodev"),
+        |ctx| modprobe::check_module_disabled(ctx, "videodev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11355,31 +11356,31 @@ pub fn add_checks() {
         "V4L2 cores, blocks all 700+ media drivers.",
     ))
     .with_fix(fix_disabled!("videodev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_039",
         "Kernel module `winbond_cir` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("winbond_cir"),
+        |ctx| modprobe::check_module_disabled(ctx, "winbond_cir"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("winbond_cir", "Infrared/remotes."))
     .with_fix(fix_disabled!("winbond_cir"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KME_040",
         "Kernel module `xbox_remote` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("xbox_remote"),
+        |ctx| modprobe::check_module_disabled(ctx, "xbox_remote"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xbox_remote", "Infrared/remotes."))
     .with_fix(fix_disabled!("xbox_remote"))
-    .register();
+    .register(r);
 
     // input and gaming (KMG_)
     check::Check::new(
@@ -11387,43 +11388,43 @@ pub fn add_checks() {
         "Kernel module `emu10k1_gp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("emu10k1_gp"),
+        |ctx| modprobe::check_module_disabled(ctx, "emu10k1_gp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("emu10k1_gp", "Game ports."))
     .with_fix(fix_disabled!("emu10k1_gp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMG_002",
         "Kernel module `fm801_gp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fm801_gp"),
+        |ctx| modprobe::check_module_disabled(ctx, "fm801_gp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fm801_gp", "Game ports."))
     .with_fix(fix_disabled!("fm801_gp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMG_003",
         "Kernel module `gameport` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gameport"),
+        |ctx| modprobe::check_module_disabled(ctx, "gameport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("gameport", "Game ports."))
     .with_fix(fix_disabled!("gameport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMG_004",
         "Kernel module `joydev` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("joydev"),
+        |ctx| modprobe::check_module_disabled(ctx, "joydev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11431,14 +11432,14 @@ pub fn add_checks() {
         "Joystick/gamepad input layer.",
     ))
     .with_fix(fix_disabled!("joydev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMG_005",
         "Kernel module `mousedev` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("mousedev"),
+        |ctx| modprobe::check_module_disabled(ctx, "mousedev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11446,14 +11447,14 @@ pub fn add_checks() {
         "PS/2 mouse. Workstations with PS/2 touchpads, older ThinkPads, need psmouse.",
     ))
     .with_fix(fix_disabled!("mousedev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMG_006",
         "Kernel module `psmouse` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("psmouse"),
+        |ctx| modprobe::check_module_disabled(ctx, "psmouse"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11461,19 +11462,19 @@ pub fn add_checks() {
         "PS/2 mouse. Workstations with PS/2 touchpads, older ThinkPads, need psmouse.",
     ))
     .with_fix(fix_disabled!("psmouse"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMG_007",
         "Kernel module `xpad` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xpad"),
+        |ctx| modprobe::check_module_disabled(ctx, "xpad"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xpad", "Xbox controllers."))
     .with_fix(fix_disabled!("xpad"))
-    .register();
+    .register(r);
 
     // watchdogs (KMW_)
     check::Check::new(
@@ -11481,7 +11482,7 @@ pub fn add_checks() {
         "Kernel module `acquirewdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("acquirewdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "acquirewdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11489,14 +11490,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("acquirewdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_002",
         "Kernel module `advantech_ec_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("advantech_ec_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "advantech_ec_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11504,14 +11505,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("advantech_ec_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_003",
         "Kernel module `advantechwdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("advantechwdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "advantechwdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11519,14 +11520,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("advantechwdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_004",
         "Kernel module `alim1535_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("alim1535_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "alim1535_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11534,14 +11535,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("alim1535_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_005",
         "Kernel module `alim7101_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("alim7101_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "alim7101_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11549,14 +11550,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("alim7101_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_006",
         "Kernel module `cadence_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cadence_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "cadence_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11564,14 +11565,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("cadence_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_007",
         "Kernel module `cgbc_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cgbc_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "cgbc_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11579,14 +11580,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("cgbc_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_008",
         "Kernel module `cpu5wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cpu5wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "cpu5wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11594,14 +11595,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("cpu5wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_009",
         "Kernel module `cros_ec_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cros_ec_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "cros_ec_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11609,14 +11610,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("cros_ec_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_010",
         "Kernel module `da9052_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("da9052_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "da9052_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11624,14 +11625,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("da9052_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_011",
         "Kernel module `da9055_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("da9055_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "da9055_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11639,14 +11640,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("da9055_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_012",
         "Kernel module `da9062_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("da9062_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "da9062_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11654,14 +11655,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("da9062_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_013",
         "Kernel module `da9063_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("da9063_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "da9063_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11669,14 +11670,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("da9063_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_014",
         "Kernel module `dw_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dw_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "dw_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11684,14 +11685,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("dw_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_015",
         "Kernel module `ebc_c384_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ebc_c384_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "ebc_c384_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11699,14 +11700,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("ebc_c384_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_016",
         "Kernel module `eurotechwdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("eurotechwdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "eurotechwdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11714,14 +11715,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("eurotechwdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_017",
         "Kernel module `exar_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("exar_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "exar_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11729,14 +11730,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("exar_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_018",
         "Kernel module `f71808e_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("f71808e_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "f71808e_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11744,14 +11745,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("f71808e_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_019",
         "Kernel module `hpwdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hpwdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "hpwdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11759,14 +11760,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("hpwdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_020",
         "Kernel module `i6300esb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i6300esb"),
+        |ctx| modprobe::check_module_disabled(ctx, "i6300esb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11774,14 +11775,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("i6300esb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_021",
         "Kernel module `iTCO_vendor_support` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("iTCO_vendor_support"),
+        |ctx| modprobe::check_module_disabled(ctx, "iTCO_vendor_support"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11789,14 +11790,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("iTCO_vendor_support"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_022",
         "Kernel module `iTCO_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("iTCO_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "iTCO_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11804,14 +11805,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("iTCO_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_023",
         "Kernel module `ib700wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ib700wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "ib700wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11819,14 +11820,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("ib700wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_024",
         "Kernel module `ibmasr` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ibmasr"),
+        |ctx| modprobe::check_module_disabled(ctx, "ibmasr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11834,14 +11835,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("ibmasr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_025",
         "Kernel module `ie6xx_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ie6xx_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "ie6xx_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11849,14 +11850,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("ie6xx_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_026",
         "Kernel module `intel_oc_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_oc_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_oc_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11864,14 +11865,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("intel_oc_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_027",
         "Kernel module `it8712f_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("it8712f_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "it8712f_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11879,14 +11880,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("it8712f_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_028",
         "Kernel module `it87_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("it87_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "it87_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11894,14 +11895,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("it87_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_029",
         "Kernel module `kempld_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kempld_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "kempld_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11909,14 +11910,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("kempld_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_030",
         "Kernel module `lenovo_se10_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lenovo_se10_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "lenovo_se10_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11924,14 +11925,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("lenovo_se10_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_031",
         "Kernel module `lenovo_se30_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lenovo_se30_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "lenovo_se30_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11939,14 +11940,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("lenovo_se30_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_032",
         "Kernel module `machzwd` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("machzwd"),
+        |ctx| modprobe::check_module_disabled(ctx, "machzwd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11954,14 +11955,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("machzwd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_033",
         "Kernel module `max63xx_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("max63xx_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "max63xx_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11969,14 +11970,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("max63xx_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_034",
         "Kernel module `mei_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mei_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "mei_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11984,14 +11985,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("mei_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_035",
         "Kernel module `mena21_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mena21_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "mena21_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -11999,14 +12000,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("mena21_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_036",
         "Kernel module `menf21bmc_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("menf21bmc_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "menf21bmc_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12014,14 +12015,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("menf21bmc_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_037",
         "Kernel module `menz69_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("menz69_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "menz69_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12029,14 +12030,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("menz69_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_038",
         "Kernel module `mlx_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mlx_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "mlx_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12044,14 +12045,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("mlx_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_039",
         "Kernel module `nct6694_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nct6694_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "nct6694_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12059,14 +12060,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("nct6694_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_040",
         "Kernel module `ni903x_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ni903x_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "ni903x_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12074,14 +12075,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("ni903x_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_041",
         "Kernel module `nic7018_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nic7018_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "nic7018_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12089,14 +12090,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("nic7018_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_042",
         "Kernel module `nv_tco` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("nv_tco"),
+        |ctx| modprobe::check_module_disabled(ctx, "nv_tco"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12104,14 +12105,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("nv_tco"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_043",
         "Kernel module `of_xilinx_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("of_xilinx_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "of_xilinx_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12119,14 +12120,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("of_xilinx_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_044",
         "Kernel module `pc87413_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pc87413_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "pc87413_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12134,14 +12135,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("pc87413_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_045",
         "Kernel module `pcwd_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pcwd_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "pcwd_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12149,14 +12150,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("pcwd_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_046",
         "Kernel module `pcwd_usb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pcwd_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "pcwd_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12164,14 +12165,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("pcwd_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_047",
         "Kernel module `rave_sp_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rave_sp_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "rave_sp_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12179,14 +12180,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("rave_sp_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_048",
         "Kernel module `retu_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("retu_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "retu_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12194,14 +12195,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("retu_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_049",
         "Kernel module `sbc60xxwdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sbc60xxwdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "sbc60xxwdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12209,14 +12210,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("sbc60xxwdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_050",
         "Kernel module `sbc_epx_c3` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sbc_epx_c3"),
+        |ctx| modprobe::check_module_disabled(ctx, "sbc_epx_c3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12224,14 +12225,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("sbc_epx_c3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_051",
         "Kernel module `sbc_fitpc2_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sbc_fitpc2_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "sbc_fitpc2_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12239,14 +12240,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("sbc_fitpc2_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_052",
         "Kernel module `sc1200wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sc1200wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "sc1200wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12254,14 +12255,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("sc1200wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_053",
         "Kernel module `sch311x_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sch311x_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "sch311x_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12269,14 +12270,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("sch311x_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_054",
         "Kernel module `simatic_ipc_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("simatic_ipc_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "simatic_ipc_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12284,14 +12285,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("simatic_ipc_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_055",
         "Kernel module `smsc37b787_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("smsc37b787_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "smsc37b787_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12299,14 +12300,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("smsc37b787_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_056",
         "Kernel module `sp5100_tco` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sp5100_tco"),
+        |ctx| modprobe::check_module_disabled(ctx, "sp5100_tco"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12314,14 +12315,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("sp5100_tco"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_057",
         "Kernel module `tqmx86_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tqmx86_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "tqmx86_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12329,14 +12330,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("tqmx86_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_058",
         "Kernel module `twl4030_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("twl4030_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "twl4030_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12344,14 +12345,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("twl4030_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_059",
         "Kernel module `via_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("via_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "via_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12359,14 +12360,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("via_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_060",
         "Kernel module `w83627hf_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w83627hf_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "w83627hf_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12374,14 +12375,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("w83627hf_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_061",
         "Kernel module `w83877f_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w83877f_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "w83877f_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12389,14 +12390,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("w83877f_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_062",
         "Kernel module `w83977f_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w83977f_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "w83977f_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12404,14 +12405,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("w83977f_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_063",
         "Kernel module `wafer5823wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wafer5823wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "wafer5823wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12419,14 +12420,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("wafer5823wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_064",
         "Kernel module `wdat_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wdat_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "wdat_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12434,14 +12435,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("wdat_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_065",
         "Kernel module `wdt_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wdt_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "wdt_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12449,14 +12450,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("wdt_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_066",
         "Kernel module `wm831x_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wm831x_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "wm831x_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12464,14 +12465,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("wm831x_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_067",
         "Kernel module `wm8350_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wm8350_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "wm8350_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12479,14 +12480,14 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("wm8350_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMW_068",
         "Kernel module `ziirave_wdt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ziirave_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "ziirave_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12494,7 +12495,7 @@ pub fn add_checks() {
         "Hardware watchdog timer driver.",
     ))
     .with_fix(fix_disabled!("ziirave_wdt"))
-    .register();
+    .register(r);
 
     // platform management (Intel ME, PMT, MSR) (KMM_)
     check::Check::new(
@@ -12502,7 +12503,7 @@ pub fn add_checks() {
         "Kernel module `applicom` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("applicom"),
+        |ctx| modprobe::check_module_disabled(ctx, "applicom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12510,26 +12511,26 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("applicom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_002",
         "Kernel module `cpuid` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("cpuid"),
+        |ctx| modprobe::check_module_disabled(ctx, "cpuid"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cpuid", "Raw MSR/CPUID access. Root-only, but MSRs can undo mitigations; tools like thermald, intel-microcode, cpuid may need them."))
     .with_fix(fix_disabled!("cpuid"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_003",
         "Kernel module `dca` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dca"),
+        |ctx| modprobe::check_module_disabled(ctx, "dca"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12537,14 +12538,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("dca"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_004",
         "Kernel module `genwqe_card` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("genwqe_card"),
+        |ctx| modprobe::check_module_disabled(ctx, "genwqe_card"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12552,14 +12553,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("genwqe_card"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_005",
         "Kernel module `gru` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gru"),
+        |ctx| modprobe::check_module_disabled(ctx, "gru"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12567,14 +12568,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("gru"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_006",
         "Kernel module `hpilo` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hpilo"),
+        |ctx| modprobe::check_module_disabled(ctx, "hpilo"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12582,14 +12583,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("hpilo"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_007",
         "Kernel module `ibmasm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ibmasm"),
+        |ctx| modprobe::check_module_disabled(ctx, "ibmasm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12597,26 +12598,26 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("ibmasm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_008",
         "Kernel module `pmt_class` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pmt_class"),
+        |ctx| modprobe::check_module_disabled(ctx, "pmt_class"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pmt_class", "Intel PMT telemetry."))
     .with_fix(fix_disabled!("pmt_class"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_009",
         "Kernel module `pmt_crashlog` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pmt_crashlog"),
+        |ctx| modprobe::check_module_disabled(ctx, "pmt_crashlog"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12624,14 +12625,14 @@ pub fn add_checks() {
         "Intel PMT telemetry."
     ))
     .with_fix(fix_disabled!("pmt_crashlog"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_010",
         "Kernel module `pmt_discovery` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pmt_discovery"),
+        |ctx| modprobe::check_module_disabled(ctx, "pmt_discovery"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12639,14 +12640,14 @@ pub fn add_checks() {
         "Intel PMT discovery.",
     ))
     .with_fix(fix_disabled!("pmt_discovery"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_011",
         "Kernel module `pmt_telemetry` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pmt_telemetry"),
+        |ctx| modprobe::check_module_disabled(ctx, "pmt_telemetry"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12654,14 +12655,14 @@ pub fn add_checks() {
         "Intel PMT telemetry.",
     ))
     .with_fix(fix_disabled!("pmt_telemetry"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_012",
         "Kernel module `uv_mmtimer` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("uv_mmtimer"),
+        |ctx| modprobe::check_module_disabled(ctx, "uv_mmtimer"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12669,14 +12670,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("uv_mmtimer"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_013",
         "Kernel module `xp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xp"),
+        |ctx| modprobe::check_module_disabled(ctx, "xp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12684,14 +12685,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("xp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_014",
         "Kernel module `xpc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xpc"),
+        |ctx| modprobe::check_module_disabled(ctx, "xpc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12699,14 +12700,14 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("xpc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMM_015",
         "Kernel module `xpnet` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xpnet"),
+        |ctx| modprobe::check_module_disabled(ctx, "xpnet"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12714,7 +12715,7 @@ pub fn add_checks() {
         "HPC/vendor server-management legacy, SGI, IBM ASM, HP iLO passthrough, Siemens PLC cards.",
     ))
     .with_fix(fix_disabled!("xpnet"))
-    .register();
+    .register(r);
 
     // industrial, embedded and exotic buses (KMI_)
     check::Check::new(
@@ -12722,67 +12723,67 @@ pub fn add_checks() {
         "Kernel module `104_quad_8` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("104_quad_8"),
+        |ctx| modprobe::check_module_disabled(ctx, "104_quad_8"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("104_quad_8", "Counter subsystem."))
     .with_fix(fix_disabled!("104_quad_8"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_002",
         "Kernel module `altera_cvp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("altera_cvp"),
+        |ctx| modprobe::check_module_disabled(ctx, "altera_cvp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("altera_cvp", "FPGA."))
     .with_fix(fix_disabled!("altera_cvp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_003",
         "Kernel module `altera_freeze_bridge` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("altera_freeze_bridge"),
+        |ctx| modprobe::check_module_disabled(ctx, "altera_freeze_bridge"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("altera_freeze_bridge", "FPGA."))
     .with_fix(fix_disabled!("altera_freeze_bridge"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_004",
         "Kernel module `altera_pr_ip_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("altera_pr_ip_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "altera_pr_ip_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("altera_pr_ip_core", "FPGA."))
     .with_fix(fix_disabled!("altera_pr_ip_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_005",
         "Kernel module `altera_ps_spi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("altera_ps_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "altera_ps_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("altera_ps_spi", "FPGA."))
     .with_fix(fix_disabled!("altera_ps_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_006",
         "Kernel module `altera_stapl` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("altera_stapl"),
+        |ctx| modprobe::check_module_disabled(ctx, "altera_stapl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12790,14 +12791,14 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("altera_stapl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_007",
         "Kernel module `amd_axi_w1` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("amd_axi_w1"),
+        |ctx| modprobe::check_module_disabled(ctx, "amd_axi_w1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12805,74 +12806,74 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("amd_axi_w1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_008",
         "Kernel module `bcm_vk` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("bcm_vk"),
+        |ctx| modprobe::check_module_disabled(ctx, "bcm_vk"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("bcm_vk", "Misc PCIe appliances."))
     .with_fix(fix_disabled!("bcm_vk"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_009",
         "Kernel module `cfag12864b` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cfag12864b"),
+        |ctx| modprobe::check_module_disabled(ctx, "cfag12864b"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cfag12864b", "Auxiliary displays."))
     .with_fix(fix_disabled!("cfag12864b"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_010",
         "Kernel module `cfag12864bfb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("cfag12864bfb"),
+        |ctx| modprobe::check_module_disabled(ctx, "cfag12864bfb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("cfag12864bfb", "Auxiliary displays."))
     .with_fix(fix_disabled!("cfag12864bfb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_011",
         "Kernel module `charlcd` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("charlcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "charlcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("charlcd", "Auxiliary displays."))
     .with_fix(fix_disabled!("charlcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_012",
         "Kernel module `comedi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("comedi", "Data acquisition, comedi."))
     .with_fix(fix_disabled!("comedi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_013",
         "Kernel module `comedi_8254` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_8254"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_8254"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12880,14 +12881,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_8254"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_014",
         "Kernel module `comedi_8255` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_8255"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_8255"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12895,14 +12896,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_8255"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_015",
         "Kernel module `comedi_bond` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_bond"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_bond"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12910,14 +12911,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_bond"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_016",
         "Kernel module `comedi_isadma` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_isadma"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_isadma"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12925,14 +12926,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_isadma"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_017",
         "Kernel module `comedi_parport` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_parport"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_parport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12940,14 +12941,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_parport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_018",
         "Kernel module `comedi_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12955,14 +12956,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_019",
         "Kernel module `comedi_pcmcia` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_pcmcia"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_pcmcia"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12970,14 +12971,14 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_pcmcia"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_020",
         "Kernel module `comedi_usb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("comedi_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "comedi_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -12985,122 +12986,122 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("comedi_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_021",
         "Kernel module `counter` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("counter"),
+        |ctx| modprobe::check_module_disabled(ctx, "counter"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("counter", "Counter subsystem."))
     .with_fix(fix_disabled!("counter"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_022",
         "Kernel module `dfl` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl", "FPGA."))
     .with_fix(fix_disabled!("dfl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_023",
         "Kernel module `dfl_afu` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_afu"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_afu"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_afu", "FPGA."))
     .with_fix(fix_disabled!("dfl_afu"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_024",
         "Kernel module `dfl_fme` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_fme"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_fme"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_fme", "FPGA."))
     .with_fix(fix_disabled!("dfl_fme"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_025",
         "Kernel module `dfl_fme_br` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_fme_br"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_fme_br"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_fme_br", "FPGA."))
     .with_fix(fix_disabled!("dfl_fme_br"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_026",
         "Kernel module `dfl_fme_mgr` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_fme_mgr"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_fme_mgr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_fme_mgr", "FPGA."))
     .with_fix(fix_disabled!("dfl_fme_mgr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_027",
         "Kernel module `dfl_fme_region` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_fme_region"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_fme_region"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_fme_region", "FPGA."))
     .with_fix(fix_disabled!("dfl_fme_region"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_028",
         "Kernel module `dfl_n3000_nios` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_n3000_nios"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_n3000_nios"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_n3000_nios", "FPGA."))
     .with_fix(fix_disabled!("dfl_n3000_nios"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_029",
         "Kernel module `dfl_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dfl_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "dfl_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("dfl_pci", "FPGA."))
     .with_fix(fix_disabled!("dfl_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_030",
         "Kernel module `ds2482` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ds2482"),
+        |ctx| modprobe::check_module_disabled(ctx, "ds2482"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13108,14 +13109,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("ds2482"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_031",
         "Kernel module `ds2490` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ds2490"),
+        |ctx| modprobe::check_module_disabled(ctx, "ds2490"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13123,14 +13124,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("ds2490"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_032",
         "Kernel module `dummy_stm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("dummy_stm"),
+        |ctx| modprobe::check_module_disabled(ctx, "dummy_stm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13138,14 +13139,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing."
     ))
     .with_fix(fix_disabled!("dummy_stm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_033",
         "Kernel module `dw_xdata_pcie` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("dw_xdata_pcie"),
+        |ctx| modprobe::check_module_disabled(ctx, "dw_xdata_pcie"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13153,110 +13154,110 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("dw_xdata_pcie"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_034",
         "Kernel module `enclosure` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("enclosure"),
+        |ctx| modprobe::check_module_disabled(ctx, "enclosure"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("enclosure", "Misc PCIe appliances."))
     .with_fix(fix_disabled!("enclosure"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_035",
         "Kernel module `fpga_bridge` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fpga_bridge"),
+        |ctx| modprobe::check_module_disabled(ctx, "fpga_bridge"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fpga_bridge", "FPGA."))
     .with_fix(fix_disabled!("fpga_bridge"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_036",
         "Kernel module `fpga_mgr` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fpga_mgr"),
+        |ctx| modprobe::check_module_disabled(ctx, "fpga_mgr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fpga_mgr", "FPGA."))
     .with_fix(fix_disabled!("fpga_mgr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_037",
         "Kernel module `fpga_region` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fpga_region"),
+        |ctx| modprobe::check_module_disabled(ctx, "fpga_region"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("fpga_region", "FPGA."))
     .with_fix(fix_disabled!("fpga_region"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_038",
         "Kernel module `gb_beagleplay` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gb_beagleplay"),
+        |ctx| modprobe::check_module_disabled(ctx, "gb_beagleplay"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("gb_beagleplay", "Greybus."))
     .with_fix(fix_disabled!("gb_beagleplay"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_039",
         "Kernel module `gb_es2` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("gb_es2"),
+        |ctx| modprobe::check_module_disabled(ctx, "gb_es2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("gb_es2", "Greybus."))
     .with_fix(fix_disabled!("gb_es2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_040",
         "Kernel module `greybus` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("greybus"),
+        |ctx| modprobe::check_module_disabled(ctx, "greybus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("greybus", "Greybus."))
     .with_fix(fix_disabled!("greybus"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_041",
         "Kernel module `hd44780` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hd44780"),
+        |ctx| modprobe::check_module_disabled(ctx, "hd44780"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hd44780", "Auxiliary displays."))
     .with_fix(fix_disabled!("hd44780"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_042",
         "Kernel module `hd44780_common` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("hd44780_common"),
+        |ctx| modprobe::check_module_disabled(ctx, "hd44780_common"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13264,50 +13265,50 @@ pub fn add_checks() {
         "Auxiliary displays.",
     ))
     .with_fix(fix_disabled!("hd44780_common"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_043",
         "Kernel module `ht16k33` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ht16k33"),
+        |ctx| modprobe::check_module_disabled(ctx, "ht16k33"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ht16k33", "Auxiliary displays."))
     .with_fix(fix_disabled!("ht16k33"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_044",
         "Kernel module `i82092` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i82092"),
+        |ctx| modprobe::check_module_disabled(ctx, "i82092"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("i82092", "PCMCIA."))
     .with_fix(fix_disabled!("i82092"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_045",
         "Kernel module `i8254` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("i8254"),
+        |ctx| modprobe::check_module_disabled(ctx, "i8254"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("i8254", "Counter subsystem."))
     .with_fix(fix_disabled!("i8254"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_046",
         "Kernel module `idt_89hpesx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("idt_89hpesx"),
+        |ctx| modprobe::check_module_disabled(ctx, "idt_89hpesx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13315,50 +13316,50 @@ pub fn add_checks() {
         "Misc PCIe appliances."
     ))
     .with_fix(fix_disabled!("idt_89hpesx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_047",
         "Kernel module `idt_gen2` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("idt_gen2"),
+        |ctx| modprobe::check_module_disabled(ctx, "idt_gen2"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("idt_gen2", "RapidIO."))
     .with_fix(fix_disabled!("idt_gen2"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_048",
         "Kernel module `idt_gen3` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("idt_gen3"),
+        |ctx| modprobe::check_module_disabled(ctx, "idt_gen3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("idt_gen3", "RapidIO."))
     .with_fix(fix_disabled!("idt_gen3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_049",
         "Kernel module `idtcps` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("idtcps"),
+        |ctx| modprobe::check_module_disabled(ctx, "idtcps"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("idtcps", "RapidIO."))
     .with_fix(fix_disabled!("idtcps"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_050",
         "Kernel module `img_ascii_lcd` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("img_ascii_lcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "img_ascii_lcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13366,50 +13367,50 @@ pub fn add_checks() {
         "Auxiliary displays."
     ))
     .with_fix(fix_disabled!("img_ascii_lcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_051",
         "Kernel module `industrialio` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("industrialio"),
+        |ctx| modprobe::check_module_disabled(ctx, "industrialio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("industrialio", "IIO sensors."))
     .with_fix(fix_disabled!("industrialio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_052",
         "Kernel module `intel_qep` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_qep"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_qep"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("intel_qep", "Counter subsystem."))
     .with_fix(fix_disabled!("intel_qep"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_053",
         "Kernel module `intel_th` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("intel_th", "Intel TH / STM tracing."))
     .with_fix(fix_disabled!("intel_th"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_054",
         "Kernel module `intel_th_acpi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_acpi"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_acpi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13417,14 +13418,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_acpi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_055",
         "Kernel module `intel_th_gth` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_gth"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_gth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13432,14 +13433,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_gth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_056",
         "Kernel module `intel_th_msu` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_msu"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_msu"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13447,14 +13448,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_msu"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_057",
         "Kernel module `intel_th_msu_sink` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_msu_sink"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_msu_sink"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13462,14 +13463,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_msu_sink"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_058",
         "Kernel module `intel_th_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13477,14 +13478,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_059",
         "Kernel module `intel_th_pti` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_pti"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_pti"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13492,14 +13493,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_pti"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_060",
         "Kernel module `intel_th_sth` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("intel_th_sth"),
+        |ctx| modprobe::check_module_disabled(ctx, "intel_th_sth"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13507,50 +13508,50 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("intel_th_sth"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_061",
         "Kernel module `interrupt_cnt` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("interrupt_cnt"),
+        |ctx| modprobe::check_module_disabled(ctx, "interrupt_cnt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("interrupt_cnt", "Counter subsystem."))
     .with_fix(fix_disabled!("interrupt_cnt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_062",
         "Kernel module `ipack` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ipack"),
+        |ctx| modprobe::check_module_disabled(ctx, "ipack"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ipack", "IPACK."))
     .with_fix(fix_disabled!("ipack"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_063",
         "Kernel module `ipoctal` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ipoctal"),
+        |ctx| modprobe::check_module_disabled(ctx, "ipoctal"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ipoctal", "IPACK."))
     .with_fix(fix_disabled!("ipoctal"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_064",
         "Kernel module `kcomedilib` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("kcomedilib"),
+        |ctx| modprobe::check_module_disabled(ctx, "kcomedilib"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13558,26 +13559,26 @@ pub fn add_checks() {
         "Data acquisition, comedi.",
     ))
     .with_fix(fix_disabled!("kcomedilib"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_065",
         "Kernel module `ks0108` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ks0108"),
+        |ctx| modprobe::check_module_disabled(ctx, "ks0108"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ks0108", "Auxiliary displays."))
     .with_fix(fix_disabled!("ks0108"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_066",
         "Kernel module `lattice_ecp3_config` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("lattice_ecp3_config"),
+        |ctx| modprobe::check_module_disabled(ctx, "lattice_ecp3_config"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13585,86 +13586,86 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("lattice_ecp3_config"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_067",
         "Kernel module `lattice_sysconfig` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lattice_sysconfig"),
+        |ctx| modprobe::check_module_disabled(ctx, "lattice_sysconfig"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lattice_sysconfig", "FPGA."))
     .with_fix(fix_disabled!("lattice_sysconfig"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_068",
         "Kernel module `lattice_sysconfig_spi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lattice_sysconfig_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "lattice_sysconfig_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lattice_sysconfig_spi", "FPGA."))
     .with_fix(fix_disabled!("lattice_sysconfig_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_069",
         "Kernel module `lcd2s` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lcd2s"),
+        |ctx| modprobe::check_module_disabled(ctx, "lcd2s"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lcd2s", "Auxiliary displays."))
     .with_fix(fix_disabled!("lcd2s"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_070",
         "Kernel module `line_display` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("line_display"),
+        |ctx| modprobe::check_module_disabled(ctx, "line_display"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("line_display", "Auxiliary displays."))
     .with_fix(fix_disabled!("line_display"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_071",
         "Kernel module `lp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("lp"),
+        |ctx| modprobe::check_module_disabled(ctx, "lp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("lp", "Parallel port."))
     .with_fix(fix_disabled!("lp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_072",
         "Kernel module `machxo2_spi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("machxo2_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "machxo2_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("machxo2_spi", "FPGA."))
     .with_fix(fix_disabled!("machxo2_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_073",
         "Kernel module `matrox_w1` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("matrox_w1"),
+        |ctx| modprobe::check_module_disabled(ctx, "matrox_w1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13672,62 +13673,62 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("matrox_w1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_074",
         "Kernel module `max6959` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("max6959"),
+        |ctx| modprobe::check_module_disabled(ctx, "max6959"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("max6959", "Auxiliary displays."))
     .with_fix(fix_disabled!("max6959"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_075",
         "Kernel module `mcb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mcb"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mcb", "MEN Chameleon."))
     .with_fix(fix_disabled!("mcb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_076",
         "Kernel module `mcb_lpc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mcb_lpc"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcb_lpc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mcb_lpc", "MEN Chameleon."))
     .with_fix(fix_disabled!("mcb_lpc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_077",
         "Kernel module `mcb_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mcb_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcb_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mcb_pci", "MEN Chameleon."))
     .with_fix(fix_disabled!("mcb_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_078",
         "Kernel module `mchp_pci1xxxx_gp` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("mchp_pci1xxxx_gp"),
+        |ctx| modprobe::check_module_disabled(ctx, "mchp_pci1xxxx_gp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13735,14 +13736,14 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("mchp_pci1xxxx_gp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_079",
         "Kernel module `mchp_pci1xxxx_gpio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("mchp_pci1xxxx_gpio"),
+        |ctx| modprobe::check_module_disabled(ctx, "mchp_pci1xxxx_gpio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13750,14 +13751,14 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("mchp_pci1xxxx_gpio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_080",
         "Kernel module `mchp_pci1xxxx_otpe2p` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("mchp_pci1xxxx_otpe2p"),
+        |ctx| modprobe::check_module_disabled(ctx, "mchp_pci1xxxx_otpe2p"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13765,98 +13766,98 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("mchp_pci1xxxx_otpe2p"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_081",
         "Kernel module `microchip_spi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("microchip_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "microchip_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("microchip_spi", "FPGA."))
     .with_fix(fix_disabled!("microchip_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_082",
         "Kernel module `most_cdev` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("most_cdev"),
+        |ctx| modprobe::check_module_disabled(ctx, "most_cdev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("most_cdev", "MOST, automotive."))
     .with_fix(fix_disabled!("most_cdev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_083",
         "Kernel module `most_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("most_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "most_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("most_core", "MOST, automotive."))
     .with_fix(fix_disabled!("most_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_084",
         "Kernel module `most_snd` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("most_snd"),
+        |ctx| modprobe::check_module_disabled(ctx, "most_snd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("most_snd", "MOST, automotive."))
     .with_fix(fix_disabled!("most_snd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_085",
         "Kernel module `most_usb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("most_usb"),
+        |ctx| modprobe::check_module_disabled(ctx, "most_usb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("most_usb", "MOST, automotive."))
     .with_fix(fix_disabled!("most_usb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_086",
         "Kernel module `nsm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("nsm"),
+        |ctx| modprobe::check_module_disabled(ctx, "nsm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("nsm", "Misc PCIe appliances."))
     .with_fix(fix_disabled!("nsm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_087",
         "Kernel module `ntb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ntb", "Non-transparent bridge."))
     .with_fix(fix_disabled!("ntb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_088",
         "Kernel module `ntb_msi_test` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb_msi_test"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb_msi_test"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13864,14 +13865,14 @@ pub fn add_checks() {
         "Non-transparent bridge.",
     ))
     .with_fix(fix_disabled!("ntb_msi_test"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_089",
         "Kernel module `ntb_netdev` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb_netdev"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb_netdev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13879,26 +13880,26 @@ pub fn add_checks() {
         "Non-transparent bridge.",
     ))
     .with_fix(fix_disabled!("ntb_netdev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_090",
         "Kernel module `ntb_perf` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb_perf"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb_perf"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ntb_perf", "Non-transparent bridge."))
     .with_fix(fix_disabled!("ntb_perf"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_091",
         "Kernel module `ntb_pingpong` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb_pingpong"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb_pingpong"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13906,26 +13907,26 @@ pub fn add_checks() {
         "Non-transparent bridge.",
     ))
     .with_fix(fix_disabled!("ntb_pingpong"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_092",
         "Kernel module `ntb_tool` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb_tool"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb_tool"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ntb_tool", "Non-transparent bridge."))
     .with_fix(fix_disabled!("ntb_tool"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_093",
         "Kernel module `ntb_transport` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ntb_transport"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntb_transport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -13933,194 +13934,194 @@ pub fn add_checks() {
         "Non-transparent bridge.",
     ))
     .with_fix(fix_disabled!("ntb_transport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_094",
         "Kernel module `panel` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("panel"),
+        |ctx| modprobe::check_module_disabled(ctx, "panel"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("panel", "Auxiliary displays."))
     .with_fix(fix_disabled!("panel"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_095",
         "Kernel module `parport` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("parport"),
+        |ctx| modprobe::check_module_disabled(ctx, "parport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("parport", "Parallel port."))
     .with_fix(fix_disabled!("parport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_096",
         "Kernel module `parport_cs` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("parport_cs"),
+        |ctx| modprobe::check_module_disabled(ctx, "parport_cs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("parport_cs", "Parallel port."))
     .with_fix(fix_disabled!("parport_cs"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_097",
         "Kernel module `parport_pc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("parport_pc"),
+        |ctx| modprobe::check_module_disabled(ctx, "parport_pc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("parport_pc", "Parallel port."))
     .with_fix(fix_disabled!("parport_pc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_098",
         "Kernel module `parport_serial` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("parport_serial"),
+        |ctx| modprobe::check_module_disabled(ctx, "parport_serial"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("parport_serial", "Parallel port."))
     .with_fix(fix_disabled!("parport_serial"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_099",
         "Kernel module `pcmcia` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pcmcia"),
+        |ctx| modprobe::check_module_disabled(ctx, "pcmcia"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pcmcia", "PCMCIA."))
     .with_fix(fix_disabled!("pcmcia"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_100",
         "Kernel module `pcmcia_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pcmcia_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "pcmcia_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pcmcia_core", "PCMCIA."))
     .with_fix(fix_disabled!("pcmcia_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_101",
         "Kernel module `pcmcia_rsrc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pcmcia_rsrc"),
+        |ctx| modprobe::check_module_disabled(ctx, "pcmcia_rsrc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pcmcia_rsrc", "PCMCIA."))
     .with_fix(fix_disabled!("pcmcia_rsrc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_102",
         "Kernel module `pd6729` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pd6729"),
+        |ctx| modprobe::check_module_disabled(ctx, "pd6729"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pd6729", "PCMCIA."))
     .with_fix(fix_disabled!("pd6729"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_103",
         "Kernel module `phantom` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("phantom"),
+        |ctx| modprobe::check_module_disabled(ctx, "phantom"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("phantom", "Misc PCIe appliances."))
     .with_fix(fix_disabled!("phantom"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_104",
         "Kernel module `ppdev` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("ppdev"),
+        |ctx| modprobe::check_module_disabled(ctx, "ppdev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ppdev", "Parallel port."))
     .with_fix(fix_disabled!("ppdev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_105",
         "Kernel module `rio_cm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rio_cm"),
+        |ctx| modprobe::check_module_disabled(ctx, "rio_cm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rio_cm", "RapidIO."))
     .with_fix(fix_disabled!("rio_cm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_106",
         "Kernel module `rio_mport_cdev` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rio_mport_cdev"),
+        |ctx| modprobe::check_module_disabled(ctx, "rio_mport_cdev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rio_mport_cdev", "RapidIO."))
     .with_fix(fix_disabled!("rio_mport_cdev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_107",
         "Kernel module `rio_scan` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("rio_scan"),
+        |ctx| modprobe::check_module_disabled(ctx, "rio_scan"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("rio_scan", "RapidIO."))
     .with_fix(fix_disabled!("rio_scan"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_108",
         "Kernel module `seg_led_gpio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("seg_led_gpio"),
+        |ctx| modprobe::check_module_disabled(ctx, "seg_led_gpio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("seg_led_gpio", "Auxiliary displays."))
     .with_fix(fix_disabled!("seg_led_gpio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_109",
         "Kernel module `sgi_w1` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("sgi_w1"),
+        |ctx| modprobe::check_module_disabled(ctx, "sgi_w1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14128,50 +14129,50 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("sgi_w1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_110",
         "Kernel module `siox_bus_gpio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("siox_bus_gpio"),
+        |ctx| modprobe::check_module_disabled(ctx, "siox_bus_gpio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("siox_bus_gpio", "SIOX."))
     .with_fix(fix_disabled!("siox_bus_gpio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_111",
         "Kernel module `siox_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("siox_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "siox_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("siox_core", "SIOX."))
     .with_fix(fix_disabled!("siox_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_112",
         "Kernel module `slimbus` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("slimbus"),
+        |ctx| modprobe::check_module_disabled(ctx, "slimbus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("slimbus", "SLIMbus."))
     .with_fix(fix_disabled!("slimbus"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_113",
         "Kernel module `smpro_errmon` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("smpro_errmon"),
+        |ctx| modprobe::check_module_disabled(ctx, "smpro_errmon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14179,26 +14180,26 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("smpro_errmon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_114",
         "Kernel module `smpro_misc` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("smpro_misc"),
+        |ctx| modprobe::check_module_disabled(ctx, "smpro_misc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("smpro_misc", "Misc PCIe appliances."))
     .with_fix(fix_disabled!("smpro_misc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_115",
         "Kernel module `stm_console` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("stm_console"),
+        |ctx| modprobe::check_module_disabled(ctx, "stm_console"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14206,26 +14207,26 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("stm_console"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_116",
         "Kernel module `stm_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("stm_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "stm_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("stm_core", "Intel TH / STM tracing."))
     .with_fix(fix_disabled!("stm_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_117",
         "Kernel module `stm_ftrace` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("stm_ftrace"),
+        |ctx| modprobe::check_module_disabled(ctx, "stm_ftrace"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14233,14 +14234,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("stm_ftrace"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_118",
         "Kernel module `stm_heartbeat` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("stm_heartbeat"),
+        |ctx| modprobe::check_module_disabled(ctx, "stm_heartbeat"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14248,14 +14249,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("stm_heartbeat"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_119",
         "Kernel module `stm_p_basic` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("stm_p_basic"),
+        |ctx| modprobe::check_module_disabled(ctx, "stm_p_basic"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14263,14 +14264,14 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("stm_p_basic"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_120",
         "Kernel module `stm_p_sys_t` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("stm_p_sys_t"),
+        |ctx| modprobe::check_module_disabled(ctx, "stm_p_sys_t"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14278,26 +14279,26 @@ pub fn add_checks() {
         "Intel TH / STM tracing.",
     ))
     .with_fix(fix_disabled!("stm_p_sys_t"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_121",
         "Kernel module `tpci200` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tpci200"),
+        |ctx| modprobe::check_module_disabled(ctx, "tpci200"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tpci200", "IPACK."))
     .with_fix(fix_disabled!("tpci200"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_122",
         "Kernel module `tps6594_esm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("tps6594_esm"),
+        |ctx| modprobe::check_module_disabled(ctx, "tps6594_esm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14305,14 +14306,14 @@ pub fn add_checks() {
         "Misc PCIe appliances."
     ))
     .with_fix(fix_disabled!("tps6594_esm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_123",
         "Kernel module `tps6594_pfsm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation", "conditional"],
-        || modprobe::check_module_disabled("tps6594_pfsm"),
+        |ctx| modprobe::check_module_disabled(ctx, "tps6594_pfsm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14320,26 +14321,26 @@ pub fn add_checks() {
         "Misc PCIe appliances.",
     ))
     .with_fix(fix_disabled!("tps6594_pfsm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_124",
         "Kernel module `tsi721_mport` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("tsi721_mport"),
+        |ctx| modprobe::check_module_disabled(ctx, "tsi721_mport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("tsi721_mport", "RapidIO."))
     .with_fix(fix_disabled!("tsi721_mport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_125",
         "Kernel module `uio` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14347,14 +14348,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_126",
         "Kernel module `uio_aec` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_aec"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_aec"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14362,14 +14363,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_aec"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_127",
         "Kernel module `uio_cif` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_cif"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_cif"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14377,14 +14378,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_cif"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_128",
         "Kernel module `uio_dfl` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_dfl"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_dfl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14392,14 +14393,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_dfl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_129",
         "Kernel module `uio_dmem_genirq` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_dmem_genirq"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_dmem_genirq"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14407,14 +14408,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_dmem_genirq"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_130",
         "Kernel module `uio_hv_generic` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_hv_generic"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_hv_generic"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14422,14 +14423,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_hv_generic"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_131",
         "Kernel module `uio_mf624` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_mf624"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_mf624"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14437,14 +14438,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_mf624"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_132",
         "Kernel module `uio_netx` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_netx"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_netx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14452,14 +14453,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_netx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_133",
         "Kernel module `uio_pci_generic` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_pci_generic"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_pci_generic"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14467,14 +14468,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_pci_generic"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_134",
         "Kernel module `uio_pci_generic_sva` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_pci_generic_sva"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_pci_generic_sva"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14482,14 +14483,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_pci_generic_sva"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_135",
         "Kernel module `uio_pdrv_genirq` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_pdrv_genirq"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_pdrv_genirq"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14497,14 +14498,14 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_pdrv_genirq"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_136",
         "Kernel module `uio_sercos3` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("uio_sercos3"),
+        |ctx| modprobe::check_module_disabled(ctx, "uio_sercos3"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14512,50 +14513,50 @@ pub fn add_checks() {
         "UIO, DPDK/SPDK userspace drivers.",
     ))
     .with_fix(fix_disabled!("uio_sercos3"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_137",
         "Kernel module `vfio` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vfio"),
+        |ctx| modprobe::check_module_disabled(ctx, "vfio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vfio", "VFIO."))
     .with_fix(fix_disabled!("vfio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_138",
         "Kernel module `vfio_iommu_type1` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vfio_iommu_type1"),
+        |ctx| modprobe::check_module_disabled(ctx, "vfio_iommu_type1"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vfio_iommu_type1", "VFIO."))
     .with_fix(fix_disabled!("vfio_iommu_type1"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_139",
         "Kernel module `vfio_pci` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vfio_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "vfio_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vfio_pci", "VFIO."))
     .with_fix(fix_disabled!("vfio_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_140",
         "Kernel module `vmk80xx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("vmk80xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmk80xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14563,14 +14564,14 @@ pub fn add_checks() {
         "Data acquisition, comedi."
     ))
     .with_fix(fix_disabled!("vmk80xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_141",
         "Kernel module `w1_ds2405` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2405"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2405"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14578,14 +14579,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2405"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_142",
         "Kernel module `w1_ds2406` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2406"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2406"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14593,14 +14594,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2406"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_143",
         "Kernel module `w1_ds2408` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2408"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2408"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14608,14 +14609,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2408"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_144",
         "Kernel module `w1_ds2413` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2413"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2413"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14623,14 +14624,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2413"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_145",
         "Kernel module `w1_ds2423` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2423"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2423"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14638,14 +14639,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2423"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_146",
         "Kernel module `w1_ds2430` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2430"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2430"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14653,14 +14654,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2430"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_147",
         "Kernel module `w1_ds2431` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2431"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2431"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14668,14 +14669,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2431"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_148",
         "Kernel module `w1_ds2433` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2433"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2433"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14683,14 +14684,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2433"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_149",
         "Kernel module `w1_ds2438` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2438"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2438"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14698,14 +14699,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2438"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_150",
         "Kernel module `w1_ds250x` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds250x"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds250x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14713,14 +14714,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds250x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_151",
         "Kernel module `w1_ds2780` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2780"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2780"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14728,14 +14729,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2780"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_152",
         "Kernel module `w1_ds2781` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2781"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2781"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14743,14 +14744,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2781"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_153",
         "Kernel module `w1_ds2805` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds2805"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds2805"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14758,14 +14759,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds2805"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_154",
         "Kernel module `w1_ds28e04` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds28e04"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds28e04"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14773,14 +14774,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds28e04"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_155",
         "Kernel module `w1_ds28e17` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_ds28e17"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_ds28e17"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14788,14 +14789,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_ds28e17"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_156",
         "Kernel module `w1_gpio` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_gpio"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_gpio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14803,14 +14804,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_gpio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_157",
         "Kernel module `w1_smem` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_smem"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_smem"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14818,14 +14819,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_smem"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_158",
         "Kernel module `w1_therm` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_therm"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_therm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14833,14 +14834,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_therm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_159",
         "Kernel module `w1_uart` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("w1_uart"),
+        |ctx| modprobe::check_module_disabled(ctx, "w1_uart"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14848,14 +14849,14 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("w1_uart"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_160",
         "Kernel module `wire` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("wire"),
+        |ctx| modprobe::check_module_disabled(ctx, "wire"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14863,115 +14864,115 @@ pub fn add_checks() {
         "1-Wire bus / slave-device driver.",
     ))
     .with_fix(fix_disabled!("wire"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_161",
         "Kernel module `xilinx_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xilinx_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "xilinx_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xilinx_core", "FPGA."))
     .with_fix(fix_disabled!("xilinx_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_162",
         "Kernel module `xilinx_pr_decoupler` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xilinx_pr_decoupler"),
+        |ctx| modprobe::check_module_disabled(ctx, "xilinx_pr_decoupler"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xilinx_pr_decoupler", "FPGA."))
     .with_fix(fix_disabled!("xilinx_pr_decoupler"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_163",
         "Kernel module `xilinx_selectmap` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xilinx_selectmap"),
+        |ctx| modprobe::check_module_disabled(ctx, "xilinx_selectmap"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xilinx_selectmap", "FPGA."))
     .with_fix(fix_disabled!("xilinx_selectmap"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_164",
         "Kernel module `xilinx_spi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xilinx_spi"),
+        |ctx| modprobe::check_module_disabled(ctx, "xilinx_spi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xilinx_spi", "FPGA."))
     .with_fix(fix_disabled!("xilinx_spi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_165",
         "Kernel module `xillybus_class` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xillybus_class"),
+        |ctx| modprobe::check_module_disabled(ctx, "xillybus_class"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xillybus_class", "Xillybus."))
     .with_fix(fix_disabled!("xillybus_class"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_166",
         "Kernel module `xillybus_core` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xillybus_core"),
+        |ctx| modprobe::check_module_disabled(ctx, "xillybus_core"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xillybus_core", "Xillybus."))
     .with_fix(fix_disabled!("xillybus_core"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_167",
         "Kernel module `xillybus_pcie` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xillybus_pcie"),
+        |ctx| modprobe::check_module_disabled(ctx, "xillybus_pcie"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xillybus_pcie", "Xillybus."))
     .with_fix(fix_disabled!("xillybus_pcie"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_168",
         "Kernel module `xillyusb` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("xillyusb"),
+        |ctx| modprobe::check_module_disabled(ctx, "xillyusb"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xillyusb", "Xillybus."))
     .with_fix(fix_disabled!("xillyusb"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMI_169",
         "Kernel module `yenta_socket` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("yenta_socket"),
+        |ctx| modprobe::check_module_disabled(ctx, "yenta_socket"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("yenta_socket", "PCMCIA."))
     .with_fix(fix_disabled!("yenta_socket"))
-    .register();
+    .register(r);
 
     // virtualization-platform-specific modules (KMV_)
     check::Check::new(
@@ -14979,19 +14980,19 @@ pub fn add_checks() {
         "Kernel module `acrn` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("acrn"),
+        |ctx| modprobe::check_module_disabled(ctx, "acrn"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("acrn", "Guest helpers."))
     .with_fix(fix_disabled!("acrn"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_002",
         "Kernel module `efi_secret` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("efi_secret"),
+        |ctx| modprobe::check_module_disabled(ctx, "efi_secret"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -14999,134 +15000,134 @@ pub fn add_checks() {
         "Confidential computing guests.",
     ))
     .with_fix(fix_disabled!("efi_secret"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_003",
         "Kernel module `hv_balloon` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hv_balloon"),
+        |ctx| modprobe::check_module_disabled(ctx, "hv_balloon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hv_balloon", "Hyper-V."))
     .with_fix(fix_disabled!("hv_balloon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_004",
         "Kernel module `hv_netvsc` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hv_netvsc"),
+        |ctx| modprobe::check_module_disabled(ctx, "hv_netvsc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hv_netvsc", "Hyper-V."))
     .with_fix(fix_disabled!("hv_netvsc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_005",
         "Kernel module `hv_sock` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hv_sock"),
+        |ctx| modprobe::check_module_disabled(ctx, "hv_sock"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hv_sock", "Hyper-V."))
     .with_fix(fix_disabled!("hv_sock"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_006",
         "Kernel module `hv_storvsc` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hv_storvsc"),
+        |ctx| modprobe::check_module_disabled(ctx, "hv_storvsc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hv_storvsc", "Hyper-V."))
     .with_fix(fix_disabled!("hv_storvsc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_007",
         "Kernel module `hv_utils` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hv_utils"),
+        |ctx| modprobe::check_module_disabled(ctx, "hv_utils"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hv_utils", "Hyper-V."))
     .with_fix(fix_disabled!("hv_utils"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_008",
         "Kernel module `hv_vmbus` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("hv_vmbus"),
+        |ctx| modprobe::check_module_disabled(ctx, "hv_vmbus"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("hv_vmbus", "Hyper-V."))
     .with_fix(fix_disabled!("hv_vmbus"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_009",
         "Kernel module `kvm` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("kvm"),
+        |ctx| modprobe::check_module_disabled(ctx, "kvm"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("kvm", "Host-side."))
     .with_fix(fix_disabled!("kvm"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_010",
         "Kernel module `kvm_amd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("kvm_amd"),
+        |ctx| modprobe::check_module_disabled(ctx, "kvm_amd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("kvm_amd", "Host-side."))
     .with_fix(fix_disabled!("kvm_amd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_011",
         "Kernel module `kvm_intel` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("kvm_intel"),
+        |ctx| modprobe::check_module_disabled(ctx, "kvm_intel"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("kvm_intel", "Host-side."))
     .with_fix(fix_disabled!("kvm_intel"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_012",
         "Kernel module `mshv_root` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("mshv_root"),
+        |ctx| modprobe::check_module_disabled(ctx, "mshv_root"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("mshv_root", "Hyper-V."))
     .with_fix(fix_disabled!("mshv_root"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_013",
         "Kernel module `nitro_enclaves` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("nitro_enclaves"),
+        |ctx| modprobe::check_module_disabled(ctx, "nitro_enclaves"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15134,50 +15135,50 @@ pub fn add_checks() {
         "Confidential computing guests.",
     ))
     .with_fix(fix_disabled!("nitro_enclaves"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_014",
         "Kernel module `pvcalls_front` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("pvcalls_front"),
+        |ctx| modprobe::check_module_disabled(ctx, "pvcalls_front"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pvcalls_front", "Xen."))
     .with_fix(fix_disabled!("pvcalls_front"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_015",
         "Kernel module `pvpanic` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("pvpanic"),
+        |ctx| modprobe::check_module_disabled(ctx, "pvpanic"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pvpanic", "Guest helpers."))
     .with_fix(fix_disabled!("pvpanic"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_016",
         "Kernel module `pvpanic_mmio` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("pvpanic_mmio"),
+        |ctx| modprobe::check_module_disabled(ctx, "pvpanic_mmio"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("pvpanic_mmio", "Guest helpers."))
     .with_fix(fix_disabled!("pvpanic_mmio"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_017",
         "Kernel module `sev_guest` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("sev_guest"),
+        |ctx| modprobe::check_module_disabled(ctx, "sev_guest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15185,26 +15186,26 @@ pub fn add_checks() {
         "Confidential computing guests.",
     ))
     .with_fix(fix_disabled!("sev_guest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_018",
         "Kernel module `snd_xen_front` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("snd_xen_front"),
+        |ctx| modprobe::check_module_disabled(ctx, "snd_xen_front"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("snd_xen_front", "Xen."))
     .with_fix(fix_disabled!("snd_xen_front"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_019",
         "Kernel module `tdx_guest` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("tdx_guest"),
+        |ctx| modprobe::check_module_disabled(ctx, "tdx_guest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15212,14 +15213,14 @@ pub fn add_checks() {
         "Confidential computing guests.",
     ))
     .with_fix(fix_disabled!("tdx_guest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_020",
         "Kernel module `tsm_report` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("tsm_report"),
+        |ctx| modprobe::check_module_disabled(ctx, "tsm_report"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15227,122 +15228,122 @@ pub fn add_checks() {
         "Confidential computing guests.",
     ))
     .with_fix(fix_disabled!("tsm_report"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_021",
         "Kernel module `vboxguest` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vboxguest"),
+        |ctx| modprobe::check_module_disabled(ctx, "vboxguest"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vboxguest", "VirtualBox."))
     .with_fix(fix_disabled!("vboxguest"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_022",
         "Kernel module `vboxvideo` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vboxvideo"),
+        |ctx| modprobe::check_module_disabled(ctx, "vboxvideo"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vboxvideo", "VirtualBox."))
     .with_fix(fix_disabled!("vboxvideo"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_023",
         "Kernel module `vhost` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vhost"),
+        |ctx| modprobe::check_module_disabled(ctx, "vhost"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vhost", "Host-side."))
     .with_fix(fix_disabled!("vhost"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_024",
         "Kernel module `vhost_net` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vhost_net"),
+        |ctx| modprobe::check_module_disabled(ctx, "vhost_net"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vhost_net", "Host-side."))
     .with_fix(fix_disabled!("vhost_net"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_025",
         "Kernel module `vhost_scsi` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vhost_scsi"),
+        |ctx| modprobe::check_module_disabled(ctx, "vhost_scsi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vhost_scsi", "Host-side."))
     .with_fix(fix_disabled!("vhost_scsi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_026",
         "Kernel module `vhost_vsock` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vhost_vsock"),
+        |ctx| modprobe::check_module_disabled(ctx, "vhost_vsock"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vhost_vsock", "Vsock."))
     .with_fix(fix_disabled!("vhost_vsock"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_027",
         "Kernel module `vmgenid` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmgenid"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmgenid"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vmgenid", "Guest helpers."))
     .with_fix(fix_disabled!("vmgenid"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_028",
         "Kernel module `vmw_balloon` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmw_balloon"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmw_balloon"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vmw_balloon", "VMware."))
     .with_fix(fix_disabled!("vmw_balloon"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_029",
         "Kernel module `vmw_vmci` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmw_vmci"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmw_vmci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vmw_vmci", "VMware."))
     .with_fix(fix_disabled!("vmw_vmci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_030",
         "Kernel module `vmw_vsock_virtio_transport` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmw_vsock_virtio_transport"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmw_vsock_virtio_transport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15350,14 +15351,14 @@ pub fn add_checks() {
         "Vsock."
     ))
     .with_fix(fix_disabled!("vmw_vsock_virtio_transport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_031",
         "Kernel module `vmw_vsock_virtio_transport_common` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmw_vsock_virtio_transport_common"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmw_vsock_virtio_transport_common"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15365,211 +15366,211 @@ pub fn add_checks() {
         "Vsock.",
     ))
     .with_fix(fix_disabled!("vmw_vsock_virtio_transport_common"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_032",
         "Kernel module `vmw_vsock_vmci_transport` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmw_vsock_vmci_transport"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmw_vsock_vmci_transport"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vmw_vsock_vmci_transport", "VMware."))
     .with_fix(fix_disabled!("vmw_vsock_vmci_transport"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_033",
         "Kernel module `vmwgfx` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vmwgfx"),
+        |ctx| modprobe::check_module_disabled(ctx, "vmwgfx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vmwgfx", "VMware."))
     .with_fix(fix_disabled!("vmwgfx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_034",
         "Kernel module `vsock` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("vsock"),
+        |ctx| modprobe::check_module_disabled(ctx, "vsock"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("vsock", "Vsock."))
     .with_fix(fix_disabled!("vsock"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_035",
         "Kernel module `xen_blkback` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_blkback"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_blkback"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_blkback", "Xen."))
     .with_fix(fix_disabled!("xen_blkback"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_036",
         "Kernel module `xen_evtchn` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_evtchn"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_evtchn"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_evtchn", "Xen."))
     .with_fix(fix_disabled!("xen_evtchn"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_037",
         "Kernel module `xen_fbfront` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_fbfront"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_fbfront"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_fbfront", "Xen."))
     .with_fix(fix_disabled!("xen_fbfront"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_038",
         "Kernel module `xen_front_pgdir_shbuf` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_front_pgdir_shbuf"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_front_pgdir_shbuf"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_front_pgdir_shbuf", "Xen."))
     .with_fix(fix_disabled!("xen_front_pgdir_shbuf"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_039",
         "Kernel module `xen_gntalloc` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_gntalloc"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_gntalloc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_gntalloc", "Xen."))
     .with_fix(fix_disabled!("xen_gntalloc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_040",
         "Kernel module `xen_gntdev` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_gntdev"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_gntdev"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_gntdev", "Xen."))
     .with_fix(fix_disabled!("xen_gntdev"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_041",
         "Kernel module `xen_hcd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_hcd"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_hcd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_hcd", "Xen."))
     .with_fix(fix_disabled!("xen_hcd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_042",
         "Kernel module `xen_netback` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_netback"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_netback"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_netback", "Xen."))
     .with_fix(fix_disabled!("xen_netback"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_043",
         "Kernel module `xen_pciback` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_pciback"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_pciback"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_pciback", "Xen."))
     .with_fix(fix_disabled!("xen_pciback"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_044",
         "Kernel module `xen_privcmd` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_privcmd"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_privcmd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_privcmd", "Xen."))
     .with_fix(fix_disabled!("xen_privcmd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_045",
         "Kernel module `xen_scsiback` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_scsiback"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_scsiback"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_scsiback", "Xen."))
     .with_fix(fix_disabled!("xen_scsiback"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_046",
         "Kernel module `xen_tpmfront` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_tpmfront"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_tpmfront"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_tpmfront", "Xen."))
     .with_fix(fix_disabled!("xen_tpmfront"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_047",
         "Kernel module `xen_wdt` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xen_wdt"),
+        |ctx| modprobe::check_module_disabled(ctx, "xen_wdt"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xen_wdt", "Xen."))
     .with_fix(fix_disabled!("xen_wdt"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMV_048",
         "Kernel module `xenfs` is disabled",
         Severity::Medium,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("xenfs"),
+        |ctx| modprobe::check_module_disabled(ctx, "xenfs"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("xenfs", "Xen."))
     .with_fix(fix_disabled!("xenfs"))
-    .register();
+    .register(r);
 
     // legacy NICs and replaced drivers (KML_)
     check::Check::new(
@@ -15577,7 +15578,7 @@ pub fn add_checks() {
         "Kernel module `asus_acpi` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("asus_acpi"),
+        |ctx| modprobe::check_module_disabled(ctx, "asus_acpi"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15585,26 +15586,26 @@ pub fn add_checks() {
         "Asus_wmi, removed upstream.",
     ))
     .with_fix(fix_disabled!("asus_acpi"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KML_002",
         "Kernel module `ath_pci` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ath_pci"),
+        |ctx| modprobe::check_module_disabled(ctx, "ath_pci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ath_pci", "Ath5k/ath9k."))
     .with_fix(fix_disabled!("ath_pci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KML_003",
         "Kernel module `bcm43xx` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("bcm43xx"),
+        |ctx| modprobe::check_module_disabled(ctx, "bcm43xx"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15612,38 +15613,38 @@ pub fn add_checks() {
         "B43/brcm*, removed upstream.",
     ))
     .with_fix(fix_disabled!("bcm43xx"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KML_004",
         "Kernel module `de4x5` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("de4x5"),
+        |ctx| modprobe::check_module_disabled(ctx, "de4x5"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("de4x5", "Tulip, removed upstream."))
     .with_fix(fix_disabled!("de4x5"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KML_005",
         "Kernel module `eepro100` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("eepro100"),
+        |ctx| modprobe::check_module_disabled(ctx, "eepro100"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("eepro100", "E100, removed upstream."))
     .with_fix(fix_disabled!("eepro100"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KML_006",
         "Kernel module `eth1394` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("eth1394"),
+        |ctx| modprobe::check_module_disabled(ctx, "eth1394"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15651,19 +15652,19 @@ pub fn add_checks() {
         "Firewire_net, removed upstream.",
     ))
     .with_fix(fix_disabled!("eth1394"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KML_007",
         "Kernel module `prism54` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("prism54"),
+        |ctx| modprobe::check_module_disabled(ctx, "prism54"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("prism54", "P54, removed upstream."))
     .with_fix(fix_disabled!("prism54"))
-    .register();
+    .register(r);
 
     // miscellaneous (KMS_)
     check::Check::new(
@@ -15671,7 +15672,7 @@ pub fn add_checks() {
         "Kernel module `apds9802als` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("apds9802als"),
+        |ctx| modprobe::check_module_disabled(ctx, "apds9802als"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15679,14 +15680,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("apds9802als"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_002",
         "Kernel module `apds990x` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("apds990x"),
+        |ctx| modprobe::check_module_disabled(ctx, "apds990x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15694,14 +15695,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("apds990x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_003",
         "Kernel module `at24` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("at24"),
+        |ctx| modprobe::check_module_disabled(ctx, "at24"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15709,14 +15710,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("at24"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_004",
         "Kernel module `at25` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("at25"),
+        |ctx| modprobe::check_module_disabled(ctx, "at25"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15724,14 +15725,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("at25"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_005",
         "Kernel module `bh1770glc` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("bh1770glc"),
+        |ctx| modprobe::check_module_disabled(ctx, "bh1770glc"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15739,26 +15740,26 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("bh1770glc"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_006",
         "Kernel module `brd` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("brd"),
+        |ctx| modprobe::check_module_disabled(ctx, "brd"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("brd", "RAM block device."))
     .with_fix(fix_disabled!("brd"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_007",
         "Kernel module `ds1682` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("ds1682"),
+        |ctx| modprobe::check_module_disabled(ctx, "ds1682"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15766,14 +15767,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("ds1682"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_008",
         "Kernel module `ee1004` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("ee1004"),
+        |ctx| modprobe::check_module_disabled(ctx, "ee1004"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15781,14 +15782,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("ee1004"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_009",
         "Kernel module `fwctl` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("fwctl"),
+        |ctx| modprobe::check_module_disabled(ctx, "fwctl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15796,14 +15797,14 @@ pub fn add_checks() {
         "Device firmware control interface, new subsystem.",
     ))
     .with_fix(fix_disabled!("fwctl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_010",
         "Kernel module `hmc6352` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("hmc6352"),
+        |ctx| modprobe::check_module_disabled(ctx, "hmc6352"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15811,14 +15812,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("hmc6352"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_011",
         "Kernel module `ics932s401` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("ics932s401"),
+        |ctx| modprobe::check_module_disabled(ctx, "ics932s401"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15826,14 +15827,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("ics932s401"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_012",
         "Kernel module `isl29003` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("isl29003"),
+        |ctx| modprobe::check_module_disabled(ctx, "isl29003"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15841,14 +15842,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("isl29003"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_013",
         "Kernel module `isl29020` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("isl29020"),
+        |ctx| modprobe::check_module_disabled(ctx, "isl29020"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15856,14 +15857,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("isl29020"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_014",
         "Kernel module `ks8995` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("ks8995"),
+        |ctx| modprobe::check_module_disabled(ctx, "ks8995"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15871,14 +15872,14 @@ pub fn add_checks() {
         "SPI ethernet/switch chips, embedded.",
     ))
     .with_fix(fix_disabled!("ks8995"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_015",
         "Kernel module `lan9252` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("lan9252"),
+        |ctx| modprobe::check_module_disabled(ctx, "lan9252"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15886,14 +15887,14 @@ pub fn add_checks() {
         "SPI ethernet/switch chips, embedded.",
     ))
     .with_fix(fix_disabled!("lan9252"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_016",
         "Kernel module `lis3lv02d` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("lis3lv02d"),
+        |ctx| modprobe::check_module_disabled(ctx, "lis3lv02d"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15901,14 +15902,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("lis3lv02d"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_017",
         "Kernel module `m24lr` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("m24lr"),
+        |ctx| modprobe::check_module_disabled(ctx, "m24lr"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15916,14 +15917,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("m24lr"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_018",
         "Kernel module `max6875` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("max6875"),
+        |ctx| modprobe::check_module_disabled(ctx, "max6875"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15931,14 +15932,14 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("max6875"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_019",
         "Kernel module `mcp251x` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mcp251x"),
+        |ctx| modprobe::check_module_disabled(ctx, "mcp251x"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15946,14 +15947,14 @@ pub fn add_checks() {
         "SPI ethernet/switch chips, embedded.",
     ))
     .with_fix(fix_disabled!("mcp251x"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_020",
         "Kernel module `mctp` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("mctp"),
+        |ctx| modprobe::check_module_disabled(ctx, "mctp"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15961,14 +15962,14 @@ pub fn add_checks() {
         "Management Component Transport, BMC traffic.",
     ))
     .with_fix(fix_disabled!("mctp"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_021",
         "Kernel module `microcode` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("microcode"),
+        |ctx| modprobe::check_module_disabled(ctx, "microcode"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15976,14 +15977,14 @@ pub fn add_checks() {
         "Late CPU microcode loader. Deprecated, modern systems load microcode early from initrd.",
     ))
     .with_fix(fix_disabled!("microcode"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_022",
         "Kernel module `mlx5_fwctl` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("mlx5_fwctl"),
+        |ctx| modprobe::check_module_disabled(ctx, "mlx5_fwctl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -15991,14 +15992,14 @@ pub fn add_checks() {
         "Device firmware control interface, new subsystem.",
     ))
     .with_fix(fix_disabled!("mlx5_fwctl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_023",
         "Kernel module `ntsync` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("ntsync"),
+        |ctx| modprobe::check_module_disabled(ctx, "ntsync"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -16006,14 +16007,14 @@ pub fn add_checks() {
         "Wine NT-sync primitive. Gaming workstations may want it, servers never.",
     ))
     .with_fix(fix_disabled!("ntsync"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_024",
         "Kernel module `pds_fwctl` is disabled",
         Severity::Low,
         vec!["module", "server", "workstation"],
-        || modprobe::check_module_disabled("pds_fwctl"),
+        |ctx| modprobe::check_module_disabled(ctx, "pds_fwctl"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -16021,38 +16022,38 @@ pub fn add_checks() {
         "Device firmware control interface, new subsystem.",
     ))
     .with_fix(fix_disabled!("pds_fwctl"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_025",
         "Kernel module `peci` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("peci"),
+        |ctx| modprobe::check_module_disabled(ctx, "peci"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("peci", "Intel PECI monitoring."))
     .with_fix(fix_disabled!("peci"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_026",
         "Kernel module `peci_cpu` is disabled",
         Severity::Low,
         vec!["module", "server", "conditional"],
-        || modprobe::check_module_disabled("peci_cpu"),
+        |ctx| modprobe::check_module_disabled(ctx, "peci_cpu"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("peci_cpu", "Intel PECI monitoring."))
     .with_fix(fix_disabled!("peci_cpu"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_027",
         "Kernel module `tsl2550` is disabled",
         Severity::Low,
         vec!["module", "server"],
-        || modprobe::check_module_disabled("tsl2550"),
+        |ctx| modprobe::check_module_disabled(ctx, "tsl2550"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!(
@@ -16060,17 +16061,17 @@ pub fn add_checks() {
         "Misc i2c sensors/EEPROMs, low risk, disable on servers as a batch.",
     ))
     .with_fix(fix_disabled!("tsl2550"))
-    .register();
+    .register(r);
 
     check::Check::new(
         "KMS_028",
         "Kernel module `ublk_drv` is disabled",
         Severity::Low,
         vec!["module", "conditional"],
-        || modprobe::check_module_disabled("ublk_drv"),
+        |ctx| modprobe::check_module_disabled(ctx, "ublk_drv"),
         vec![modprobe::init_modprobe],
     )
     .with_description(description_disabled!("ublk_drv", "Userspace block driver."))
     .with_fix(fix_disabled!("ublk_drv"))
-    .register();
+    .register(r);
 }

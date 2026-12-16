@@ -1,11 +1,11 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 const SYSTEMD_CONF_PATH: &str = "/etc/systemd/system.conf";
 
@@ -19,8 +19,8 @@ type SystemdConfig = HashMap<String, String>;
 
 /// Skip when systemd is not used. Systemd creates a notification socket that
 /// services can communicate with.
-pub fn skip_no_systemd() -> bool {
-    !Path::new("/run/systemd/notify").rooted().exists()
+pub fn skip_no_systemd(ctx: &Ctx) -> bool {
+    !Path::new("/run/systemd/notify").rooted(ctx).exists()
 }
 
 /// Parse content of `/etc/systemd/system.conf`.
@@ -40,21 +40,22 @@ fn parse_systemd_config(systemd_config: String) -> SystemdConfig {
 }
 
 /// Get systemd configuration by reading `/etc/systemd/system.conf`.
-fn get_systemd_config() -> Result<SystemdConfig, String> {
-    let content = rootfs::read_to_string(SYSTEMD_CONF_PATH)
+fn get_systemd_config(ctx: &Ctx) -> Result<SystemdConfig, String> {
+    let content = ctx
+        .read_to_string(SYSTEMD_CONF_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", SYSTEMD_CONF_PATH, err))?;
     Ok(parse_systemd_config(content))
 }
 
 /// Init systemd configuration by reading `/etc/systemd/system.conf`.
-pub fn init_systemd_config() {
-    SYSTEMD_CONFIG.init(get_systemd_config);
+pub fn init_systemd_config(ctx: &Ctx) {
+    SYSTEMD_CONFIG.init(ctx, || get_systemd_config(ctx));
 }
 
 /// Returns a Vec of unit names reported as "active" by `systemctl list-units`.
 #[allow(dead_code)]
-fn get_systemd_active_units() -> Result<Vec<String>, String> {
-    rootfs::live()?;
+fn get_systemd_active_units(ctx: &Ctx) -> Result<Vec<String>, String> {
+    ctx.live()?;
     let mut cmd = Command::new("systemctl");
     cmd.stdin(Stdio::null());
     cmd.args([
@@ -92,18 +93,18 @@ fn get_systemd_active_units() -> Result<Vec<String>, String> {
 
 /// Init systemd active units by running `systemctl list-units`.
 #[allow(dead_code)]
-pub fn init_systemd_active_units() {
-    SYSTEMD_ACTIVE_UNITS.init(get_systemd_active_units);
+pub fn init_systemd_active_units(ctx: &Ctx) {
+    SYSTEMD_ACTIVE_UNITS.init(ctx, || get_systemd_active_units(ctx));
 }
 
 // TODO: init by parsing JSON
-// pub fn init_systemd_mount() {
+// pub fn init_systemd_mount(ctx: &Ctx) {
 //     // systemd-mount --list --no-ask-password --json=short --full
 // }
 
 /// Get systemd value from a collected configuration.
-pub fn get_systemd_config_value(key: &str, value: &str) -> check::CheckReturn {
-    SYSTEMD_CONFIG.with(|systemd_config| match systemd_config.get(key) {
+pub fn get_systemd_config_value(ctx: &Ctx, key: &str, value: &str) -> check::CheckReturn {
+    SYSTEMD_CONFIG.with(ctx, |systemd_config| match systemd_config.get(key) {
         Some(conf_value) => {
             if conf_value == value {
                 (check::CheckState::Pass, None)
@@ -122,18 +123,18 @@ pub fn get_systemd_config_value(key: &str, value: &str) -> check::CheckReturn {
 }
 
 /// Get the path of the systemd service file.
-pub fn get_systemd_file(service: &str) -> Option<String> {
+pub fn get_systemd_file(ctx: &Ctx, service: &str) -> Option<String> {
     let sys_path = format!("/etc/systemd/system/{}", service);
-    if Path::new(&sys_path).rooted().exists() {
+    if Path::new(&sys_path).rooted(ctx).exists() {
         return Some(sys_path);
     }
 
     let lib_path = format!("/lib/systemd/system/{}", service);
-    if Path::new(&lib_path).rooted().exists() {
+    if Path::new(&lib_path).rooted(ctx).exists() {
         return Some(lib_path);
     }
 
-    if rootfs::is_live()
+    if ctx.is_live()
         && let Ok(output) = {
             let mut cmd = Command::new("systemctl");
             cmd.stdin(Stdio::null());
@@ -150,23 +151,25 @@ pub fn get_systemd_file(service: &str) -> Option<String> {
     };
 
     let usr_lib_path = format!("/usr/lib/systemd/system/{}", service);
-    if Path::new(&usr_lib_path).rooted().exists() {
+    if Path::new(&usr_lib_path).rooted(ctx).exists() {
         return Some(usr_lib_path);
     }
 
     None
 }
 
-pub fn get_service_file(name: &str) -> Option<String> {
-    get_systemd_file(&format!("{}.service", name))
+pub fn get_service_file(ctx: &Ctx, name: &str) -> Option<String> {
+    get_systemd_file(ctx, &format!("{}.service", name))
 }
 
-pub fn get_socket_file(name: &str) -> Option<String> {
-    get_systemd_file(&format!("{}.socket", name))
+pub fn get_socket_file(ctx: &Ctx, name: &str) -> Option<String> {
+    get_systemd_file(ctx, &format!("{}.socket", name))
 }
 
 /// Check if a systemd unit (service, socket, etc.) is running.
 #[allow(dead_code)]
-pub fn systemd_unit_active(name: &str) -> Result<bool, String> {
-    Ok(SYSTEMD_ACTIVE_UNITS.try_get()?.contains(&name.to_string()))
+pub fn systemd_unit_active(ctx: &Ctx, name: &str) -> Result<bool, String> {
+    Ok(SYSTEMD_ACTIVE_UNITS
+        .try_get(ctx)?
+        .contains(&name.to_string()))
 }

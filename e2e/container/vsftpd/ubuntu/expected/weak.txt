@@ -1,0 +1,16 @@
+# id  status  reason (why the check does not pass)
+VSF_001  pass
+VSF_002  fail
+VSF_003  fail
+VSF_004  fail
+VSF_005  fail
+VSF_006  fail
+VSF_007  fail
+VSF_008  fail
+VSF_009  fail
+VSF_010  fail
+VSF_011  fail
+VSF_012  fail
+VSF_013  fail
+VSF_014  pass
+VSF_015  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM

@@ -1,0 +1,9 @@
+# id  status  reason (why the check does not pass)
+DNF_001  fail
+DNF_002  fail
+DNF_003  fail
+DNF_004  fail
+DNF_005  fail
+DNF_006  fail
+DNF_007  fail  almalinux:9 image has pending security updates
+DNF_008  fail  dnf-automatic not installed, no systemd timer in container

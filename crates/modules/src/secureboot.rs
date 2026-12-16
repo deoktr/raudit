@@ -1,16 +1,16 @@
+use raudit_core::Ctx;
 use std::io;
 
 use raudit_core::check;
-use raudit_core::rootfs;
 
 /// Ensure Secure Boot is enabled.
 ///
 /// Try to read the efivarfs entry for Secure Boot from:
 /// `/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c`.
-pub fn is_secureboot_enabled() -> check::CheckReturn {
-    match rootfs::read_to_string(
-        "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c",
-    ) {
+pub fn is_secureboot_enabled(ctx: &Ctx) -> check::CheckReturn {
+    match ctx
+        .read_to_string("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")
+    {
         Ok(content) => {
             // The file contains binary data; the last byte indicates the status
             // 1 = enabled, 0 = disabled

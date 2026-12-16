@@ -4,4 +4,3 @@ target/
 venv/
 e2e/qemu/*/keys/
 __pycache__/
-e2e/**/expected/

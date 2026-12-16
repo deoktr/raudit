@@ -32,3 +32,21 @@ jobs:
             echo "::error::docs/rules is out of date, run 'just docs' to fix"
             exit 1
           fi
+
+  semver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install cargo-semver-checks
+        run: cargo install cargo-semver-checks --locked
+      - name: Check the public API of raudit
+        run: |
+          # compare with the latest release tag, skipped until one has the raudit crate
+          base=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -n "$base" ] && git cat-file -e "$base:crates/raudit/Cargo.toml" 2>/dev/null; then
+            cargo semver-checks --package raudit --baseline-rev "$base"
+          else
+            echo "no release of the raudit crate yet, nothing to compare"
+          fi

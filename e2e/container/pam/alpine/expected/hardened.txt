@@ -1,0 +1,11 @@
+# id  status  reason (why the check does not pass)
+CDM_003  pass
+LDF_002  pass
+PAM_001  pass
+PAM_002  pass
+PAM_003  pass
+PAM_004  pass
+PAM_005  pass
+PAM_015  pass
+PAM_024  pass
+PAM_030  pass

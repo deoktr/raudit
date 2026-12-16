@@ -1,0 +1,14 @@
+# id  status  reason (why the check does not pass)
+LDF_001  warning  shadow-utils 4.9 has no yescrypt, SHA512 is the strongest
+LDF_002  pass
+LDF_003  pass
+LDF_004  pass
+LDF_005  pass
+LDF_006  pass
+LDF_007  pass
+LDF_008  pass
+LDF_009  pass
+LDF_010  pass
+LDF_011  pass
+LDF_012  pass
+LDF_013  pass

@@ -3,11 +3,11 @@
 //! Reads `resolved.conf` and its `resolved.conf.d` drop-ins in the order
 //! systemd applies them, keeping the `[Resolve]` section.
 
+use raudit_core::Ctx;
 use std::net::IpAddr;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::utils;
 use crate::utils::SystemdConf;
@@ -15,17 +15,17 @@ use crate::utils::SystemdConf;
 static RESOLVED_CONFIG: State<SystemdConf> = State::new("systemd-resolved configuration");
 
 /// Skip if the systemd-resolved service is not enabled.
-pub fn skip_no_resolved() -> bool {
-    !utils::service_enabled("systemd-resolved")
+pub fn skip_no_resolved(ctx: &Ctx) -> bool {
+    !utils::service_enabled(ctx, "systemd-resolved")
 }
 
-fn read_config() -> Result<SystemdConf, String> {
-    utils::read_systemd_conf("resolved.conf", "Resolve")
+fn read_config(ctx: &Ctx) -> Result<SystemdConf, String> {
+    utils::read_systemd_conf(ctx, "resolved.conf", "Resolve")
 }
 
 /// Init the systemd-resolved configuration.
-pub fn init_resolved_config() {
-    RESOLVED_CONFIG.init(read_config);
+pub fn init_resolved_config(ctx: &Ctx) {
+    RESOLVED_CONFIG.init(ctx, || read_config(ctx));
 }
 
 use utils::pass_or_fail as result;
@@ -33,20 +33,22 @@ use utils::systemd_bool as normalize;
 
 /// Check that a setting is set to one of `good` values. The compiled-in
 /// default varies between distributions, an unset key fails.
-fn check_setting(key: &str, good: &[&str]) -> check::CheckReturn {
-    RESOLVED_CONFIG.with(|config| match config.get(key).filter(|v| !v.is_empty()) {
-        Some(value) => result(good.contains(&normalize(value).as_str()), || {
-            format!("`{}={}`", key, value)
-        }),
-        None => result(false, || {
-            format!("`{}` is not set, the compiled-in default is used", key)
-        }),
+fn check_setting(ctx: &Ctx, key: &str, good: &[&str]) -> check::CheckReturn {
+    RESOLVED_CONFIG.with(ctx, |config| {
+        match config.get(key).filter(|v| !v.is_empty()) {
+            Some(value) => result(good.contains(&normalize(value).as_str()), || {
+                format!("`{}={}`", key, value)
+            }),
+            None => result(false, || {
+                format!("`{}` is not set, the compiled-in default is used", key)
+            }),
+        }
     })
 }
 
 /// Check that DNSSEC validation is enforced.
-pub fn check_dnssec() -> check::CheckReturn {
-    check_setting("DNSSEC", &["yes"])
+pub fn check_dnssec(ctx: &Ctx) -> check::CheckReturn {
+    check_setting(ctx, "DNSSEC", &["yes"])
 }
 
 /// Check that DNS over TLS is enforced.
@@ -55,14 +57,14 @@ pub fn check_dnssec() -> check::CheckReturn {
 /// Fast Open: with the client side disabled (`net.ipv4.tcp_fastopen` without
 /// bit 1, the hardened `0`) every query fails, so the check warns instead of
 /// passing.
-pub fn check_dns_over_tls() -> check::CheckReturn {
-    let ret = check_setting("DNSOverTLS", &["yes"]);
+pub fn check_dns_over_tls(ctx: &Ctx) -> check::CheckReturn {
+    let ret = check_setting(ctx, "DNSOverTLS", &["yes"]);
     if ret.0 != check::CheckState::Pass {
         return ret;
     }
     match (
-        systemd_version(),
-        crate::sysctl::get_sysctl_i32_value("net.ipv4.tcp_fastopen"),
+        systemd_version(ctx),
+        crate::sysctl::get_sysctl_i32_value(ctx, "net.ipv4.tcp_fastopen"),
     ) {
         (Some(version), Ok(tfo)) if tfo_breaks_dot(version, tfo) => (
             check::CheckState::Warning,
@@ -83,12 +85,12 @@ pub fn tfo_breaks_dot(version: u32, tfo: i32) -> bool {
 
 /// systemd version, from the name of its shared library
 /// (`libsystemd-shared-255.4-1ubuntu8.so`, `libsystemd-shared-257.so`).
-pub fn systemd_version() -> Option<u32> {
+pub fn systemd_version(ctx: &Ctx) -> Option<u32> {
     let mut dirs = vec![
         std::path::PathBuf::from("/usr/lib/systemd"),
         std::path::PathBuf::from("/usr/lib64/systemd"),
     ];
-    if let Ok(entries) = rootfs::read_dir("/usr/lib") {
+    if let Ok(entries) = ctx.read_dir("/usr/lib") {
         dirs.extend(
             entries
                 .filter_map(Result::ok)
@@ -97,7 +99,7 @@ pub fn systemd_version() -> Option<u32> {
         );
     }
     dirs.iter().find_map(|dir| {
-        rootfs::read_dir(dir)
+        ctx.read_dir(dir)
             .ok()?
             .filter_map(Result::ok)
             .find_map(|e| parse_shared_lib_version(&e.file_name().to_string_lossy()))
@@ -111,18 +113,18 @@ fn parse_shared_lib_version(name: &str) -> Option<u32> {
 }
 
 /// Check that LLMNR is disabled.
-pub fn check_llmnr_disabled() -> check::CheckReturn {
-    check_setting("LLMNR", &["no"])
+pub fn check_llmnr_disabled(ctx: &Ctx) -> check::CheckReturn {
+    check_setting(ctx, "LLMNR", &["no"])
 }
 
 /// Check that Multicast DNS is disabled.
-pub fn check_mdns_disabled() -> check::CheckReturn {
-    check_setting("MulticastDNS", &["no"])
+pub fn check_mdns_disabled(ctx: &Ctx) -> check::CheckReturn {
+    check_setting(ctx, "MulticastDNS", &["no"])
 }
 
 /// Check that the compiled-in fallback DNS servers are not used.
-pub fn check_fallback_dns() -> check::CheckReturn {
-    RESOLVED_CONFIG.with(|config| {
+pub fn check_fallback_dns(ctx: &Ctx) -> check::CheckReturn {
+    RESOLVED_CONFIG.with(ctx, |config| {
         result(config.get("FallbackDNS").is_some(), || {
             "`FallbackDNS` is not set, the compiled-in public servers are used".to_string()
         })
@@ -148,8 +150,8 @@ fn stub_address(value: &str) -> Option<IpAddr> {
 }
 
 /// Check that the stub resolver only listens on loopback addresses.
-pub fn check_stub_listener_local() -> check::CheckReturn {
-    RESOLVED_CONFIG.with(|config| {
+pub fn check_stub_listener_local(ctx: &Ctx) -> check::CheckReturn {
+    RESOLVED_CONFIG.with(ctx, |config| {
         let exposed: Vec<String> = config
             .list("DNSStubListenerExtra")
             .into_iter()

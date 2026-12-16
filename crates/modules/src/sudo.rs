@@ -1,9 +1,9 @@
+use raudit_core::Ctx;
 use std::io;
 use std::path::PathBuf;
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::base;
 use crate::utils;
@@ -21,19 +21,19 @@ type SudoConfig = Vec<String>;
 type SudoConfigDefaults = Vec<String>;
 
 /// Skip when sudo is not installed.
-pub fn skip_no_sudo() -> bool {
-    utils::which("sudo").is_none() && utils::which("sudo-rs").is_none()
+pub fn skip_no_sudo(ctx: &Ctx) -> bool {
+    utils::which(ctx, "sudo").is_none() && utils::which(ctx, "sudo-rs").is_none()
 }
 
 /// Skip when sudo-rs is installed, hard to tell which one between sudo and
 /// sudo-rs would be used, this is a quick skip.
-pub fn skip_sudo_rs() -> bool {
-    utils::which("sudo-rs").is_some()
+pub fn skip_sudo_rs(ctx: &Ctx) -> bool {
+    utils::which(ctx, "sudo-rs").is_some()
 }
 
 /// Skip when sudo-rs is not installed
-pub fn skip_no_sudo_rs() -> bool {
-    utils::which("sudo-rs").is_none()
+pub fn skip_no_sudo_rs(ctx: &Ctx) -> bool {
+    utils::which(ctx, "sudo-rs").is_none()
 }
 
 /// Strip a trailing comment, `#` opens a comment unless inside double quotes.
@@ -69,12 +69,12 @@ fn parse_sudoer(content: String) -> SudoConfig {
 /// Files ending with `~` or containing `.` are ignored, as per the sudo
 /// documentation, the `README` file shipped in the directory is not a
 /// configuration file either.
-fn sudoers_d_files() -> Result<Vec<PathBuf>, String> {
-    match rootfs::read_dir(SUDOERS_DIR_PATH) {
+fn sudoers_d_files(ctx: &Ctx) -> Result<Vec<PathBuf>, String> {
+    match ctx.read_dir(SUDOERS_DIR_PATH) {
         Ok(path) => Ok(path
             .filter_map(|dentry| dentry.ok())
             .map(|dentry| dentry.path())
-            .filter(|path| !path.rooted().is_dir())
+            .filter(|path| !path.rooted(ctx).is_dir())
             .filter(|path| {
                 !path.file_name().is_some_and(|name| {
                     name.to_string_lossy().ends_with("~")
@@ -93,16 +93,16 @@ fn sudoers_d_files() -> Result<Vec<PathBuf>, String> {
 }
 
 /// Initialize the sudoers configuration by reading it's config files.
-pub fn get_sudoer() -> Result<SudoConfig, String> {
+pub fn get_sudoer(ctx: &Ctx) -> Result<SudoConfig, String> {
     let mut paths: Vec<PathBuf> = vec![PathBuf::from(SUDOERS_PATH)];
 
     // get all sudoers configuration file paths
-    paths.extend(sudoers_d_files()?);
+    paths.extend(sudoers_d_files(ctx)?);
 
     let mut contents: Vec<String> = Vec::new();
 
     for path in paths {
-        match rootfs::read_to_string(&path) {
+        match ctx.read_to_string(&path) {
             Ok(content) => contents.push(content),
             Err(err) => {
                 return Err(format!(
@@ -124,8 +124,8 @@ pub fn get_sudoer() -> Result<SudoConfig, String> {
 }
 
 /// Initialize the sudoers configuration by reading it's config files.
-pub fn init_sudoer() {
-    SUDO_CONFIG.init(get_sudoer);
+pub fn init_sudoer(ctx: &Ctx) {
+    SUDO_CONFIG.init(ctx, || get_sudoer(ctx));
 }
 
 /// Normalize a sudoers `Defaults` line into individual options.
@@ -155,8 +155,8 @@ fn parse_defaults_line(config: &str) -> Vec<String> {
 }
 
 /// Initialize the sudoers `Defaults` configuration.
-pub fn get_sudoer_defaults() -> Result<SudoConfigDefaults, String> {
-    let sudo_config = match SUDO_CONFIG.try_get() {
+pub fn get_sudoer_defaults(ctx: &Ctx) -> Result<SudoConfigDefaults, String> {
+    let sudo_config = match SUDO_CONFIG.try_get(ctx) {
         Ok(c) => c,
         Err(err) => {
             return Err(err.to_string());
@@ -170,18 +170,18 @@ pub fn get_sudoer_defaults() -> Result<SudoConfigDefaults, String> {
         .collect())
 }
 
-pub fn init_sudoer_defaults() {
-    SUDO_CONFIG_DEFAULTS.init(get_sudoer_defaults);
+pub fn init_sudoer_defaults(ctx: &Ctx) {
+    SUDO_CONFIG_DEFAULTS.init(ctx, || get_sudoer_defaults(ctx));
 }
 
-pub fn init_sudo() {
-    init_sudoer();
-    init_sudoer_defaults();
+pub fn init_sudo(ctx: &Ctx) {
+    init_sudoer(ctx);
+    init_sudoer_defaults(ctx);
 }
 
 /// Check if sudoers default is present
-pub fn check_sudo_defaults(defaults: &str) -> check::CheckReturn {
-    SUDO_CONFIG_DEFAULTS.with(|sudo_defaults| {
+pub fn check_sudo_defaults(ctx: &Ctx, defaults: &str) -> check::CheckReturn {
+    SUDO_CONFIG_DEFAULTS.with(ctx, |sudo_defaults| {
         if sudo_defaults.contains(&defaults.to_string()) {
             (check::CheckState::Pass, None)
         } else {
@@ -194,8 +194,8 @@ pub fn check_sudo_defaults(defaults: &str) -> check::CheckReturn {
 }
 
 /// Check if sudoers default is not present
-pub fn check_sudo_no_defaults(defaults: &str) -> check::CheckReturn {
-    SUDO_CONFIG_DEFAULTS.with(|sudo_defaults| {
+pub fn check_sudo_no_defaults(ctx: &Ctx, defaults: &str) -> check::CheckReturn {
+    SUDO_CONFIG_DEFAULTS.with(ctx, |sudo_defaults| {
         if !sudo_defaults.contains(&defaults.to_string()) {
             (check::CheckState::Pass, None)
         } else {
@@ -208,8 +208,8 @@ pub fn check_sudo_no_defaults(defaults: &str) -> check::CheckReturn {
 }
 
 /// Check that no sudo rules contain `NOPASSWD`.
-pub fn check_has_no_nopaswd() -> check::CheckReturn {
-    SUDO_CONFIG.with(|sudo_config| {
+pub fn check_has_no_nopaswd(ctx: &Ctx) -> check::CheckReturn {
+    SUDO_CONFIG.with(ctx, |sudo_config| {
         let g: Vec<String> = sudo_config
             .iter()
             .filter(|config| config.contains("NOPASSWD"))
@@ -225,8 +225,8 @@ pub fn check_has_no_nopaswd() -> check::CheckReturn {
 }
 
 /// Ensure re-authentication for privilege escalation is not disabled globally.
-pub fn check_re_authentication_not_disabled() -> check::CheckReturn {
-    SUDO_CONFIG.with(|sudo_config| {
+pub fn check_re_authentication_not_disabled(ctx: &Ctx) -> check::CheckReturn {
+    SUDO_CONFIG.with(ctx, |sudo_config| {
         let g: Vec<String> = sudo_config
             .iter()
             .filter(|config| config.contains("!authenticate"))
@@ -242,8 +242,8 @@ pub fn check_re_authentication_not_disabled() -> check::CheckReturn {
 }
 
 /// Ensure the sudoers `Defaults secure_path` is set.
-pub fn check_secure_path_set() -> check::CheckReturn {
-    SUDO_CONFIG_DEFAULTS.with(|defaults| {
+pub fn check_secure_path_set(ctx: &Ctx) -> check::CheckReturn {
+    SUDO_CONFIG_DEFAULTS.with(ctx, |defaults| {
         let set = defaults.iter().any(|defaults| {
             defaults
                 .split_whitespace()
@@ -261,11 +261,11 @@ pub fn check_secure_path_set() -> check::CheckReturn {
     })
 }
 
-fn check_sudoers_d_files<F>(check: F) -> check::CheckReturn
+fn check_sudoers_d_files<F>(ctx: &Ctx, check: F) -> check::CheckReturn
 where
     F: Fn(&str) -> check::CheckReturn,
 {
-    let files = match sudoers_d_files() {
+    let files = match sudoers_d_files(ctx) {
         Ok(files) => files,
         Err(err) => return (check::CheckState::Warning, Some(err)),
     };
@@ -289,13 +289,15 @@ where
 /// Applies the same file filter as the parser: the files sudo ignores (distro
 /// `README`, dot files, `~` backups) cannot influence sudo, auditing their
 /// permissions produces false positives.
-pub fn check_sudoers_d_files_permission() -> check::CheckReturn {
-    check_sudoers_d_files(|path| base::check_file_permission_or_stricter(path, 0o440))
+pub fn check_sudoers_d_files_permission(ctx: &Ctx) -> check::CheckReturn {
+    check_sudoers_d_files(ctx, |path| {
+        base::check_file_permission_or_stricter(ctx, path, 0o440)
+    })
 }
 
 /// Check the owner of the sudoers drop-in files sudo reads.
-pub fn check_sudoers_d_files_owner() -> check::CheckReturn {
-    check_sudoers_d_files(|path| base::check_file_owner_id(path, 0, 0))
+pub fn check_sudoers_d_files_owner(ctx: &Ctx) -> check::CheckReturn {
+    check_sudoers_d_files(ctx, |path| base::check_file_owner_id(ctx, path, 0, 0))
 }
 
 #[cfg(test)]

@@ -10,15 +10,15 @@
 //!   `/etc/strongswan/swanctl/swanctl.conf`), the strongSwan `vici`
 //!   configuration, with its `include` files and section references.
 
+use raudit_core::Ctx;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::utils;
 
@@ -207,10 +207,10 @@ struct IpsecConfig {
 static IPSEC_CONFIG: State<IpsecConfig> = State::new("ipsec configuration");
 
 /// Skip if neither strongSwan nor Libreswan is installed.
-pub fn skip_no_ipsec() -> bool {
+pub fn skip_no_ipsec(ctx: &Ctx) -> bool {
     ["ipsec", "swanctl", "strongswan"]
         .iter()
-        .all(|bin| utils::which(bin).is_none())
+        .all(|bin| utils::which(ctx, bin).is_none())
 }
 
 /// Remove a `#` comment outside double quotes.
@@ -242,16 +242,16 @@ fn is_yes(value: &str) -> bool {
 }
 
 /// Files of an `include` pattern, relative to the including file directory.
-fn include_paths(pattern: &str, file: &Path) -> Vec<PathBuf> {
+fn include_paths(ctx: &Ctx, pattern: &str, file: &Path) -> Vec<PathBuf> {
     let pattern = unquote(pattern);
     let path = if pattern.starts_with('/') {
         PathBuf::from(pattern)
     } else {
         file.parent().unwrap_or(Path::new("/")).join(pattern)
     };
-    utils::glob(&path.to_string_lossy())
+    utils::glob(ctx, &path.to_string_lossy())
         .into_iter()
-        .filter(|path| path.rooted().is_file())
+        .filter(|path| path.rooted(ctx).is_file())
         .collect()
 }
 
@@ -262,8 +262,9 @@ fn include_arg(line: &str) -> Option<&str> {
         .map(str::trim)
 }
 
-fn read(path: &Path) -> Result<String, String> {
-    rootfs::read_to_string(path).map_err(|err| format!("failed to read {:?}: {}", path, err))
+fn read(ctx: &Ctx, path: &Path) -> Result<String, String> {
+    ctx.read_to_string(path)
+        .map_err(|err| format!("failed to read {:?}: {}", path, err))
 }
 
 // ---------------------------------------------------------------------------
@@ -323,6 +324,7 @@ fn parse_ipsec_conf_content(content: &str, file: &Path) -> (Vec<RawConn>, Vec<St
 }
 
 fn read_ipsec_conf(
+    ctx: &Ctx,
     path: &Path,
     conns: &mut Vec<RawConn>,
     files: &mut Vec<PathBuf>,
@@ -331,13 +333,13 @@ fn read_ipsec_conf(
     if depth > MAX_DEPTH || files.iter().any(|file| file == path) {
         return Ok(());
     }
-    let content = read(path)?;
+    let content = read(ctx, path)?;
     files.push(path.to_path_buf());
     let (parsed, includes) = parse_ipsec_conf_content(&content, path);
     conns.extend(parsed);
     for pattern in includes {
-        for include in include_paths(&pattern, path) {
-            read_ipsec_conf(&include, conns, files, depth + 1)?;
+        for include in include_paths(ctx, &pattern, path) {
+            read_ipsec_conf(ctx, &include, conns, files, depth + 1)?;
         }
     }
     Ok(())
@@ -482,6 +484,7 @@ fn parse_psk_entry(entry: &str) -> Option<(String, String)> {
 }
 
 fn read_ipsec_secrets(
+    ctx: &Ctx,
     path: &Path,
     psks: &mut Vec<Psk>,
     files: &mut Vec<PathBuf>,
@@ -490,12 +493,12 @@ fn read_ipsec_secrets(
     if depth > MAX_DEPTH || files.iter().any(|file| file == path) {
         return Ok(());
     }
-    let content = read(path)?;
+    let content = read(ctx, path)?;
     files.push(path.to_path_buf());
     for entry in secrets_entries(&content) {
         if let Some(pattern) = include_arg(&entry) {
-            for include in include_paths(pattern, path) {
-                read_ipsec_secrets(&include, psks, files, depth + 1)?;
+            for include in include_paths(ctx, pattern, path) {
+                read_ipsec_secrets(ctx, &include, psks, files, depth + 1)?;
             }
         } else if let Some((ids, secret)) = parse_psk_entry(&entry) {
             psks.push(Psk {
@@ -551,6 +554,7 @@ impl Settings {
 
     fn parse_content(
         &mut self,
+        ctx: &Ctx,
         content: &str,
         file: &Path,
         stack: &mut Vec<String>,
@@ -569,8 +573,8 @@ impl Settings {
                     }
                     text = rest.trim();
                 } else if let Some(pattern) = include_arg(text) {
-                    for include in include_paths(pattern, file) {
-                        self.read(&include, stack, depth + 1)?;
+                    for include in include_paths(ctx, pattern, file) {
+                        self.read(ctx, &include, stack, depth + 1)?;
                     }
                     text = "";
                 } else if let Some((key, value)) =
@@ -600,14 +604,20 @@ impl Settings {
         Ok(())
     }
 
-    fn read(&mut self, path: &Path, stack: &mut Vec<String>, depth: usize) -> Result<(), String> {
+    fn read(
+        &mut self,
+        ctx: &Ctx,
+        path: &Path,
+        stack: &mut Vec<String>,
+        depth: usize,
+    ) -> Result<(), String> {
         if depth > MAX_DEPTH || self.files.iter().any(|file| file == path) {
             return Ok(());
         }
-        let content = read(path)?;
+        let content = read(ctx, path)?;
         self.files.push(path.to_path_buf());
         let len = stack.len();
-        self.parse_content(&content, path, stack, depth)?;
+        self.parse_content(ctx, &content, path, stack, depth)?;
         stack.truncate(len);
         Ok(())
     }
@@ -754,27 +764,27 @@ fn swanctl_psks(settings: &Settings) -> (Vec<Psk>, Vec<PathBuf>) {
 // collection
 
 /// Regular files of the private key directories and NSS key databases.
-fn key_files() -> Vec<PathBuf> {
+fn key_files(ctx: &Ctx) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = KEY_DIRS
         .iter()
-        .filter(|dir| Path::new(dir).rooted().is_dir())
-        .flat_map(|dir| utils::expand_include(dir))
+        .filter(|dir| Path::new(dir).rooted(ctx).is_dir())
+        .flat_map(|dir| utils::expand_include(ctx, dir))
         .collect();
     files.extend(
         NSS_KEY_DBS
             .iter()
             .map(PathBuf::from)
-            .filter(|path| path.rooted().is_file()),
+            .filter(|path| path.rooted(ctx).is_file()),
     );
     files
 }
 
-fn get_ipsec_config() -> Result<IpsecConfig, String> {
+fn get_ipsec_config(ctx: &Ctx) -> Result<IpsecConfig, String> {
     let mut config = IpsecConfig::default();
-    let strongswan_conf = utils::first_existing(&STRONGSWAN_CONF_PATHS);
+    let strongswan_conf = utils::first_existing(ctx, &STRONGSWAN_CONF_PATHS);
     for conf in IPSEC_CONF_PATHS {
         let path = Path::new(conf);
-        if !path.rooted().is_file() {
+        if !path.rooted(ctx).is_file() {
             continue;
         }
         let implementation = if conf.starts_with("/etc/strongswan/") || strongswan_conf.is_some() {
@@ -783,22 +793,22 @@ fn get_ipsec_config() -> Result<IpsecConfig, String> {
             Implementation::Libreswan
         };
         let mut raw = Vec::new();
-        read_ipsec_conf(path, &mut raw, &mut config.config_files, 0)?;
+        read_ipsec_conf(ctx, path, &mut raw, &mut config.config_files, 0)?;
         config.conns.extend(ipsec_conf_conns(&raw, implementation));
     }
     for secrets in IPSEC_SECRETS_PATHS {
         let path = Path::new(secrets);
-        if path.rooted().is_file() {
-            read_ipsec_secrets(path, &mut config.psks, &mut config.secret_files, 0)?;
+        if path.rooted(ctx).is_file() {
+            read_ipsec_secrets(ctx, path, &mut config.psks, &mut config.secret_files, 0)?;
         }
     }
     for conf in SWANCTL_CONF_PATHS {
         let path = Path::new(conf);
-        if !path.rooted().is_file() {
+        if !path.rooted(ctx).is_file() {
             continue;
         }
         let mut settings = Settings::default();
-        settings.read(path, &mut Vec::new(), 0)?;
+        settings.read(ctx, path, &mut Vec::new(), 0)?;
         config.conns.extend(swanctl_conns(&settings, path));
         let (psks, files) = swanctl_psks(&settings);
         config.psks.extend(psks);
@@ -809,15 +819,15 @@ fn get_ipsec_config() -> Result<IpsecConfig, String> {
         STRONGSWAN_CONF_PATHS
             .iter()
             .map(PathBuf::from)
-            .filter(|path| path.rooted().is_file()),
+            .filter(|path| path.rooted(ctx).is_file()),
     );
-    config.secret_files.extend(key_files());
+    config.secret_files.extend(key_files(ctx));
     Ok(config)
 }
 
 /// Init the IPsec configuration.
-pub fn init_ipsec_config() {
-    IPSEC_CONFIG.init(get_ipsec_config);
+pub fn init_ipsec_config(ctx: &Ctx) {
+    IPSEC_CONFIG.init(ctx, || get_ipsec_config(ctx));
 }
 
 // ---------------------------------------------------------------------------
@@ -833,11 +843,11 @@ fn result(failures: Vec<String>) -> check::CheckReturn {
 
 /// Run `checker` on every connection, collect the failure messages, pass
 /// with a message when there is no connection.
-fn for_each_conn<F>(checker: F) -> check::CheckReturn
+fn for_each_conn<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&Conn) -> Option<String>,
 {
-    IPSEC_CONFIG.with(|config| {
+    IPSEC_CONFIG.with(ctx, |config| {
         if config.conns.is_empty() {
             return (
                 check::CheckState::Pass,
@@ -912,18 +922,22 @@ fn is_ke(token: &str) -> bool {
 }
 
 /// Check that no connection initiates IKEv1.
-pub fn check_no_ikev1() -> check::CheckReturn {
-    for_each_conn(|conn| conn.ikev1.as_ref().map(|p| format!("sets {}", p)))
+pub fn check_no_ikev1(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| {
+        conn.ikev1.as_ref().map(|p| format!("sets {}", p))
+    })
 }
 
 /// Check that no connection enables the IKEv1 aggressive mode.
-pub fn check_no_aggressive() -> check::CheckReturn {
-    for_each_conn(|conn| conn.aggressive.as_ref().map(|p| format!("sets {}", p)))
+pub fn check_no_aggressive(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| {
+        conn.aggressive.as_ref().map(|p| format!("sets {}", p))
+    })
 }
 
 /// Check that the IKE proposals have no weak algorithm.
-pub fn check_ike_proposals() -> check::CheckReturn {
-    for_each_conn(|conn| {
+pub fn check_ike_proposals(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| {
         let ike = conn.ike.as_ref()?;
         let weak = weak_algorithms(&ike.value);
         (!weak.is_empty()).then(|| {
@@ -937,8 +951,8 @@ pub fn check_ike_proposals() -> check::CheckReturn {
 }
 
 /// Check that the ESP and AH proposals have no weak algorithm.
-pub fn check_child_proposals() -> check::CheckReturn {
-    for_each_conn(|conn| {
+pub fn check_child_proposals(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| {
         let failures: Vec<String> = conn
             .children
             .iter()
@@ -994,8 +1008,8 @@ fn pfs_failure(conn: &Conn, child: &Child) -> Option<String> {
 }
 
 /// Check that the CHILD_SA rekeyings use a fresh key exchange (PFS).
-pub fn check_pfs() -> check::CheckReturn {
-    for_each_conn(|conn| {
+pub fn check_pfs(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| {
         let failures: Vec<String> = conn
             .children
             .iter()
@@ -1006,8 +1020,8 @@ pub fn check_pfs() -> check::CheckReturn {
 }
 
 /// Check that no connection uses the NULL authentication.
-pub fn check_no_null_auth() -> check::CheckReturn {
-    for_each_conn(|conn| {
+pub fn check_no_null_auth(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| {
         (!conn.null_auth.is_empty()).then(|| {
             format!(
                 "sets {}",
@@ -1022,8 +1036,8 @@ pub fn check_no_null_auth() -> check::CheckReturn {
 }
 
 /// Check that every pre-shared key is at least 20 bytes long.
-pub fn check_psk_length() -> check::CheckReturn {
-    IPSEC_CONFIG.with(|config| {
+pub fn check_psk_length(ctx: &Ctx) -> check::CheckReturn {
+    IPSEC_CONFIG.with(ctx, |config| {
         result(
             config
                 .psks
@@ -1043,8 +1057,8 @@ pub fn check_psk_length() -> check::CheckReturn {
 }
 
 /// Owner or mode failure of a file: not owned by root, or a bit of `mask`.
-fn file_failure(path: &Path, mask: u32) -> Option<String> {
-    match rootfs::metadata(path) {
+fn file_failure(ctx: &Ctx, path: &Path, mask: u32) -> Option<String> {
+    match ctx.metadata(path) {
         Ok(m) if m.uid() != 0 => Some(format!("`{}` is owned by uid {}", path.display(), m.uid())),
         Ok(m) if m.mode() & mask != 0 => Some(format!(
             "`{}` has permissions {:o}",
@@ -1056,33 +1070,33 @@ fn file_failure(path: &Path, mask: u32) -> Option<String> {
     }
 }
 
-fn files_check(files: &[PathBuf], mask: u32) -> check::CheckReturn {
+fn files_check(ctx: &Ctx, files: &[PathBuf], mask: u32) -> check::CheckReturn {
     let mut files = files.to_vec();
     files.sort();
     files.dedup();
     result(
         files
             .iter()
-            .filter_map(|path| file_failure(path, mask))
+            .filter_map(|path| file_failure(ctx, path, mask))
             .collect(),
     )
 }
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    IPSEC_CONFIG.with(|config| files_check(&config.config_files, 0o022))
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    IPSEC_CONFIG.with(ctx, |config| files_check(ctx, &config.config_files, 0o022))
 }
 
 /// Check that the secrets and private keys are owned by root and not
 /// accessible to others nor writable by the group.
-pub fn check_secret_permissions() -> check::CheckReturn {
-    IPSEC_CONFIG.with(|config| files_check(&config.secret_files, 0o037))
+pub fn check_secret_permissions(ctx: &Ctx) -> check::CheckReturn {
+    IPSEC_CONFIG.with(ctx, |config| files_check(ctx, &config.secret_files, 0o037))
 }
 
 /// Check that the IKE proposals offer an ML-KEM key exchange.
-pub fn check_ike_pqc() -> check::CheckReturn {
-    for_each_conn(|conn| match &conn.ike {
+pub fn check_ike_pqc(ctx: &Ctx) -> check::CheckReturn {
+    for_each_conn(ctx, |conn| match &conn.ike {
         None => Some(format!(
             "sets no `{}`, the default proposals have no ML-KEM key exchange",
             conn.ike_key()
@@ -1101,10 +1115,11 @@ mod tests {
         ipsec_conf_conns(&raw, implementation)
     }
 
-    fn settings(content: &str) -> Settings {
+    fn settings(ctx: &Ctx, content: &str) -> Settings {
         let mut settings = Settings::default();
         settings
             .parse_content(
+                ctx,
                 content,
                 Path::new("/etc/swanctl/swanctl.conf"),
                 &mut Vec::new(),
@@ -1207,7 +1222,9 @@ mod tests {
 
     #[test]
     fn test_swanctl() {
+        let ctx = &raudit_core::Ctx::new();
         let s = settings(
+            ctx,
             r#"
 connections {
     base {

@@ -4,12 +4,12 @@
 //! `include-toplevel:` files (`*` globs in the file name), keeping the
 //! `server:` and `remote-control:` clauses.
 
+use raudit_core::Ctx;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::utils;
 use crate::utils::pass_or_fail as result;
@@ -79,6 +79,7 @@ fn strip_comment(line: &str) -> &str {
 const MAX_DEPTH: u8 = 16;
 
 fn read_file(
+    ctx: &Ctx,
     path: &Path,
     clause: &mut String,
     config: &mut Config,
@@ -87,7 +88,8 @@ fn read_file(
     if depth > MAX_DEPTH || config.files.iter().any(|f| f == path) {
         return Ok(());
     }
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read `{}`: {}", path.display(), err))?;
     config.files.push(path.to_path_buf());
     for line in content.lines() {
@@ -101,8 +103,8 @@ fn read_file(
         match key.as_str() {
             "include" | "include-toplevel" => {
                 let mut inner = clause.clone();
-                for file in utils::glob(&value) {
-                    read_file(&file, &mut inner, config, depth + 1)?;
+                for file in utils::glob(ctx, &value) {
+                    read_file(ctx, &file, &mut inner, config, depth + 1)?;
                 }
                 if key == "include-toplevel" {
                     *clause = String::new();
@@ -120,22 +122,22 @@ fn read_file(
 }
 
 /// Read a configuration file and its includes.
-pub fn parse_config(path: &Path) -> Result<Config, String> {
+pub fn parse_config(ctx: &Ctx, path: &Path) -> Result<Config, String> {
     let mut config = Config::default();
-    read_file(path, &mut String::new(), &mut config, 0)?;
+    read_file(ctx, path, &mut String::new(), &mut config, 0)?;
     Ok(config)
 }
 
 static UNBOUND_CONFIG: State<Config> = State::new("Unbound configuration");
 
 /// Skip if Unbound is not installed.
-pub fn skip_no_unbound() -> bool {
-    utils::which("unbound").is_none()
+pub fn skip_no_unbound(ctx: &Ctx) -> bool {
+    utils::which(ctx, "unbound").is_none()
 }
 
 /// Init the Unbound configuration.
-pub fn init_unbound_config() {
-    UNBOUND_CONFIG.init(|| parse_config(Path::new(CONFIG_PATH)));
+pub fn init_unbound_config(ctx: &Ctx) {
+    UNBOUND_CONFIG.init(ctx, || parse_config(ctx, Path::new(CONFIG_PATH)));
 }
 
 fn is_yes(value: &str) -> bool {
@@ -143,8 +145,8 @@ fn is_yes(value: &str) -> bool {
 }
 
 /// Check that no `access-control` lets every address query the resolver.
-pub fn check_access_control() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_access_control(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         let open: Vec<String> = config
             .all("server", "access-control")
             .filter(|value| {
@@ -161,8 +163,8 @@ pub fn check_access_control() -> check::CheckReturn {
 }
 
 /// Check that a `server:` boolean is `yes`, unset is `no`.
-fn check_server_yes(key: &str) -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+fn check_server_yes(ctx: &Ctx, key: &str) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         result(config.server(key).is_some_and(is_yes), || {
             match config.server(key) {
                 Some(value) => format!("`{}: {}`", key, value),
@@ -172,18 +174,18 @@ fn check_server_yes(key: &str) -> check::CheckReturn {
     })
 }
 
-pub fn check_hide_version() -> check::CheckReturn {
-    check_server_yes("hide-version")
+pub fn check_hide_version(ctx: &Ctx) -> check::CheckReturn {
+    check_server_yes(ctx, "hide-version")
 }
 
-pub fn check_hide_identity() -> check::CheckReturn {
-    check_server_yes("hide-identity")
+pub fn check_hide_identity(ctx: &Ctx) -> check::CheckReturn {
+    check_server_yes(ctx, "hide-identity")
 }
 
 /// Check that DNSSEC validation is on: the `validator` module is loaded, a
 /// trust anchor is set and validation failures are not ignored.
-pub fn check_dnssec() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_dnssec(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         let mut failures = Vec::new();
         if let Some(modules) = config.server("module-config")
             && !modules.split_whitespace().any(|m| m == "validator")
@@ -220,8 +222,8 @@ const HARDENING: [&str; 4] = [
 ];
 
 /// Check that the hardening options enabled by default are not disabled.
-pub fn check_hardening() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_hardening(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         let disabled: Vec<String> = HARDENING
             .iter()
             .filter_map(|key| {
@@ -237,8 +239,8 @@ pub fn check_hardening() -> check::CheckReturn {
 
 /// Check that `private-address` is set, so that public names cannot
 /// resolve to internal addresses (DNS rebinding).
-pub fn check_private_address() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_private_address(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         result(config.server("private-address").is_some(), || {
             "`private-address` is not set".to_string()
         })
@@ -258,8 +260,8 @@ fn local_interface(value: &str) -> bool {
 
 /// Check that the remote control interface, when enabled, only listens on
 /// loopback or a Unix socket, or authenticates with certificates.
-pub fn check_remote_control() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_remote_control(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         if !config
             .get("remote-control", "control-enable")
             .is_some_and(is_yes)
@@ -281,8 +283,8 @@ pub fn check_remote_control() -> check::CheckReturn {
 }
 
 /// Check that Unbound drops root privileges: `username` is not empty.
-pub fn check_username() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| match config.server("username") {
+pub fn check_username(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| match config.server("username") {
         Some(user) => result(!user.is_empty() && user != "root", || {
             format!("`username: \"{}\"`", user)
         }),
@@ -292,12 +294,12 @@ pub fn check_username() -> check::CheckReturn {
 
 /// Check that the configuration files are owned by root and not writable
 /// by group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = config
             .files
             .iter()
-            .filter_map(|path| utils::file_failure(path, true, 0o022))
+            .filter_map(|path| utils::file_failure(ctx, path, true, 0o022))
             .collect();
         result(failures.is_empty(), || failures.join(", "))
     })
@@ -305,8 +307,8 @@ pub fn check_config_permissions() -> check::CheckReturn {
 
 /// Check that the remote control private keys are not accessible to
 /// others.
-pub fn check_key_permissions() -> check::CheckReturn {
-    UNBOUND_CONFIG.with(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    UNBOUND_CONFIG.with(ctx, |config| {
         let mut paths: Vec<PathBuf> = ["control-key-file", "server-key-file"]
             .iter()
             .filter_map(|key| config.get("remote-control", key))
@@ -317,8 +319,8 @@ pub fn check_key_permissions() -> check::CheckReturn {
         paths.dedup();
         let failures: Vec<String> = paths
             .iter()
-            .filter(|path| rootfs::metadata(path).is_ok())
-            .filter_map(|path| utils::file_failure(path, false, 0o007))
+            .filter(|path| ctx.metadata(path).is_ok())
+            .filter_map(|path| utils::file_failure(ctx, path, false, 0o007))
             .collect();
         result(failures.is_empty(), || failures.join(", "))
     })

@@ -1,8 +1,8 @@
 //! System-wide cryptographic policies (`update-crypto-policies`), used by
 //! RHEL, Fedora and their derivatives.
 
+use raudit_core::Ctx;
 use raudit_core::check;
-use raudit_core::rootfs;
 
 use crate::utils;
 
@@ -17,8 +17,8 @@ const OPENSSH_BACKEND: &str = "/etc/crypto-policies/back-ends/openssh.config";
 use crate::tls::curve_list_has_mlkem;
 
 /// Skip when crypto-policies is not installed.
-pub fn skip_no_crypto_policies() -> bool {
-    rootfs::metadata(CONFIG).is_err()
+pub fn skip_no_crypto_policies(ctx: &Ctx) -> bool {
+    ctx.metadata(CONFIG).is_err()
 }
 
 /// Policy of the configuration file: `POLICY[:SUBPOLICY...]`.
@@ -41,8 +41,8 @@ pub fn weak_parts(policy: &str) -> Vec<&str> {
 
 /// Check that the system-wide policy is not `LEGACY` and does not enable
 /// SHA-1.
-pub fn check_policy_not_legacy() -> check::CheckReturn {
-    let content = match rootfs::read_to_string(CONFIG) {
+pub fn check_policy_not_legacy(ctx: &Ctx) -> check::CheckReturn {
+    let content = match ctx.read_to_string(CONFIG) {
         Ok(c) => c,
         Err(err) => {
             return (
@@ -70,8 +70,8 @@ fn backend_value(content: &str, key: &str) -> Option<String> {
 }
 
 /// Read a back-end, a missing one fails the check.
-fn read_backend(path: &str) -> Result<String, check::CheckReturn> {
-    rootfs::read_to_string(path).map_err(|err| {
+fn read_backend(ctx: &Ctx, path: &str) -> Result<String, check::CheckReturn> {
+    ctx.read_to_string(path).map_err(|err| {
         (
             check::CheckState::Fail,
             Some(format!("failed to read `{}`: {}", path, err)),
@@ -103,8 +103,12 @@ pub fn openssh_kex_pqc(content: &str) -> Result<(), String> {
     }
 }
 
-fn backend_result(path: &str, check: fn(&str) -> Result<(), String>) -> check::CheckReturn {
-    let content = match read_backend(path) {
+fn backend_result(
+    ctx: &Ctx,
+    path: &str,
+    check: fn(&str) -> Result<(), String>,
+) -> check::CheckReturn {
+    let content = match read_backend(ctx, path) {
         Ok(c) => c,
         Err(err) => return err,
     };
@@ -115,13 +119,13 @@ fn backend_result(path: &str, check: fn(&str) -> Result<(), String>) -> check::C
 }
 
 /// Check that the policy offers an ML-KEM hybrid TLS key exchange group.
-pub fn check_policy_tls_pqc() -> check::CheckReturn {
-    backend_result(OPENSSL_BACKEND, openssl_groups_pqc)
+pub fn check_policy_tls_pqc(ctx: &Ctx) -> check::CheckReturn {
+    backend_result(ctx, OPENSSL_BACKEND, openssl_groups_pqc)
 }
 
 /// Check that the policy offers a post-quantum hybrid SSH key exchange.
-pub fn check_policy_ssh_pqc() -> check::CheckReturn {
-    backend_result(OPENSSH_BACKEND, openssh_kex_pqc)
+pub fn check_policy_ssh_pqc(ctx: &Ctx) -> check::CheckReturn {
+    backend_result(ctx, OPENSSH_BACKEND, openssh_kex_pqc)
 }
 
 #[cfg(test)]

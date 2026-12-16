@@ -1,11 +1,11 @@
+use raudit_core::Ctx;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use raudit_core::{check, log_debug};
 
 const OSRELEASE_PATH: &str = "/proc/sys/kernel/osrelease";
@@ -78,11 +78,11 @@ struct InstallDirective {
 ///
 /// kmod sorts the files of every directory by name, and ignores a file whose
 /// name was already found in a directory with a higher precedence.
-fn get_modprobe_config_paths() -> Vec<PathBuf> {
+fn get_modprobe_config_paths(ctx: &Ctx) -> Vec<PathBuf> {
     let mut files: Vec<(String, usize, PathBuf)> = Vec::new();
 
     for (precedence, dir) in MODPROBE_DIRS.iter().enumerate() {
-        let Ok(entries) = rootfs::read_dir(dir) else {
+        let Ok(entries) = ctx.read_dir(dir) else {
             continue;
         };
 
@@ -95,7 +95,7 @@ fn get_modprobe_config_paths() -> Vec<PathBuf> {
             }
 
             let path = entry.path();
-            if path.rooted().is_dir() {
+            if path.rooted(ctx).is_dir() {
                 continue;
             }
 
@@ -148,23 +148,23 @@ fn parse_modprobe(content: &str) -> ModprobeConfig {
 }
 
 /// Get modprobe configuration by reading files.
-fn get_modprobe_config() -> Result<ModprobeConfig, String> {
-    Ok(get_modprobe_config_paths()
+fn get_modprobe_config(ctx: &Ctx) -> Result<ModprobeConfig, String> {
+    Ok(get_modprobe_config_paths(ctx)
         .into_iter()
-        .flat_map(rootfs::read_to_string)
+        .flat_map(|path| ctx.read_to_string(path))
         .flat_map(|content| parse_modprobe(&content))
         .collect())
 }
 
 /// Init modprobe configuration by reading files.
-fn init_modprobe_config() {
-    MODPROBE_CONFIG.init(get_modprobe_config);
+fn init_modprobe_config(ctx: &Ctx) {
+    MODPROBE_CONFIG.init(ctx, || get_modprobe_config(ctx));
 }
 
 /// Get modprobe blacklisted modules from modprobe config.
-fn get_modprobe_blacklist() -> Result<ModprobeBlacklist, String> {
+fn get_modprobe_blacklist(ctx: &Ctx) -> Result<ModprobeBlacklist, String> {
     Ok(MODPROBE_CONFIG
-        .try_get()?
+        .try_get(ctx)?
         .iter()
         .filter(|directive| directive.cmd == "blacklist")
         .map(|directive| directive.module.clone())
@@ -172,14 +172,14 @@ fn get_modprobe_blacklist() -> Result<ModprobeBlacklist, String> {
 }
 
 /// Get modprobe blacklisted modules from modprobe config.
-fn init_modprobe_blacklist() {
-    MODPROBE_BLACKLIST.init(get_modprobe_blacklist);
+fn init_modprobe_blacklist(ctx: &Ctx) {
+    MODPROBE_BLACKLIST.init(ctx, || get_modprobe_blacklist(ctx));
 }
 
 /// Get modprobe `install` directives from modprobe config.
-fn get_modprobe_disabled() -> Result<ModprobeDisabled, String> {
+fn get_modprobe_disabled(ctx: &Ctx) -> Result<ModprobeDisabled, String> {
     Ok(MODPROBE_CONFIG
-        .try_get()?
+        .try_get(ctx)?
         .iter()
         .filter(|directive| directive.cmd == "install")
         .map(|directive| InstallDirective {
@@ -190,8 +190,8 @@ fn get_modprobe_disabled() -> Result<ModprobeDisabled, String> {
 }
 
 /// Init modprobe disabled modules from modprobe config.
-fn init_modprobe_disabled() {
-    MODPROBE_DISABLED.init(get_modprobe_disabled);
+fn init_modprobe_disabled(ctx: &Ctx) {
+    MODPROBE_DISABLED.init(ctx, || get_modprobe_disabled(ctx));
 }
 
 /// Parse the content of `/proc/modules` to extract module names.
@@ -204,15 +204,16 @@ fn parse_proc_modules(proc_modules: &str) -> LoadedModules {
 }
 
 /// Init currently loaded kernel modules by reading `/proc/modules`.
-fn get_loaded_modules() -> Result<LoadedModules, String> {
-    let content = rootfs::read_to_string("/proc/modules")
+fn get_loaded_modules(ctx: &Ctx) -> Result<LoadedModules, String> {
+    let content = ctx
+        .read_to_string("/proc/modules")
         .map_err(|err| format!("failed to open /proc/modules: {}", err))?;
     Ok(parse_proc_modules(&content))
 }
 
 /// Init currently loaded kernel modules by reading `/proc/modules`.
-fn init_loaded_modules() {
-    LOADED_MODULES.init(get_loaded_modules);
+fn init_loaded_modules(ctx: &Ctx) {
+    LOADED_MODULES.init(ctx, || get_loaded_modules(ctx));
 }
 
 /// Normalize a module name, kernel module names always use `_` but file names
@@ -250,8 +251,9 @@ fn parse_available_modules(content: &str) -> AvailableModules {
 
 /// Read the module names of `/lib/modules/$(uname -r)/<name>` line by line,
 /// the file (~1 MB for `modules.dep`) is never held in memory.
-fn read_modules_file(name: &str) -> Result<AvailableModules, String> {
-    let kernel_release = rootfs::read_to_string(OSRELEASE_PATH)
+fn read_modules_file(ctx: &Ctx, name: &str) -> Result<AvailableModules, String> {
+    let kernel_release = ctx
+        .read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to open {}: {}", OSRELEASE_PATH, err))?
         .trim()
         .to_string();
@@ -263,12 +265,13 @@ fn read_modules_file(name: &str) -> Result<AvailableModules, String> {
         )
     };
 
-    let file = rootfs::open(
-        PathBuf::from("/lib/modules")
-            .join(&kernel_release)
-            .join(name),
-    )
-    .map_err(fail)?;
+    let file = ctx
+        .open(
+            PathBuf::from("/lib/modules")
+                .join(&kernel_release)
+                .join(name),
+        )
+        .map_err(fail)?;
     let mut reader = BufReader::new(file);
 
     let mut modules = AvailableModules::new();
@@ -285,33 +288,33 @@ fn read_modules_file(name: &str) -> Result<AvailableModules, String> {
 
 /// Get available kernel modules for the running kernel by reading
 /// `/lib/modules/$(uname -r)/modules.dep`.
-fn get_available_modules() -> Result<AvailableModules, String> {
-    read_modules_file("modules.dep")
+fn get_available_modules(ctx: &Ctx) -> Result<AvailableModules, String> {
+    read_modules_file(ctx, "modules.dep")
 }
 
 /// Init available kernel modules for the running kernel.
-fn init_available_modules() {
-    AVAILABLE_MODULES.init(get_available_modules);
+fn init_available_modules(ctx: &Ctx) {
+    AVAILABLE_MODULES.init(ctx, || get_available_modules(ctx));
 }
 
 /// Get compiled-in kernel modules by reading `modules.builtin`.
-fn get_compiled_in_modules() -> Result<CompiledInModules, String> {
-    read_modules_file("modules.builtin")
+fn get_compiled_in_modules(ctx: &Ctx) -> Result<CompiledInModules, String> {
+    read_modules_file(ctx, "modules.builtin")
 }
 
 /// Init compiled-in kernel modules for the running kernel.
-fn init_compiled_in_modules() {
-    COMPILED_IN_MODULES.init(get_compiled_in_modules);
+fn init_compiled_in_modules(ctx: &Ctx) {
+    COMPILED_IN_MODULES.init(ctx, || get_compiled_in_modules(ctx));
 }
 
 /// Init modprobe configuration, disabled and blacklist.
-pub fn init_modprobe() {
-    init_modprobe_config();
-    init_modprobe_disabled();
-    init_modprobe_blacklist();
-    init_loaded_modules();
-    init_available_modules();
-    init_compiled_in_modules();
+pub fn init_modprobe(ctx: &Ctx) {
+    init_modprobe_config(ctx);
+    init_modprobe_disabled(ctx);
+    init_modprobe_blacklist(ctx);
+    init_loaded_modules(ctx);
+    init_available_modules(ctx);
+    init_compiled_in_modules(ctx);
 
     log_debug!("initialized modprobe");
 }
@@ -326,12 +329,12 @@ pub fn init_modprobe() {
 ///
 /// `action` is the verb used in the compiled-in failure message, `blacklist` or
 /// `disable`.
-fn check_module_state(module: &str, action: &str) -> Option<check::CheckReturn> {
+fn check_module_state(ctx: &Ctx, module: &str, action: &str) -> Option<check::CheckReturn> {
     let module = normalize_module_name(module);
 
     match (
-        COMPILED_IN_MODULES.get().map(|m| m.contains(&*module)),
-        AVAILABLE_MODULES.get().map(|m| m.contains(&*module)),
+        COMPILED_IN_MODULES.get(ctx).map(|m| m.contains(&*module)),
+        AVAILABLE_MODULES.get(ctx).map(|m| m.contains(&*module)),
     ) {
         // a compiled-in module is always active, it cannot be blacklisted nor
         // disabled
@@ -423,17 +426,17 @@ fn install_command_blocks(command: &str) -> bool {
 }
 
 /// Ensure that kernel module is blacklisted.
-pub fn check_module_blacklist(module: &str) -> check::CheckReturn {
-    if let Some(result) = check_module_state(module, "blacklist") {
+pub fn check_module_blacklist(ctx: &Ctx, module: &str) -> check::CheckReturn {
+    if let Some(result) = check_module_state(ctx, module, "blacklist") {
         return result;
     }
 
-    let m_blacklist = match MODPROBE_BLACKLIST.get() {
+    let m_blacklist = match MODPROBE_BLACKLIST.get(ctx) {
         Ok(m_blacklist) => m_blacklist,
         Err(warning) => return warning,
     };
 
-    let loaded = match LOADED_MODULES.get() {
+    let loaded = match LOADED_MODULES.get(ctx) {
         Ok(loaded) => loaded,
         Err(warning) => return warning,
     };
@@ -457,17 +460,17 @@ pub fn check_module_blacklist(module: &str) -> check::CheckReturn {
 }
 
 /// Ensure that kernel module is disabled.
-pub fn check_module_disabled(module: &str) -> check::CheckReturn {
-    if let Some(result) = check_module_state(module, "disable") {
+pub fn check_module_disabled(ctx: &Ctx, module: &str) -> check::CheckReturn {
+    if let Some(result) = check_module_state(ctx, module, "disable") {
         return result;
     }
 
-    let m_disabled = match MODPROBE_DISABLED.get() {
+    let m_disabled = match MODPROBE_DISABLED.get(ctx) {
         Ok(m_disabled) => m_disabled,
         Err(warning) => return warning,
     };
 
-    let loaded = match LOADED_MODULES.get() {
+    let loaded = match LOADED_MODULES.get(ctx) {
         Ok(loaded) => loaded,
         Err(warning) => return warning,
     };

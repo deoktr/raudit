@@ -1,27 +1,15 @@
 use flate2::read::GzDecoder;
+use raudit_core::Ctx;
 
 use std::borrow::Cow;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
+use raudit_core::Rooted;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use raudit_core::{check, log_debug, log_error};
 
 const OSRELEASE_PATH: &str = "/proc/sys/kernel/osrelease";
-
-/// Options the registered checks query, only those are kept when parsing the
-/// build config, ~150 of its ~10k options. All of them are kept when empty.
-static WANTED_OPTIONS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-
-/// Declare an option a check will query, call it when registering the check:
-/// the build config is parsed once, at the first check that needs it, and
-/// options nobody declared are dropped.
-pub fn want(option: &'static str) {
-    WANTED_OPTIONS.lock().unwrap().push(option);
-}
 
 static KERNEL_BUILD_CONFIG: State<KernelBuildConfig> = State::new("kernel build config");
 
@@ -31,22 +19,24 @@ static KERNEL_BUILD_CONFIG: State<KernelBuildConfig> = State::new("kernel build 
 /// Sorted by key for binary search: a few thousand entries are kept, a hash map
 /// would double their footprint with its spare capacity.
 #[derive(Default)]
-struct KernelBuildConfig(Vec<(Box<str>, Cow<'static, str>)>);
+struct KernelBuildConfig {
+    options: Vec<(Box<str>, Cow<'static, str>)>,
+    /// Options kept when parsing, empty when all of them were.
+    wanted: Vec<&'static str>,
+}
 
 impl KernelBuildConfig {
     fn get(&self, key: &str) -> Option<&Cow<'static, str>> {
-        let wanted = WANTED_OPTIONS.lock().unwrap();
-        if !wanted.is_empty() && !wanted.contains(&key) {
+        if !self.wanted.is_empty() && self.wanted.binary_search(&key).is_err() {
             log_error!(
-                "kernel build option `{key}` queried but not declared with `kconfig::want`, it was not parsed"
+                "kernel build option `{key}` queried but not declared with `Registry::want`, it was not parsed"
             );
         }
-        drop(wanted);
 
-        self.0
+        self.options
             .binary_search_by(|(k, _)| (**k).cmp(key))
             .ok()
-            .map(|idx| &self.0[idx].1)
+            .map(|idx| &self.options[idx].1)
     }
 
     #[cfg(test)]
@@ -56,7 +46,7 @@ impl KernelBuildConfig {
 
     #[cfg(test)]
     fn len(&self) -> usize {
-        self.0.len()
+        self.options.len()
     }
 }
 
@@ -64,16 +54,17 @@ impl KernelBuildConfig {
 const NOT_SET: &str = "is not set";
 
 /// Skip a check when the running kernel's build config is not available.
-pub fn skip_no_kbuild_config() -> bool {
-    match get_kernel_build_config_paths() {
-        Ok(paths) => !paths.iter().any(|path| path.rooted().is_file()),
+pub fn skip_no_kbuild_config(ctx: &Ctx) -> bool {
+    match get_kernel_build_config_paths(ctx) {
+        Ok(paths) => !paths.iter().any(|path| path.rooted(ctx).is_file()),
         Err(_) => true,
     }
 }
 
 /// Get the running kernel release from `/proc/sys/kernel/osrelease`.
-fn get_kernel_release() -> Result<String, String> {
-    let content = rootfs::read_to_string(OSRELEASE_PATH)
+fn get_kernel_release(ctx: &Ctx) -> Result<String, String> {
+    let content = ctx
+        .read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", OSRELEASE_PATH, err))?;
     Ok(content.trim().to_string())
 }
@@ -85,8 +76,8 @@ fn get_kernel_release() -> Result<String, String> {
 /// - `/proc/config.gz` present if the kernel had `CONFIG_IKCONFIG_PROC=y`
 ///
 /// [view_kernel_conf](https://docs.rockylinux.org/gemstones/core/view_kernel_conf/)
-fn get_kernel_build_config_paths() -> Result<Vec<PathBuf>, String> {
-    let kernel_version = get_kernel_release()?;
+fn get_kernel_build_config_paths(ctx: &Ctx) -> Result<Vec<PathBuf>, String> {
+    let kernel_version = get_kernel_release(ctx)?;
 
     Ok(vec![
         PathBuf::from("/lib/modules")
@@ -99,13 +90,12 @@ fn get_kernel_build_config_paths() -> Result<Vec<PathBuf>, String> {
 
 /// Read and parse a kernel build configuration file, gunzipping it when
 /// needed. The file is streamed, it is never held in memory as a whole.
-fn read_kernel_build_config(path: &Path) -> Result<KernelBuildConfig, String> {
-    let file =
-        rootfs::open(path).map_err(|err| format!("failed to open {}: {}", path.display(), err))?;
+fn read_kernel_build_config(ctx: &Ctx, path: &Path) -> Result<KernelBuildConfig, String> {
+    let file = ctx
+        .open(path)
+        .map_err(|err| format!("failed to open {}: {}", path.display(), err))?;
 
-    let mut wanted = WANTED_OPTIONS.lock().unwrap().clone();
-    wanted.sort_unstable();
-    wanted.dedup();
+    let wanted = ctx.wanted();
     let keep = |key: &str| wanted.is_empty() || wanted.binary_search(&key).is_ok();
 
     let config = if path.extension().is_some_and(|ext| ext == "gz") {
@@ -114,7 +104,10 @@ fn read_kernel_build_config(path: &Path) -> Result<KernelBuildConfig, String> {
         parse_kernel_build_config(BufReader::new(file), keep)
     };
 
-    config.map_err(|err| format!("failed to read `{}`: {}", path.display(), err))
+    let mut config =
+        config.map_err(|err| format!("failed to read `{}`: {}", path.display(), err))?;
+    config.wanted = wanted.to_vec();
+    Ok(config)
 }
 
 /// Option value, the common ones are static to avoid an allocation per option.
@@ -166,16 +159,19 @@ fn parse_kernel_build_config(
     options.sort_by(|(a, _), (b, _)| a.cmp(b));
     options.dedup_by(|(a, _), (b, _)| a == b);
     options.shrink_to_fit();
-    Ok(KernelBuildConfig(options))
+    Ok(KernelBuildConfig {
+        options,
+        wanted: Vec::new(),
+    })
 }
 
 /// Get kernel build configuration from the first readable source of
 /// [get_kernel_build_config_paths].
-fn get_kernel_build_config() -> Result<KernelBuildConfig, String> {
+fn get_kernel_build_config(ctx: &Ctx) -> Result<KernelBuildConfig, String> {
     let mut errors: Vec<String> = Vec::new();
 
-    for path in get_kernel_build_config_paths()? {
-        match read_kernel_build_config(&path) {
+    for path in get_kernel_build_config_paths(ctx)? {
+        match read_kernel_build_config(ctx, &path) {
             Ok(config) => {
                 log_debug!("kernel build config read from {}", path.display());
                 return Ok(config);
@@ -194,14 +190,14 @@ fn get_kernel_build_config() -> Result<KernelBuildConfig, String> {
 /// [get_kernel_build_config_paths].
 ///
 /// [view_kernel_conf](https://docs.rockylinux.org/gemstones/core/view_kernel_conf/)
-pub fn init_kernel_build_config() {
-    KERNEL_BUILD_CONFIG.init(get_kernel_build_config);
+pub fn init_kernel_build_config(ctx: &Ctx) {
+    KERNEL_BUILD_CONFIG.init(ctx, || get_kernel_build_config(ctx));
 }
 
 /// Whether a kernel build option is enabled (`y` or `m`), `None` when the
 /// build config is not available or does not carry the option.
-pub fn option_enabled(param: &str) -> Option<bool> {
-    let config = KERNEL_BUILD_CONFIG.try_get().ok()?;
+pub fn option_enabled(ctx: &Ctx, param: &str) -> Option<bool> {
+    let config = KERNEL_BUILD_CONFIG.try_get(ctx).ok()?;
     config.get(param).map(|val| val == "y" || val == "m")
 }
 
@@ -211,8 +207,8 @@ pub fn option_enabled(param: &str) -> Option<bool> {
 /// 0 = warning
 /// 1 = pass
 /// 2 = fail
-fn option_is_set(param: &str, missing: u8) -> check::CheckReturn {
-    KERNEL_BUILD_CONFIG.with(|config| match config.get(param) {
+fn option_is_set(ctx: &Ctx, param: &str, missing: u8) -> check::CheckReturn {
+    KERNEL_BUILD_CONFIG.with(ctx, |config| match config.get(param) {
         Some(val) => {
             if val != "is not set" {
                 (check::CheckState::Pass, None)
@@ -235,13 +231,13 @@ fn option_is_set(param: &str, missing: u8) -> check::CheckReturn {
 }
 
 /// Ensure kernel build parameter is set.
-pub fn check_option_is_set(param: &str) -> check::CheckReturn {
-    option_is_set(param, 0)
+pub fn check_option_is_set(ctx: &Ctx, param: &str) -> check::CheckReturn {
+    option_is_set(ctx, param, 0)
 }
 
 /// Ensure kernel build parameter is set fail on missing.
-pub fn check_option_is_set_not_missing(param: &str) -> check::CheckReturn {
-    option_is_set(param, 2)
+pub fn check_option_is_set_not_missing(ctx: &Ctx, param: &str) -> check::CheckReturn {
+    option_is_set(ctx, param, 2)
 }
 
 /// Ensure kernel parameter is not set.
@@ -250,8 +246,8 @@ pub fn check_option_is_set_not_missing(param: &str) -> check::CheckReturn {
 /// 0 = warning
 /// 1 = pass
 /// 2 = fail
-fn option_is_not_set(param: &str, missing: u8) -> check::CheckReturn {
-    KERNEL_BUILD_CONFIG.with(|config| match config.get(param) {
+fn option_is_not_set(ctx: &Ctx, param: &str, missing: u8) -> check::CheckReturn {
+    KERNEL_BUILD_CONFIG.with(ctx, |config| match config.get(param) {
         Some(val) => {
             if val == "is not set" {
                 (check::CheckState::Pass, None)
@@ -274,18 +270,18 @@ fn option_is_not_set(param: &str, missing: u8) -> check::CheckReturn {
 }
 
 /// Ensure kernel parameter is not set.
-pub fn check_option_is_not_set(param: &str) -> check::CheckReturn {
-    option_is_not_set(param, 0)
+pub fn check_option_is_not_set(ctx: &Ctx, param: &str) -> check::CheckReturn {
+    option_is_not_set(ctx, param, 0)
 }
 
 /// Ensure kernel parameter is not set but can be missing.
-pub fn check_option_is_not_set_or_missing(param: &str) -> check::CheckReturn {
-    option_is_not_set(param, 1)
+pub fn check_option_is_not_set_or_missing(ctx: &Ctx, param: &str) -> check::CheckReturn {
+    option_is_not_set(ctx, param, 1)
 }
 
 /// Ensure a kernel build option carries an exact value.
-pub fn check_option_value(param: &str, expected: &str) -> check::CheckReturn {
-    KERNEL_BUILD_CONFIG.with(|config| match config.get(param) {
+pub fn check_option_value(ctx: &Ctx, param: &str, expected: &str) -> check::CheckReturn {
+    KERNEL_BUILD_CONFIG.with(ctx, |config| match config.get(param) {
         None => (
             check::CheckState::Warning,
             Some("param not present".to_string()),
@@ -302,8 +298,8 @@ pub fn check_option_value(param: &str, expected: &str) -> check::CheckReturn {
 }
 
 /// Ensure a kernel build option value contains at least one of `needles`.
-pub fn check_option_value_contains(param: &str, needles: &[&str]) -> check::CheckReturn {
-    KERNEL_BUILD_CONFIG.with(|config| option_value_contains(config, param, needles))
+pub fn check_option_value_contains(ctx: &Ctx, param: &str, needles: &[&str]) -> check::CheckReturn {
+    KERNEL_BUILD_CONFIG.with(ctx, |config| option_value_contains(config, param, needles))
 }
 
 /// Look for one of `needles` in the value of an option of the build config.

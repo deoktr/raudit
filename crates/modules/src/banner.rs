@@ -1,7 +1,7 @@
 //! Login banners: `/etc/issue`, `/etc/issue.net` and `/etc/motd`.
 
+use raudit_core::Ctx;
 use raudit_core::check;
-use raudit_core::rootfs;
 
 pub const ISSUE_PATH: &str = "/etc/issue";
 pub const ISSUE_NET_PATH: &str = "/etc/issue.net";
@@ -14,9 +14,9 @@ const OS_RELEASE_PATHS: &[&str] = &["/etc/os-release", "/usr/lib/os-release"];
 const ESCAPES: &[&str] = &["\\m", "\\r", "\\s", "\\v"];
 
 /// `ID` of `os-release` (`ubuntu`, `debian`, `rhel`...), without quotes.
-fn os_id() -> Option<String> {
+fn os_id(ctx: &Ctx) -> Option<String> {
     OS_RELEASE_PATHS.iter().find_map(|path| {
-        let content = rootfs::read_to_string(path).ok()?;
+        let content = ctx.read_to_string(path).ok()?;
         parse_os_id(&content)
     })
 }
@@ -62,8 +62,8 @@ fn contains_word(haystack: &str, word: &str) -> bool {
 
 /// Ensure a banner file does not disclose the system: no `\m`, `\r`, `\s`,
 /// `\v` escape and no OS name. A missing file discloses nothing.
-pub fn check_no_system_info(path: &str) -> check::CheckReturn {
-    let content = match rootfs::read_to_string(path) {
+pub fn check_no_system_info(ctx: &Ctx, path: &str) -> check::CheckReturn {
+    let content = match ctx.read_to_string(path) {
         Ok(content) => content,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
             return (
@@ -78,7 +78,7 @@ pub fn check_no_system_info(path: &str) -> check::CheckReturn {
             );
         }
     };
-    let found = disclosed(&content, os_id().as_deref());
+    let found = disclosed(&content, os_id(ctx).as_deref());
     if found.is_empty() {
         (check::CheckState::Pass, None)
     } else {

@@ -1,8 +1,8 @@
+use raudit_core::Ctx;
 use std::path::PathBuf;
 
+use raudit_core::Rooted;
 use raudit_core::check;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 const PROFILE_PATH: &str = "/etc/profile";
 const PROFILE_D_PATH: &str = "/etc/profile.d";
@@ -19,15 +19,15 @@ pub const SHELLS_PATH: &str = "/etc/shells";
 /// ```
 ///
 /// <https://wiki.archlinux.org/title/Security#Automatic_logout>
-pub fn check_shell_timeout() -> check::CheckReturn {
+pub fn check_shell_timeout(ctx: &Ctx) -> check::CheckReturn {
     let mut paths = vec![PathBuf::from(PROFILE_PATH)];
-    match rootfs::read_dir(PROFILE_D_PATH) {
+    match ctx.read_dir(PROFILE_D_PATH) {
         Ok(entries) => {
             paths.extend(
                 entries
                     .filter_map(|entry| entry.ok())
                     .map(|entry| entry.path())
-                    .filter(|path| path.rooted().is_file()),
+                    .filter(|path| path.rooted(ctx).is_file()),
             );
         }
         Err(err) if err.kind() != std::io::ErrorKind::NotFound => {
@@ -40,7 +40,10 @@ pub fn check_shell_timeout() -> check::CheckReturn {
     }
 
     for path in paths {
-        if rootfs::read_to_string(&path).is_ok_and(|content| has_readonly_tmout(&content)) {
+        if ctx
+            .read_to_string(&path)
+            .is_ok_and(|content| has_readonly_tmout(&content))
+        {
             return (check::CheckState::Pass, None);
         }
     }
@@ -76,8 +79,8 @@ fn parse_shells(content: &str) -> Vec<&str> {
 }
 
 /// Ensure `nologin` is not listed in `/etc/shells` as a valid login shell.
-pub fn check_shells_no_nologin() -> check::CheckReturn {
-    let content = match rootfs::read_to_string(SHELLS_PATH) {
+pub fn check_shells_no_nologin(ctx: &Ctx) -> check::CheckReturn {
+    let content = match ctx.read_to_string(SHELLS_PATH) {
         Ok(content) => content,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
             return (

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/cli", "crates/core", "crates/modules", "crates/rules", "xtask"]
+members = ["crates/cli", "crates/core", "crates/modules", "crates/raudit", "crates/rules", "xtask"]
 default-members = ["crates/cli"]
 resolver = "3"
 
@@ -14,9 +14,11 @@ repository = "https://github.com/deoktr/raudit"
 raudit-core = { path = "crates/core" }
 raudit-modules = { path = "crates/modules" }
 raudit-rules = { path = "crates/rules" }
+raudit = { path = "crates/raudit" }
 
 flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
 libc = "0.2"
+log = "0.4"
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.141"
 

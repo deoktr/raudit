@@ -1,0 +1,17 @@
+# id  status  reason (why the check does not pass)
+SQD_001  fail
+SQD_002  fail
+SQD_003  fail
+SQD_004  fail
+SQD_005  fail
+SQD_006  fail
+SQD_007  fail
+SQD_008  fail
+SQD_009  fail
+SQD_010  fail
+SQD_011  fail
+SQD_012  fail
+SQD_013  fail
+SQD_014  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM
+SQD_015  fail
+SQD_016  fail

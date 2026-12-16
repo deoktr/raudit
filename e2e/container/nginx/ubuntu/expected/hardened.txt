@@ -1,0 +1,11 @@
+# id  status  reason (why the check does not pass)
+NGX_001  pass
+NGX_002  pass
+NGX_003  pass
+NGX_005  pass
+NGX_006  pass
+NGX_007  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM
+NGX_008  pass
+NGX_009  fail     no ssl_ecdh_curve, Ubuntu 24.04 OpenSSL 3.0 defaults have no ML-KEM
+NGX_010  pass
+NGX_011  pass

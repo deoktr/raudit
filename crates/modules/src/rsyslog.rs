@@ -4,11 +4,11 @@
 //! includes on every distribution, legacy (`$Directive`) and RainerScript
 //! (`module(...)`, `input(...)`, `action(...)`) syntax.
 
+use raudit_core::Ctx;
 use std::path::PathBuf;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::utils;
 
@@ -24,8 +24,8 @@ pub struct Config {
 }
 
 /// Skip when rsyslog is not installed.
-pub fn skip_no_rsyslog() -> bool {
-    rootfs::metadata(MAIN_CONF).is_err()
+pub fn skip_no_rsyslog(ctx: &Ctx) -> bool {
+    ctx.metadata(MAIN_CONF).is_err()
 }
 
 /// Lines of a configuration without comments and empty lines.
@@ -38,9 +38,9 @@ pub fn parse_config(content: &str) -> Vec<String> {
         .collect()
 }
 
-fn read_config() -> Result<Config, String> {
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
     let mut files = vec![PathBuf::from(MAIN_CONF)];
-    if let Ok(entries) = rootfs::read_dir(DROPIN_DIR) {
+    if let Ok(entries) = ctx.read_dir(DROPIN_DIR) {
         let mut dropins: Vec<PathBuf> = entries
             .filter_map(Result::ok)
             .map(|e| e.path())
@@ -51,7 +51,8 @@ fn read_config() -> Result<Config, String> {
     }
     let mut config = Config::default();
     for file in files {
-        let content = rootfs::read_to_string(&file)
+        let content = ctx
+            .read_to_string(&file)
             .map_err(|err| format!("failed to read `{}`: {}", file.display(), err))?;
         config.lines.extend(parse_config(&content));
     }
@@ -59,13 +60,13 @@ fn read_config() -> Result<Config, String> {
 }
 
 /// Init the rsyslog configuration.
-pub fn init_rsyslog_config() {
-    RSYSLOG_CONFIG.init(read_config);
+pub fn init_rsyslog_config(ctx: &Ctx) {
+    RSYSLOG_CONFIG.init(ctx, || read_config(ctx));
 }
 
 /// Check that the rsyslog service is enabled at boot.
-pub fn check_enabled() -> check::CheckReturn {
-    utils::pass_or_fail(utils::service_enabled("rsyslog"), || {
+pub fn check_enabled(ctx: &Ctx) -> check::CheckReturn {
+    utils::pass_or_fail(utils::service_enabled(ctx, "rsyslog"), || {
         "`rsyslog` service is not enabled".to_string()
     })
 }
@@ -148,8 +149,8 @@ pub fn file_create_modes(lines: &[String]) -> Vec<String> {
 
 /// Check that log files are created with mode 0640 or stricter, the
 /// default is 0644.
-pub fn check_file_create_mode() -> check::CheckReturn {
-    RSYSLOG_CONFIG.with(|config| {
+pub fn check_file_create_mode(ctx: &Ctx) -> check::CheckReturn {
+    RSYSLOG_CONFIG.with(ctx, |config| {
         let modes = file_create_modes(&config.lines);
         if modes.is_empty() {
             return utils::pass_or_fail(false, || {
@@ -183,8 +184,8 @@ pub fn is_remote_forward(line: &str) -> bool {
 }
 
 /// Check that logs are sent to a remote log server.
-pub fn check_remote_forwarding() -> check::CheckReturn {
-    RSYSLOG_CONFIG.with(|config| {
+pub fn check_remote_forwarding(ctx: &Ctx) -> check::CheckReturn {
+    RSYSLOG_CONFIG.with(ctx, |config| {
         utils::pass_or_fail(config.lines.iter().any(|l| is_remote_forward(l)), || {
             "no remote forwarding rule (`*.* @@loghost` or `action(type=\"omfwd\" ...)`)"
                 .to_string()
@@ -210,8 +211,8 @@ pub fn network_inputs(lines: &[String]) -> Vec<String> {
 }
 
 /// Check that rsyslog does not accept logs from the network.
-pub fn check_no_network_input() -> check::CheckReturn {
-    RSYSLOG_CONFIG.with(|config| {
+pub fn check_no_network_input(ctx: &Ctx) -> check::CheckReturn {
+    RSYSLOG_CONFIG.with(ctx, |config| {
         let inputs = network_inputs(&config.lines);
         utils::pass_or_fail(inputs.is_empty(), || {
             format!(

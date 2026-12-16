@@ -299,6 +299,48 @@ Options:
 > explains how selection flags combine, and what tags, filters and severities
 > are.
 
+## Using rAudit as a library
+
+The `raudit` crate runs audits from your own program, for example an agent
+auditing the host on a schedule and sending the OCSF findings to a server. It is
+a plain library: no runtime files, no global state, no output on stdout or
+stderr, and it builds statically for `x86_64-unknown-linux-musl`.
+
+```toml
+[dependencies]
+raudit = { git = "https://github.com/deoktr/raudit" }
+```
+
+```rust
+use raudit::{Audit, Severity, Status, TagSelector};
+
+let audit = Audit::builder()
+    .root("/")                                   // default, the running host
+    .tags(TagSelector::parse("ssh,sysctl+server")?)
+    .exclude_ids(["SSH_0"])
+    .min_severity(Severity::Medium)
+    .build()?;
+
+// every run audits the system again, from scratch
+let report = audit.run();
+let failed = report.findings().iter().filter(|f| f.status() == Status::Fail).count();
+let ocsf_json = report.to_ocsf_json(started_ms, &hostname)?; // same as `raudit --format json`
+let html = report.to_html(started_ms, &hostname);
+```
+
+- Several audits, with different roots or selections, can run in the same
+  process, one after the other or concurrently: each run keeps the state it
+  collects (parsed files, command outputs) to itself.
+- Messages go through the [`log`](https://docs.rs/log) facade, install a logger
+  to see them.
+- `raudit::available_tags()`, `available_id_prefixes()` and
+  `available_variants()` list the selection vocabulary.
+- Only `raudit` follows semantic versioning, `raudit-core`, `raudit-modules` and
+  `raudit-rules` are internal.
+
+See [`crates/raudit/examples/embed.rs`](crates/raudit/examples/embed.rs), and
+`cargo doc -p raudit --open` for the API.
+
 ## Rules
 
 Default builtin rules are based on various sources including KSPP, CIS, STIG,
@@ -408,8 +450,10 @@ cargo run -- -h
 
 The project is a Cargo workspace:
 
-- `cli` (`raudit-cli`) command line entry point, builds the `raudit` binary.
-- `core` (`raudit-core`) check engine, reporting, configuration, logging.
+- `raudit` (`raudit`) the public library API, the only crate following semver.
+- `cli` (`raudit-cli`) command line entry point, builds the `raudit` binary on
+  top of the `raudit` crate only, owns all printing and colors.
+- `core` (`raudit-core`) check engine, run context, OCSF and HTML reporting.
 - `modules` (`raudit-modules`) host data collection, one module per subsystem.
 - `rules` (`raudit-rules`) the security checks, built on top of the modules.
 - `xtask` development tasks (`cargo xtask <task>`), never shipped.

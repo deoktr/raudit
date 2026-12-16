@@ -1,10 +1,10 @@
 //! Log files under `/var/log`.
 
+use raudit_core::Ctx;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use raudit_core::check;
-use raudit_core::rootfs;
 
 use crate::utils;
 
@@ -36,20 +36,20 @@ fn forbidden_bits(name: &str) -> u32 {
     }
 }
 
-fn walk(dir: &Path, depth: usize, out: &mut Vec<String>) {
+fn walk(ctx: &Ctx, dir: &Path, depth: usize, out: &mut Vec<String>) {
     if depth > 8 {
         return;
     }
-    let Ok(entries) = rootfs::read_dir(dir) else {
+    let Ok(entries) = ctx.read_dir(dir) else {
         return;
     };
     for entry in entries.filter_map(Result::ok) {
         let path = entry.path();
-        let Ok(meta) = rootfs::symlink_metadata(&path) else {
+        let Ok(meta) = ctx.symlink_metadata(&path) else {
             continue;
         };
         if meta.is_dir() {
-            walk(&path, depth + 1, out);
+            walk(ctx, &path, depth + 1, out);
         } else if meta.is_file() {
             let name = entry.file_name().to_string_lossy().into_owned();
             let mode = meta.mode() & 0o7777;
@@ -62,9 +62,9 @@ fn walk(dir: &Path, depth: usize, out: &mut Vec<String>) {
 
 /// Check that the log files are not readable by other users nor writable
 /// by the group.
-pub fn check_log_files_permissions() -> check::CheckReturn {
+pub fn check_log_files_permissions(ctx: &Ctx) -> check::CheckReturn {
     let mut weak = Vec::new();
-    walk(Path::new(LOG_DIR), 0, &mut weak);
+    walk(ctx, Path::new(LOG_DIR), 0, &mut weak);
     weak.sort();
     utils::pass_or_fail(weak.is_empty(), || {
         let extra = weak.len().saturating_sub(MAX_LISTED);
@@ -82,8 +82,8 @@ pub fn check_log_files_permissions() -> check::CheckReturn {
 }
 
 /// Check that logrotate is configured.
-pub fn check_logrotate_configured() -> check::CheckReturn {
-    utils::pass_or_fail(rootfs::metadata(LOGROTATE_CONF).is_ok(), || {
+pub fn check_logrotate_configured(ctx: &Ctx) -> check::CheckReturn {
+    utils::pass_or_fail(ctx.metadata(LOGROTATE_CONF).is_ok(), || {
         format!("`{}` is missing, logs are not rotated", LOGROTATE_CONF)
     })
 }

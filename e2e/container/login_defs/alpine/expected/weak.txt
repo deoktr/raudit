@@ -1,0 +1,14 @@
+# id  status  reason (why the check does not pass)
+LDF_001  warning  weak profile ships no /etc/login.defs
+LDF_002  warning  weak profile ships no /etc/login.defs
+LDF_003  warning  weak profile ships no /etc/login.defs
+LDF_004  warning  weak profile ships no /etc/login.defs
+LDF_005  warning  weak profile ships no /etc/login.defs
+LDF_006  warning  weak profile ships no /etc/login.defs
+LDF_007  warning  weak profile ships no /etc/login.defs
+LDF_008  warning  weak profile ships no /etc/login.defs
+LDF_009  warning  weak profile ships no /etc/login.defs
+LDF_010  warning  weak profile ships no /etc/login.defs
+LDF_011  warning  weak profile ships no /etc/login.defs
+LDF_012  warning  weak profile ships no /etc/login.defs
+LDF_013  warning  weak profile ships no /etc/login.defs

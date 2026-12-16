@@ -7,13 +7,13 @@
 //! metadata) are parsed, `cryptsetup` is not needed. Reading the header of a
 //! block device needs root.
 
+use raudit_core::Ctx;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use raudit_core::check::{self, State};
 use raudit_core::log_trace;
-use raudit_core::rootfs;
 
 use crate::mount::{self, Mount, unescape_octal};
 
@@ -124,16 +124,17 @@ fn dm_crypt_kind(uuid: &str) -> Option<String> {
 }
 
 /// Type of the dm-crypt device `dev` (`dm-0`).
-fn dev_crypt_kind(dev: &str) -> Option<String> {
+fn dev_crypt_kind(ctx: &Ctx, dev: &str) -> Option<String> {
     let path = Path::new(SYS_BLOCK_PATH).join(dev).join("dm/uuid");
-    let content = rootfs::read_to_string(path).ok()?;
+    let content = ctx.read_to_string(path).ok()?;
     dm_crypt_kind(&content)
 }
 
 /// Devices underneath `dev` in the block device stack.
-fn slaves(dev: &str) -> Vec<String> {
+fn slaves(ctx: &Ctx, dev: &str) -> Vec<String> {
     let path = Path::new(SYS_BLOCK_PATH).join(dev).join("slaves");
-    let mut names: Vec<String> = rootfs::read_dir(path)
+    let mut names: Vec<String> = ctx
+        .read_dir(path)
         .map(|entries| {
             entries
                 .flatten()
@@ -148,21 +149,26 @@ fn slaves(dev: &str) -> Vec<String> {
 /// Find the dm-crypt device backing `dev`, `dev` included, walking its
 /// slaves recursively (e.g. LVM on top of LUKS). `accept` filters on the
 /// dm-crypt type.
-fn find_crypt_device(dev: &str, depth: usize, accept: fn(&str) -> bool) -> Option<String> {
+fn find_crypt_device(
+    ctx: &Ctx,
+    dev: &str,
+    depth: usize,
+    accept: fn(&str) -> bool,
+) -> Option<String> {
     if depth > MAX_DEVICE_DEPTH {
         return None;
     }
 
-    if let Some(kind) = dev_crypt_kind(dev) {
+    if let Some(kind) = dev_crypt_kind(ctx, dev) {
         log_trace!("device {} is dm-crypt {}", dev, kind);
         if accept(&kind) {
             return Some(dev.to_string());
         }
     }
 
-    slaves(dev)
+    slaves(ctx, dev)
         .iter()
-        .find_map(|slave| find_crypt_device(slave, depth + 1, accept))
+        .find_map(|slave| find_crypt_device(ctx, slave, depth + 1, accept))
 }
 
 fn is_luks_kind(kind: &str) -> bool {
@@ -175,8 +181,8 @@ fn is_any_kind(_kind: &str) -> bool {
 
 /// Resolve a device path to its `/sys/block` name, following symlinks like
 /// `/dev/mapper/foo` to `/dev/dm-0`.
-fn resolve_device_name(source: &str) -> Option<String> {
-    let path = rootfs::canonicalize(source).ok()?;
+fn resolve_device_name(ctx: &Ctx, source: &str) -> Option<String> {
+    let path = ctx.canonicalize(source).ok()?;
     path.file_name()?.to_str().map(|name| name.to_string())
 }
 
@@ -347,9 +353,10 @@ fn parse_luks_header(
 }
 
 /// Read and parse the LUKS header at the start of the block device `dev`.
-fn read_luks_header(dev: &str) -> Result<LuksHeader, String> {
+fn read_luks_header(ctx: &Ctx, dev: &str) -> Result<LuksHeader, String> {
     let path = Path::new("/dev").join(dev);
-    let mut file = rootfs::open(&path)
+    let mut file = ctx
+        .open(&path)
         .map_err(|err| format!("failed to open `{}`: {}", path.display(), err))?;
 
     let mut start = Vec::with_capacity(LUKS2_BINARY_HEADER_SIZE);
@@ -371,15 +378,16 @@ fn read_luks_header(dev: &str) -> Result<LuksHeader, String> {
 
 /// Kernel name and dm-crypt type of the open dm-crypt devices, sorted by
 /// name.
-fn list_crypt_devices() -> Result<Vec<(String, String)>, String> {
-    let entries = rootfs::read_dir(SYS_BLOCK_PATH)
+fn list_crypt_devices(ctx: &Ctx) -> Result<Vec<(String, String)>, String> {
+    let entries = ctx
+        .read_dir(SYS_BLOCK_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", SYS_BLOCK_PATH, err))?;
 
     let mut devices: Vec<(String, String)> = entries
         .flatten()
         .filter_map(|e| {
             let name = e.file_name().to_str()?.to_string();
-            let kind = dev_crypt_kind(&name)?;
+            let kind = dev_crypt_kind(ctx, &name)?;
             Some((name, kind))
         })
         .collect();
@@ -388,22 +396,23 @@ fn list_crypt_devices() -> Result<Vec<(String, String)>, String> {
 }
 
 /// Collect the open dm-crypt devices.
-fn get_crypt_devices() -> Result<Vec<CryptDevice>, String> {
-    Ok(list_crypt_devices()?
+fn get_crypt_devices(ctx: &Ctx) -> Result<Vec<CryptDevice>, String> {
+    Ok(list_crypt_devices(ctx)?
         .into_iter()
         .map(|(name, kind)| {
-            let header = is_luks_kind(&kind).then(|| match slaves(&name).first() {
-                Some(backing) => read_luks_header(backing),
+            let header = is_luks_kind(&kind).then(|| match slaves(ctx, &name).first() {
+                Some(backing) => read_luks_header(ctx, backing),
                 None => Err("no backing device".to_string()),
             });
 
-            let discard_max_bytes = rootfs::read_to_string(
-                Path::new(SYS_BLOCK_PATH)
-                    .join(&name)
-                    .join("queue/discard_max_bytes"),
-            )
-            .ok()
-            .and_then(|value| value.trim().parse().ok());
+            let discard_max_bytes = ctx
+                .read_to_string(
+                    Path::new(SYS_BLOCK_PATH)
+                        .join(&name)
+                        .join("queue/discard_max_bytes"),
+                )
+                .ok()
+                .and_then(|value| value.trim().parse().ok());
 
             CryptDevice {
                 name,
@@ -416,32 +425,32 @@ fn get_crypt_devices() -> Result<Vec<CryptDevice>, String> {
 }
 
 /// Init the open dm-crypt devices and their LUKS headers.
-pub fn init_crypt_devices() {
-    CRYPT_DEVICES.init(get_crypt_devices);
+pub fn init_crypt_devices(ctx: &Ctx) {
+    CRYPT_DEVICES.init(ctx, || get_crypt_devices(ctx));
 }
 
 /// Skip when no LUKS device is open.
-pub fn skip_no_luks() -> bool {
-    list_crypt_devices()
+pub fn skip_no_luks(ctx: &Ctx) -> bool {
+    list_crypt_devices(ctx)
         .map(|devices| !devices.iter().any(|(_, kind)| is_luks_kind(kind)))
         .unwrap_or(true)
 }
 
 /// Skip when no dm-crypt device is open.
-pub fn skip_no_crypt() -> bool {
-    list_crypt_devices()
+pub fn skip_no_crypt(ctx: &Ctx) -> bool {
+    list_crypt_devices(ctx)
         .map(|devices| devices.is_empty())
         .unwrap_or(true)
 }
 
 /// Skip when there is no `/etc/crypttab`.
-pub fn skip_no_crypttab() -> bool {
-    rootfs::metadata(CRYPTTAB_PATH).is_err()
+pub fn skip_no_crypttab(ctx: &Ctx) -> bool {
+    ctx.metadata(CRYPTTAB_PATH).is_err()
 }
 
 /// Ensure the block device backing a mount target is encrypted with LUKS.
-pub fn check_luks_mount(target: &str) -> check::CheckReturn {
-    mount::with_mounts(|mounts| {
+pub fn check_luks_mount(ctx: &Ctx, target: &str) -> check::CheckReturn {
+    mount::with_mounts(ctx, |mounts| {
         let source = match mounts.iter().find(|mount| mount.target == target) {
             Some(mount) => &mount.source,
             None => {
@@ -452,7 +461,7 @@ pub fn check_luks_mount(target: &str) -> check::CheckReturn {
             }
         };
 
-        let dev = match resolve_device_name(source) {
+        let dev = match resolve_device_name(ctx, source) {
             Some(dev) => dev,
             None => {
                 return (
@@ -462,7 +471,7 @@ pub fn check_luks_mount(target: &str) -> check::CheckReturn {
             }
         };
 
-        match find_crypt_device(&dev, 0, is_luks_kind) {
+        match find_crypt_device(ctx, &dev, 0, is_luks_kind) {
             Some(luks) => (
                 check::CheckState::Pass,
                 Some(format!("`{}` encrypted by `/dev/{}`", source, luks)),
@@ -509,8 +518,8 @@ impl Findings {
 }
 
 /// Describe the dm-crypt device `dev`, e.g. `/dev/dm-0 (LUKS2)`.
-fn describe_crypt_device(dev: &str) -> String {
-    match dev_crypt_kind(dev) {
+fn describe_crypt_device(ctx: &Ctx, dev: &str) -> String {
+    match dev_crypt_kind(ctx, dev) {
         Some(kind) => format!("`/dev/{}` ({})", dev, kind),
         None => format!("`/dev/{}`", dev),
     }
@@ -518,8 +527,8 @@ fn describe_crypt_device(dev: &str) -> String {
 
 /// Ensure every filesystem on a disk is encrypted with LUKS, except the boot
 /// partitions.
-pub fn check_luks_all_mounts() -> check::CheckReturn {
-    mount::with_mounts(|mounts| {
+pub fn check_luks_all_mounts(ctx: &Ctx) -> check::CheckReturn {
+    mount::with_mounts(ctx, |mounts| {
         let mut failures = Vec::new();
         let mut warnings = Vec::new();
 
@@ -531,7 +540,7 @@ pub fn check_luks_all_mounts() -> check::CheckReturn {
                 continue;
             }
 
-            let Some(dev) = resolve_device_name(&mount.source) else {
+            let Some(dev) = resolve_device_name(ctx, &mount.source) else {
                 warnings.push(format!("failed to resolve device `{}`", mount.source));
                 continue;
             };
@@ -543,7 +552,7 @@ pub fn check_luks_all_mounts() -> check::CheckReturn {
                 continue;
             }
 
-            if find_crypt_device(&dev, 0, is_luks_kind).is_none() {
+            if find_crypt_device(ctx, &dev, 0, is_luks_kind).is_none() {
                 failures.push(format!(
                     "`{}` on `{}` is not encrypted",
                     mount.target, mount.source
@@ -593,8 +602,8 @@ fn mount_of<'a>(mounts: &'a [Mount], path: &str) -> Option<&'a Mount> {
 
 /// Ensure every swap area is encrypted: on a dm-crypt device (LUKS or plain
 /// with a random key), on zram, or a swap file on an encrypted filesystem.
-pub fn check_swap_encrypted() -> check::CheckReturn {
-    let content = match rootfs::read_to_string(PROC_SWAPS_PATH) {
+pub fn check_swap_encrypted(ctx: &Ctx) -> check::CheckReturn {
+    let content = match ctx.read_to_string(PROC_SWAPS_PATH) {
         Ok(content) => content,
         Err(err) => {
             return (
@@ -605,7 +614,7 @@ pub fn check_swap_encrypted() -> check::CheckReturn {
     };
     let swaps = parse_swaps(&content);
 
-    mount::with_mounts(|mounts| {
+    mount::with_mounts(ctx, |mounts| {
         let mut findings = Findings::default();
 
         if swaps.is_empty() {
@@ -631,7 +640,7 @@ pub fn check_swap_encrypted() -> check::CheckReturn {
                 (swap.path.clone(), format!("`{}`", swap.path))
             };
 
-            let Some(dev) = resolve_device_name(&device) else {
+            let Some(dev) = resolve_device_name(ctx, &device) else {
                 findings
                     .warnings
                     .push(format!("failed to resolve device `{}`", device));
@@ -643,11 +652,11 @@ pub fn check_swap_encrypted() -> check::CheckReturn {
                 continue;
             }
 
-            match find_crypt_device(&dev, 0, is_any_kind) {
+            match find_crypt_device(ctx, &dev, 0, is_any_kind) {
                 Some(crypt) => findings.details.push(format!(
                     "{} encrypted by {}",
                     label,
-                    describe_crypt_device(&crypt)
+                    describe_crypt_device(ctx, &crypt)
                 )),
                 None => findings
                     .failures
@@ -660,11 +669,11 @@ pub fn check_swap_encrypted() -> check::CheckReturn {
 }
 
 /// Run `check` on every open LUKS device, collecting the failures.
-fn check_luks_devices<F>(check: F) -> check::CheckReturn
+fn check_luks_devices<F>(ctx: &Ctx, check: F) -> check::CheckReturn
 where
     F: Fn(&CryptDevice, &mut Findings),
 {
-    CRYPT_DEVICES.with(|devices| {
+    CRYPT_DEVICES.with(ctx, |devices| {
         let mut findings = Findings::default();
 
         let luks: Vec<&CryptDevice> = devices.iter().filter(|d| d.is_luks()).collect();
@@ -684,11 +693,11 @@ where
 }
 
 /// Run `check` on the header of every open LUKS device.
-fn check_luks_headers<F>(check: F) -> check::CheckReturn
+fn check_luks_headers<F>(ctx: &Ctx, check: F) -> check::CheckReturn
 where
     F: Fn(&str, &LuksHeader, &mut Findings),
 {
-    check_luks_devices(|device, findings| match &device.header {
+    check_luks_devices(ctx, |device, findings| match &device.header {
         Some(Ok(header)) => check(&device.name, header, findings),
         Some(Err(err)) => findings.warnings.push(format!("{}: {}", device.name, err)),
         None => {}
@@ -696,8 +705,8 @@ where
 }
 
 /// Ensure every LUKS device uses the LUKS2 format.
-pub fn check_luks2() -> check::CheckReturn {
-    check_luks_devices(|device, findings| {
+pub fn check_luks2(ctx: &Ctx) -> check::CheckReturn {
+    check_luks_devices(ctx, |device, findings| {
         if device.kind != "LUKS2" {
             findings
                 .failures
@@ -707,8 +716,8 @@ pub fn check_luks2() -> check::CheckReturn {
 }
 
 /// Ensure the keyslots unlocked by a passphrase use Argon2id.
-pub fn check_argon2id() -> check::CheckReturn {
-    check_luks_headers(|name, header, findings| {
+pub fn check_argon2id(ctx: &Ctx) -> check::CheckReturn {
+    check_luks_headers(ctx, |name, header, findings| {
         for keyslot in header.keyslots.iter().filter(|k| !k.token) {
             if keyslot.kdf != "argon2id" {
                 findings.failures.push(format!(
@@ -722,8 +731,8 @@ pub fn check_argon2id() -> check::CheckReturn {
 
 /// Ensure the Argon2 keyslots unlocked by a passphrase use at least
 /// [`ARGON2_MIN_MEMORY_KIB`] of memory.
-pub fn check_argon2_memory() -> check::CheckReturn {
-    check_luks_headers(|name, header, findings| {
+pub fn check_argon2_memory(ctx: &Ctx) -> check::CheckReturn {
+    check_luks_headers(ctx, |name, header, findings| {
         for keyslot in header.keyslots.iter().filter(|k| !k.token) {
             let Some(memory) = keyslot.memory_kib else {
                 continue;
@@ -784,8 +793,8 @@ fn is_strong_cipher(cipher: &Cipher) -> bool {
 }
 
 /// Ensure the data segments and the keyslots use a strong cipher.
-pub fn check_strong_cipher() -> check::CheckReturn {
-    check_luks_headers(|name, header, findings| {
+pub fn check_strong_cipher(ctx: &Ctx) -> check::CheckReturn {
+    check_luks_headers(ctx, |name, header, findings| {
         let mut push = |cipher: &Cipher, what: String| {
             let description = format!("{} {} {}", name, what, describe_cipher(cipher));
             if is_strong_cipher(cipher) {
@@ -826,8 +835,8 @@ pub fn check_strong_cipher() -> check::CheckReturn {
 }
 
 /// Ensure no dm-crypt device passes discards (TRIM) down to the disk.
-pub fn check_no_discard() -> check::CheckReturn {
-    CRYPT_DEVICES.with(|devices| {
+pub fn check_no_discard(ctx: &Ctx) -> check::CheckReturn {
+    CRYPT_DEVICES.with(ctx, |devices| {
         let failures: Vec<String> = devices
             .iter()
             .filter(|device| device.discard_max_bytes.is_some_and(|max| max > 0))
@@ -854,8 +863,8 @@ fn crypttab_key_file(line: &str) -> Option<String> {
 
 /// Ensure the key files of `/etc/crypttab` are not accessible by the group or
 /// other users.
-pub fn check_crypttab_key_files() -> check::CheckReturn {
-    let content = match rootfs::read_to_string(CRYPTTAB_PATH) {
+pub fn check_crypttab_key_files(ctx: &Ctx) -> check::CheckReturn {
+    let content = match ctx.read_to_string(CRYPTTAB_PATH) {
         Ok(content) => content,
         Err(err) => {
             return (
@@ -875,7 +884,7 @@ pub fn check_crypttab_key_files() -> check::CheckReturn {
     }
 
     for key in keys {
-        match rootfs::metadata(&key) {
+        match ctx.metadata(&key) {
             Ok(meta) => {
                 let description = format!("`{}` has mode {:o}", key, meta.mode() & 0o7777);
                 if meta.mode() & 0o077 != 0 {

@@ -11,13 +11,13 @@
 //! Both the Dovecot 2.3 and 2.4 setting names are handled, unset settings
 //! take the defaults of the version.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::tls::{self, TlsLibrary, WEAK_PROTOCOLS, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -85,8 +85,8 @@ fn is_yes(value: &str) -> bool {
 }
 
 /// Skip if Dovecot is not installed.
-pub fn skip_no_dovecot() -> bool {
-    utils::which("dovecot").is_none()
+pub fn skip_no_dovecot(ctx: &Ctx) -> bool {
+    utils::which(ctx, "dovecot").is_none()
 }
 
 /// Remove a `#` comment, Dovecot has no comment inside quoted values in
@@ -199,40 +199,41 @@ pub fn parse_config(
     parser.config
 }
 
-fn read_config() -> Result<Config, String> {
-    let content = rootfs::read_to_string(DOVECOT_CONF)
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
+    let content = ctx
+        .read_to_string(DOVECOT_CONF)
         .map_err(|err| format!("failed to read `{}`: {}", DOVECOT_CONF, err))?;
     let read = |pattern: &str| {
-        utils::expand_include(pattern)
+        utils::expand_include(ctx, pattern)
             .into_iter()
-            .filter_map(|p| rootfs::read_to_string(&p).ok().map(|c| (p, c)))
+            .filter_map(|p| ctx.read_to_string(&p).ok().map(|c| (p, c)))
             .collect()
     };
     Ok(parse_config(Path::new(DOVECOT_CONF), &content, &read))
 }
 
 /// Init the Dovecot configuration.
-pub fn init_dovecot_config() {
-    DOVECOT_CONFIG.init(read_config);
+pub fn init_dovecot_config(ctx: &Ctx) {
+    DOVECOT_CONFIG.init(ctx, || read_config(ctx));
 }
 
 /// Run `failure` on the configuration, fail with the message returned.
-fn check_config<F>(failure: F) -> check::CheckReturn
+fn check_config<F>(ctx: &Ctx, failure: F) -> check::CheckReturn
 where
     F: Fn(&Config) -> Option<String>,
 {
-    DOVECOT_CONFIG.with(|config| match failure(config) {
+    DOVECOT_CONFIG.with(ctx, |config| match failure(config) {
         None => (check::CheckState::Pass, None),
         Some(message) => (check::CheckState::Fail, Some(message)),
     })
 }
 
 /// Run `failure` when TLS is enabled, fail otherwise.
-fn check_tls<F>(failure: F) -> check::CheckReturn
+fn check_tls<F>(ctx: &Ctx, failure: F) -> check::CheckReturn
 where
     F: Fn(&Config) -> Option<String>,
 {
-    check_config(|config| {
+    check_config(ctx, |config| {
         if config.tls_enabled() {
             failure(config)
         } else {
@@ -242,15 +243,17 @@ where
 }
 
 /// Check that TLS is enabled.
-pub fn check_ssl_enabled() -> check::CheckReturn {
-    check_config(|config| (!config.tls_enabled()).then(|| "`ssl = no`".to_string()))
+pub fn check_ssl_enabled(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
+        (!config.tls_enabled()).then(|| "`ssl = no`".to_string())
+    })
 }
 
 /// Check that cleartext authentication is refused without TLS: Dovecot 2.3
 /// `disable_plaintext_auth` (default yes), 2.4 `auth_allow_cleartext`
 /// (default no).
-pub fn check_no_cleartext_auth() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_cleartext_auth(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         if config.bool("disable_plaintext_auth") == Some(false) {
             Some("`disable_plaintext_auth = no`".to_string())
         } else if config.bool("auth_allow_cleartext") == Some(true) {
@@ -263,8 +266,8 @@ pub fn check_no_cleartext_auth() -> check::CheckReturn {
 
 /// Check that `ssl_min_protocol` is TLS 1.2 or later, the default since
 /// Dovecot 2.3.15.
-pub fn check_ssl_min_protocol() -> check::CheckReturn {
-    check_tls(|config| {
+pub fn check_ssl_min_protocol(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| {
         let value = config.get("ssl_min_protocol")?;
         (value.eq_ignore_ascii_case("ANY")
             || WEAK_PROTOCOLS
@@ -275,8 +278,8 @@ pub fn check_ssl_min_protocol() -> check::CheckReturn {
 }
 
 /// Check that `ssl_cipher_list` enables no weak cipher, the default is safe.
-pub fn check_ssl_ciphers() -> check::CheckReturn {
-    check_tls(|config| {
+pub fn check_ssl_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| {
         let value = config.get("ssl_cipher_list")?;
         let weak = weak_ciphers(value);
         (!weak.is_empty()).then(|| format!("weak ciphers: {}", weak.join(", ")))
@@ -294,8 +297,8 @@ fn mechanisms(config: &Config) -> Vec<String> {
 }
 
 /// Check that the `anonymous` SASL mechanism is not enabled.
-pub fn check_no_anonymous() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_anonymous(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         mechanisms(config)
             .contains(&"anonymous".to_string())
             .then(|| "`anonymous` in `auth_mechanisms`".to_string())
@@ -303,8 +306,8 @@ pub fn check_no_anonymous() -> check::CheckReturn {
 }
 
 /// Check that no legacy SASL mechanism is enabled.
-pub fn check_no_legacy_mechanisms() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_no_legacy_mechanisms(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let legacy: Vec<String> = mechanisms(config)
             .into_iter()
             .filter(|m| LEGACY_MECHANISMS.contains(&m.as_str()))
@@ -324,31 +327,31 @@ fn is_zero_time(value: &str) -> bool {
 
 /// Check that the delay after an authentication failure is not disabled,
 /// the default is 2 seconds.
-pub fn check_auth_failure_delay() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_auth_failure_delay(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let value = config.get("auth_failure_delay")?;
         is_zero_time(value).then(|| format!("`auth_failure_delay = {}`", value))
     })
 }
 
 /// Check that the authentication failures are logged.
-pub fn check_auth_verbose() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_auth_verbose(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         (config.bool("auth_verbose") != Some(true)).then(|| "`auth_verbose` is not yes".to_string())
     })
 }
 
 /// Check that mail processes cannot run as root, `first_valid_uid` is
 /// 500 by default.
-pub fn check_first_valid_uid() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_first_valid_uid(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let value = config.get("first_valid_uid")?;
         (value.parse::<u32>() == Ok(0)).then(|| "`first_valid_uid = 0`".to_string())
     })
 }
 
-fn file_failure(path: &Path, writable_mask: u32) -> Option<String> {
-    match rootfs::metadata(path) {
+fn file_failure(ctx: &Ctx, path: &Path, writable_mask: u32) -> Option<String> {
+    match ctx.metadata(path) {
         Ok(m) if m.uid() != 0 => Some(format!("`{}` is owned by uid {}", path.display(), m.uid())),
         Ok(m) if m.mode() & writable_mask != 0 => Some(format!(
             "`{}` has permissions {:o}",
@@ -362,12 +365,12 @@ fn file_failure(path: &Path, writable_mask: u32) -> Option<String> {
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    check_config(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    check_config(ctx, |config| {
         let failures: Vec<String> = config
             .files
             .iter()
-            .filter_map(|path| file_failure(path, 0o022))
+            .filter_map(|path| file_failure(ctx, path, 0o022))
             .collect();
         (!failures.is_empty()).then(|| failures.join(", "))
     })
@@ -375,35 +378,35 @@ pub fn check_config_permissions() -> check::CheckReturn {
 
 /// Check that the TLS private key is owned by root and not accessible to
 /// others: Dovecot 2.3 `ssl_key = </path`, 2.4 `ssl_server_key_file`.
-pub fn check_key_permissions() -> check::CheckReturn {
-    check_tls(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    check_tls(ctx, |config| {
         let value = config.get_any(&["ssl_server_key_file", "ssl_key"])?;
         let path = value.trim_start_matches('<').trim();
         if path.is_empty() || !path.starts_with('/') {
             return None;
         }
-        file_failure(Path::new(path), 0o007)
+        file_failure(ctx, Path::new(path), 0o007)
     })
 }
 
-fn get_dovecot_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library_at(&SSL_IOSTREAM_PATHS)
+fn get_dovecot_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library_at(ctx, &SSL_IOSTREAM_PATHS)
 }
 
 /// Init the TLS library Dovecot is linked against.
-pub fn init_dovecot_tls_library() {
-    DOVECOT_TLS_LIBRARY.init(get_dovecot_tls_library);
+pub fn init_dovecot_tls_library(ctx: &Ctx) {
+    DOVECOT_TLS_LIBRARY.init(ctx, || get_dovecot_tls_library(ctx));
 }
 
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    DOVECOT_TLS_LIBRARY.with(tls::check_library_pqc)
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    DOVECOT_TLS_LIBRARY.with(ctx, tls::check_library_pqc)
 }
 
 /// Check that the key exchange offers an ML-KEM hybrid group, an unset
 /// `ssl_curve_list` uses the TLS library defaults.
-pub fn check_groups_pqc() -> check::CheckReturn {
-    let library = DOVECOT_TLS_LIBRARY.try_get().ok();
-    check_tls(|config| match config.get("ssl_curve_list") {
+pub fn check_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
+    let library = DOVECOT_TLS_LIBRARY.try_get(ctx).ok();
+    check_tls(ctx, |config| match config.get("ssl_curve_list") {
         Some(value) => (!curve_list_has_mlkem(value))
             .then(|| format!("no ML-KEM hybrid group in `ssl_curve_list = {}`", value)),
         None => (!library.is_some_and(TlsLibrary::mlkem_by_default)).then(|| {

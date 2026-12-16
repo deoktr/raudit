@@ -1,5 +1,7 @@
 //! Security checks, grouped by the subsystem they verify.
 
+use raudit_core::check::Registry;
+
 pub mod apache;
 pub mod apparmor;
 pub mod apt;
@@ -61,8 +63,11 @@ pub mod user;
 pub mod vsftpd;
 pub mod wireguard;
 
+/// Registration function of a category.
+pub type AddChecks = fn(&mut Registry);
+
 /// Every category of checks, by module name, with its registration function.
-pub const CATEGORIES: &[(&str, fn())] = &[
+pub const CATEGORIES: &[(&str, AddChecks)] = &[
     ("apache", apache::add_checks),
     ("apparmor", apparmor::add_checks),
     ("apt", apt::add_checks),
@@ -125,9 +130,16 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("wireguard", wireguard::add_checks),
 ];
 
-/// Register every check of the toolkit.
-pub fn add_all_checks() {
+/// Register every check of the toolkit into `registry`.
+pub fn register_all(registry: &mut Registry) {
     for (_, add_checks) in CATEGORIES {
-        add_checks();
+        add_checks(registry);
     }
+}
+
+/// A new registry holding every check of the toolkit.
+pub fn registry() -> Registry {
+    let mut registry = Registry::new();
+    register_all(&mut registry);
+    registry
 }

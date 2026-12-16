@@ -2,17 +2,33 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Instant;
 
-use raudit_core::{check, config, logger, rootfs, utils};
-use raudit_rules as rules;
+use raudit::__cli::{format_duration, hostname, now_millis};
 
 use crate::args::{Cli, Format};
 use crate::convert::convert_reports;
 use crate::output::write_output;
-use crate::selection;
+use crate::text::{self, TextOptions};
+use crate::{logger, selection};
+
+/// Start of the audit in milliseconds since the Unix epoch: now, or the
+/// reproducible build convention `SOURCE_DATE_EPOCH` (seconds) when set,
+/// which then also stands for the end of the audit.
+fn timestamp() -> (i64, Option<i64>) {
+    match std::env::var("SOURCE_DATE_EPOCH")
+        .ok()
+        .and_then(|epoch| epoch.trim().parse::<i64>().ok())
+    {
+        Some(epoch) => {
+            let ms = epoch.saturating_mul(1000);
+            (ms, Some(ms))
+        }
+        None => (now_millis(), None),
+    }
+}
 
 pub fn run() {
     let now = Instant::now();
-    let timestamp = utils::now_millis();
+    let (timestamp, fixed_end) = timestamp();
 
     let args = Cli::parse();
 
@@ -31,7 +47,7 @@ pub fn run() {
         }
 
         if !args.no_time {
-            eprintln!("took: {}", utils::format_duration(now.elapsed()));
+            eprintln!("took: {}", format_duration(now.elapsed()));
         }
         return;
     }
@@ -41,55 +57,53 @@ pub fn run() {
         .output
         .as_deref()
         .is_some_and(|path| path != Path::new("-"));
-    config::set_colored_output(!args.no_colors && !to_file);
+    let colored = !args.no_colors && !to_file;
+    logger::init(args.log_level, colored);
 
-    logger::set_log_level(args.log_level);
-
-    if let Some(ref root) = args.root {
-        match std::fs::canonicalize(root) {
-            Ok(root) if root.is_dir() => rootfs::set_root(root),
-            _ => {
-                eprintln!("--root: `{}` is not a directory", root.display());
-                std::process::exit(2);
-            }
-        }
-    }
-
-    if let Some(ref users) = args.users {
-        config::set_audit_users(users.clone());
-    }
-
-    rules::add_all_checks();
-
-    if !selection::apply(&args) {
+    let Some(builder) = selection::builder(&args) else {
         return;
+    };
+    let audit = match builder.build() {
+        Ok(audit) => audit,
+        Err(err @ raudit::Error::InvalidRoot(_)) => {
+            eprintln!("--root: {}", err);
+            std::process::exit(2);
+        }
+        Err(err) => {
+            eprintln!("{}", err);
+            std::process::exit(1);
+        }
+    };
+    let mut report = audit.run();
+    if let Some(end) = fixed_end {
+        report = report.with_finished_at(end);
     }
-
-    if !args.no_skip {
-        check::remove_skipped(!args.no_parallelization);
-    }
-
-    check::run_checks(!args.no_parallelization);
-
-    check::calculate_stats();
 
     let result = write_output(args.output.as_deref(), |out| match args.format {
-        Format::Html => out.write_str(&check::build_html(timestamp, &utils::hostname())),
+        Format::Html => out.write_str(&report.to_html(timestamp, &hostname())),
         Format::Json => {
-            out.write_str(&check::build_json(timestamp))?;
+            let json = report.to_ocsf_json(timestamp, &hostname()).map_err(|err| {
+                log::error!("{}", err);
+                std::fmt::Error
+            })?;
+            out.write_str(&json)?;
             out.write_char('\n')
         }
         Format::Text => {
             if !args.no_print_checks {
-                check::write_checks(
+                text::write_checks(
+                    &report,
                     out,
-                    args.no_print_passed,
-                    args.no_print_description,
-                    args.no_print_fix,
+                    &TextOptions {
+                        colored,
+                        skip_passed: args.no_print_passed,
+                        description: !args.no_print_description,
+                        fix: !args.no_print_fix,
+                    },
                 );
             }
             if !args.no_stats {
-                out.write_str(&check::build_stats())?;
+                out.write_str(&text::render_stats(report.stats(), colored))?;
             }
             Ok(())
         }
@@ -101,6 +115,6 @@ pub fn run() {
     }
 
     if !args.no_time {
-        eprintln!("took: {}", utils::format_duration(now.elapsed()));
+        eprintln!("took: {}", format_duration(now.elapsed()));
     }
 }

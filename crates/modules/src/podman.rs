@@ -8,13 +8,13 @@
 // TODO: ensure resources are limited to avoid container DOS the host
 // TODO: if no containers to check because no running, mark as skipped
 
+use raudit_core::Ctx;
 use serde_json::Value;
 
 use std::collections::HashMap;
 
 use raudit_core::check::{self, State};
 use raudit_core::log_debug;
-use raudit_core::rootfs;
 
 use crate::{mount, utils};
 
@@ -34,8 +34,8 @@ pub struct PodmanInfo {
 type Containers = HashMap<String, Value>;
 
 /// Skip if Podman is not installed.
-pub fn skip_no_podman() -> bool {
-    utils::which("podman").is_none()
+pub fn skip_no_podman(ctx: &Ctx) -> bool {
+    utils::which(ctx, "podman").is_none()
 }
 
 const STORAGE_CONF_PATHS: &[&str] = &[
@@ -72,15 +72,15 @@ fn storage_conf_value(content: &str, key: &str) -> Option<String> {
 }
 
 /// The system `storage.conf`, the first existing of [`STORAGE_CONF_PATHS`].
-fn system_storage_conf() -> Option<String> {
+fn system_storage_conf(ctx: &Ctx) -> Option<String> {
     STORAGE_CONF_PATHS
         .iter()
-        .find_map(|path| rootfs::read_to_string(path).ok())
+        .find_map(|path| ctx.read_to_string(path).ok())
 }
 
 /// Storage root of the rootless podman of the current user, like
 /// `containers/storage` resolves it.
-fn rootless_graph_root() -> Option<String> {
+fn rootless_graph_root(ctx: &Ctx) -> Option<String> {
     let home = std::env::var("HOME").ok()?;
     let config_home =
         std::env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| format!("{}/.config", home));
@@ -93,7 +93,7 @@ fn rootless_graph_root() -> Option<String> {
         return Some(root);
     }
     if let Some(path) =
-        system_storage_conf().and_then(|c| storage_conf_value(&c, "rootless_storage_path"))
+        system_storage_conf(ctx).and_then(|c| storage_conf_value(&c, "rootless_storage_path"))
     {
         // SAFETY: geteuid has no preconditions and cannot fail.
         let uid = unsafe { libc::geteuid() }.to_string();
@@ -110,19 +110,20 @@ fn rootless_graph_root() -> Option<String> {
 }
 
 /// Get podman info from the storage configuration and the AppArmor module.
-fn get_podman_info() -> Result<PodmanInfo, String> {
+fn get_podman_info(ctx: &Ctx) -> Result<PodmanInfo, String> {
     // SAFETY: geteuid has no preconditions and cannot fail.
-    let rootless = rootfs::is_live() && unsafe { libc::geteuid() } != 0;
+    let rootless = ctx.is_live() && unsafe { libc::geteuid() } != 0;
     let graph_root = if rootless {
-        rootless_graph_root()
+        rootless_graph_root(ctx)
     } else {
-        system_storage_conf().and_then(|c| storage_conf_value(&c, "graphroot"))
+        system_storage_conf(ctx).and_then(|c| storage_conf_value(&c, "graphroot"))
     }
     .unwrap_or_else(|| DEFAULT_GRAPH_ROOT.to_string());
 
     // like podman: never for rootless, else when the kernel parameter is Y
     let apparmor_enabled = !rootless
-        && rootfs::read_to_string("/sys/module/apparmor/parameters/enabled")
+        && ctx
+            .read_to_string("/sys/module/apparmor/parameters/enabled")
             .is_ok_and(|v| v.starts_with('Y'));
 
     Ok(PodmanInfo {
@@ -132,8 +133,8 @@ fn get_podman_info() -> Result<PodmanInfo, String> {
 }
 
 /// Init podman info from the storage configuration and the AppArmor module.
-pub fn init_podman_info() {
-    PODMAN_INFO.init(get_podman_info);
+pub fn init_podman_info(ctx: &Ctx) {
+    PODMAN_INFO.init(ctx, || get_podman_info(ctx));
 }
 
 /// Capabilities podman grants by default (`default_capabilities` of
@@ -219,12 +220,14 @@ fn inspect_from_spec(id: &str, spec: &Value) -> Value {
 /// Reading them is what `podman ps` then `podman inspect` would do, without
 /// running podman, a ~50 MB process. As root the containers of every user are
 /// audited, not only root's.
-fn get_containers_inspect() -> Result<Containers, String> {
-    let proc = rootfs::read_dir("/proc").map_err(|e| format!("failed to read `/proc`: {}", e))?;
+fn get_containers_inspect(ctx: &Ctx) -> Result<Containers, String> {
+    let proc = ctx
+        .read_dir("/proc")
+        .map_err(|e| format!("failed to read `/proc`: {}", e))?;
 
     let mut containers = Containers::new();
     for entry in proc.flatten() {
-        let Ok(cmdline) = rootfs::read(entry.path().join("cmdline")) else {
+        let Ok(cmdline) = ctx.read(entry.path().join("cmdline")) else {
             continue;
         };
         let Some((id, bundle)) = conmon_container(&cmdline) else {
@@ -232,7 +235,8 @@ fn get_containers_inspect() -> Result<Containers, String> {
         };
 
         let path = format!("{}/config.json", bundle);
-        let spec: Value = match rootfs::read_to_string(&path)
+        let spec: Value = match ctx
+            .read_to_string(&path)
             .map_err(|e| e.to_string())
             .and_then(|c| serde_json::from_str(&c).map_err(|e| e.to_string()))
         {
@@ -256,15 +260,15 @@ fn get_containers_inspect() -> Result<Containers, String> {
 }
 
 /// Initialize the running containers config from their OCI runtime spec.
-pub fn init_containers_inspect() {
-    CONTAINERS.init(get_containers_inspect);
+pub fn init_containers_inspect(ctx: &Ctx) {
+    CONTAINERS.init(ctx, || get_containers_inspect(ctx));
 }
 
 /// Ensure podman confines containers with AppArmor.
 ///
 /// Requires `init_podman_info`.
-pub fn check_apparmor_enabled() -> check::CheckReturn {
-    PODMAN_INFO.with(|info| {
+pub fn check_apparmor_enabled(ctx: &Ctx) -> check::CheckReturn {
+    PODMAN_INFO.with(ctx, |info| {
         if info.apparmor_enabled {
             (check::CheckState::Pass, None)
         } else {
@@ -281,8 +285,8 @@ pub fn check_apparmor_enabled() -> check::CheckReturn {
 /// `/var/lib/containers/storage`) or its parent directory.
 ///
 /// Requires `init_podman_info` and `mount::init_mounts`.
-pub fn check_storage_mount() -> check::CheckReturn {
-    let graph_root = match PODMAN_INFO.get() {
+pub fn check_storage_mount(ctx: &Ctx) -> check::CheckReturn {
+    let graph_root = match PODMAN_INFO.get(ctx) {
         Ok(info) => info.graph_root.clone(),
         Err(err) => return err,
     };
@@ -291,10 +295,10 @@ pub fn check_storage_mount() -> check::CheckReturn {
         .parent()
         .map(|p| p.to_string_lossy().to_string());
 
-    let res = mount::check_mount_present(&graph_root);
+    let res = mount::check_mount_present(ctx, &graph_root);
     match (&res.0, parent) {
         (check::CheckState::Fail, Some(parent)) if parent != "/" => {
-            let res = mount::check_mount_present(&parent);
+            let res = mount::check_mount_present(ctx, &parent);
             if res.0 == check::CheckState::Fail {
                 (
                     check::CheckState::Fail,
@@ -316,8 +320,8 @@ pub fn check_storage_mount() -> check::CheckReturn {
 /// Don't start containers with `--privileged`.
 /// Check manually with:
 /// podman container inspect --format '{{.Id}}\t{{.HostConfig.Privileged}}' <id>
-pub fn podman_not_privileged() -> check::CheckReturn {
-    let containers = match CONTAINERS.get() {
+pub fn podman_not_privileged(ctx: &Ctx) -> check::CheckReturn {
+    let containers = match CONTAINERS.get(ctx) {
         Ok(c) => c,
         Err(err) => return err,
     };
@@ -353,8 +357,8 @@ pub fn podman_not_privileged() -> check::CheckReturn {
 /// Start containers with `--cap-drop=all` to remove all capabilities.
 /// check manually with:
 /// podman container inspect --format '{{.Id}}={{.HostConfig.CapDrop}}' <id>
-pub fn podman_cap_drop() -> check::CheckReturn {
-    let containers = match CONTAINERS.get() {
+pub fn podman_cap_drop(ctx: &Ctx) -> check::CheckReturn {
+    let containers = match CONTAINERS.get(ctx) {
         Ok(c) => c,
         Err(err) => return err,
     };
@@ -397,8 +401,8 @@ fn is_root_user(user: &str) -> bool {
 /// Start containers and run process as a user inside it.
 /// check manually with:
 /// podman container inspect --format '{{.Id}}\t{{.Config.User}}' <id>
-pub fn podman_user() -> check::CheckReturn {
-    let containers = match CONTAINERS.get() {
+pub fn podman_user(ctx: &Ctx) -> check::CheckReturn {
+    let containers = match CONTAINERS.get(ctx) {
         Ok(c) => c,
         Err(err) => return err,
     };
@@ -432,8 +436,8 @@ pub fn podman_user() -> check::CheckReturn {
 ///
 /// check manually with:
 /// podman container inspect -l --format '{{.Id}}\t{{.AppArmorProfile}}'
-pub fn podman_apparmor() -> check::CheckReturn {
-    let containers = match CONTAINERS.get() {
+pub fn podman_apparmor(ctx: &Ctx) -> check::CheckReturn {
+    let containers = match CONTAINERS.get(ctx) {
         Ok(c) => c,
         Err(err) => return err,
     };
@@ -468,8 +472,8 @@ pub fn podman_apparmor() -> check::CheckReturn {
 /// Start containers with `--read-only` flag.
 /// Check manually with:
 /// podman container inspect --format '{{.Id}}={{.HostConfig.ReadonlyRootfs}}' <id>
-pub fn podman_readonly_rootfs() -> check::CheckReturn {
-    let containers = match CONTAINERS.get() {
+pub fn podman_readonly_rootfs(ctx: &Ctx) -> check::CheckReturn {
+    let containers = match CONTAINERS.get(ctx) {
         Ok(c) => c,
         Err(err) => return err,
     };

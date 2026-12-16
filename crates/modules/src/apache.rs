@@ -4,14 +4,14 @@
 //! the main configuration file is parsed directly, following the `Include`
 //! and `IncludeOptional` directives.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -93,16 +93,16 @@ const MOD_SSL_PATHS: [&str; 6] = [
 ];
 
 /// Skip if Apache is not installed.
-pub fn skip_no_apache() -> bool {
-    utils::which("apache2").is_none() && utils::which("httpd").is_none()
+pub fn skip_no_apache(ctx: &Ctx) -> bool {
+    utils::which(ctx, "apache2").is_none() && utils::which(ctx, "httpd").is_none()
 }
 
 /// Main configuration file path, the first candidate found.
-pub fn config_path() -> &'static str {
+pub fn config_path(ctx: &Ctx) -> &'static str {
     CONF_PATHS
         .iter()
         .map(|(path, _)| *path)
-        .find(|path| Path::new(path).rooted().is_file())
+        .find(|path| Path::new(path).rooted(ctx).is_file())
         .unwrap_or(CONF_PATHS[0].0)
 }
 
@@ -201,25 +201,25 @@ fn wildcard_match(pattern: &str, name: &str) -> bool {
 
 /// Files matched by an `Include` argument: a file, every file of a directory,
 /// or a wildcard in the last path component, sorted like Apache does.
-fn include_files(path: &Path) -> Vec<PathBuf> {
+fn include_files(ctx: &Ctx, path: &Path) -> Vec<PathBuf> {
     let name = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let (dir, pattern) = if name.contains(['*', '?']) {
         (path.parent().unwrap_or(Path::new("/")), Some(name))
-    } else if path.rooted().is_dir() {
+    } else if path.rooted(ctx).is_dir() {
         (path, None)
     } else {
         return vec![path.to_path_buf()];
     };
-    let Ok(entries) = rootfs::read_dir(dir) else {
+    let Ok(entries) = ctx.read_dir(dir) else {
         return vec![];
     };
     let mut files: Vec<PathBuf> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.rooted().is_file())
+        .filter(|path| path.rooted(ctx).is_file())
         .filter(|path| {
             pattern.as_deref().is_none_or(|pattern| {
                 path.file_name()
@@ -245,6 +245,7 @@ impl ApacheConfig {
     /// the content starts, an included file inherits them.
     fn parse(
         &mut self,
+        ctx: &Ctx,
         content: &str,
         stack: &mut Vec<Option<Section>>,
         env: &HashMap<String, String>,
@@ -312,10 +313,10 @@ impl ApacheConfig {
                 }
                 "include" | "includeoptional" if depth < MAX_INCLUDE_DEPTH => {
                     if let Some(target) = args.first() {
-                        for file in include_files(&self.resolve(target)) {
-                            if let Ok(content) = rootfs::read_to_string(&file) {
+                        for file in include_files(ctx, &self.resolve(target)) {
+                            if let Ok(content) = ctx.read_to_string(&file) {
                                 let mut nested = stack.clone();
-                                self.parse(&content, &mut nested, env, depth + 1);
+                                self.parse(ctx, &content, &mut nested, env, depth + 1);
                             }
                         }
                     }
@@ -442,10 +443,10 @@ impl ApacheConfig {
 }
 
 /// Read and parse the main configuration file.
-fn get_apache_config() -> Result<ApacheConfig, String> {
+fn get_apache_config(ctx: &Ctx) -> Result<ApacheConfig, String> {
     let (path, root) = CONF_PATHS
         .iter()
-        .find(|(path, _)| Path::new(path).rooted().is_file())
+        .find(|(path, _)| Path::new(path).rooted(ctx).is_file())
         .ok_or_else(|| {
             format!(
                 "no configuration file found in: {}",
@@ -456,9 +457,11 @@ fn get_apache_config() -> Result<ApacheConfig, String> {
                     .join(", ")
             )
         })?;
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read {:?}: {}", path, err))?;
-    let env = rootfs::read_to_string(ENVVARS_PATH)
+    let env = ctx
+        .read_to_string(ENVVARS_PATH)
         .map(|content| parse_envvars(&content))
         .unwrap_or_default();
 
@@ -466,13 +469,13 @@ fn get_apache_config() -> Result<ApacheConfig, String> {
         server_root: PathBuf::from(root),
         ..Default::default()
     };
-    config.parse(&content, &mut Vec::new(), &env, 0);
+    config.parse(ctx, &content, &mut Vec::new(), &env, 0);
     Ok(config)
 }
 
 /// Init the Apache configuration.
-pub fn init_apache_config() {
-    APACHE_CONFIG.init(get_apache_config);
+pub fn init_apache_config(ctx: &Ctx) {
+    APACHE_CONFIG.init(ctx, || get_apache_config(ctx));
 }
 
 fn result(failures: Vec<String>) -> check::CheckReturn {
@@ -497,8 +500,8 @@ fn server_tokens_failure(config: &ApacheConfig) -> Option<String> {
 }
 
 /// Check that `ServerTokens` is set to `Prod`.
-pub fn check_server_tokens() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| match server_tokens_failure(config) {
+pub fn check_server_tokens(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| match server_tokens_failure(config) {
         Some(message) => (check::CheckState::Fail, Some(message)),
         None => (check::CheckState::Pass, None),
     })
@@ -531,8 +534,8 @@ fn all_values_failures(
 }
 
 /// Check that `ServerSignature` is off everywhere, the default.
-pub fn check_server_signature() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| {
+pub fn check_server_signature(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| {
         result(
             all_values_failures(config, "serversignature", "off", "off")
                 .into_iter()
@@ -543,8 +546,8 @@ pub fn check_server_signature() -> check::CheckReturn {
 }
 
 /// Check that `TraceEnable` is off everywhere, it defaults to on.
-pub fn check_trace_enable() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| {
+pub fn check_trace_enable(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| {
         result(
             all_values_failures(config, "traceenable", "off", "on")
                 .into_iter()
@@ -584,8 +587,8 @@ fn indexes_failures(config: &ApacheConfig) -> Vec<String> {
 }
 
 /// Check that no `Options` directive enables the directory listing.
-pub fn check_no_indexes() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| result(indexes_failures(config)))
+pub fn check_no_indexes(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| result(indexes_failures(config)))
 }
 
 fn user_failure(config: &ApacheConfig) -> Option<String> {
@@ -601,8 +604,8 @@ fn user_failure(config: &ApacheConfig) -> Option<String> {
 
 /// Check that the worker processes do not run as root, the default user is
 /// `#-1`.
-pub fn check_user_not_root() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| match user_failure(config) {
+pub fn check_user_not_root(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| match user_failure(config) {
         Some(message) => (check::CheckState::Fail, Some(message)),
         None => (check::CheckState::Pass, None),
     })
@@ -654,11 +657,11 @@ fn server_protocols(config: &ApacheConfig, server: &Server) -> Vec<&'static str>
 }
 
 /// Run `checker` on every TLS server, pass with a message when there is none.
-fn for_each_tls_server<F>(checker: F) -> check::CheckReturn
+fn for_each_tls_server<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&ApacheConfig, &Server) -> Option<String>,
 {
-    APACHE_CONFIG.with(|config| {
+    APACHE_CONFIG.with(ctx, |config| {
         let servers = config.tls_servers();
         if servers.is_empty() {
             return (
@@ -686,13 +689,13 @@ fn weak_protocols_failure(config: &ApacheConfig, server: &Server) -> Option<Stri
 }
 
 /// Check that no TLS server enables a protocol older than TLS 1.2.
-pub fn check_no_weak_protocols() -> check::CheckReturn {
-    for_each_tls_server(weak_protocols_failure)
+pub fn check_no_weak_protocols(ctx: &Ctx) -> check::CheckReturn {
+    for_each_tls_server(ctx, weak_protocols_failure)
 }
 
 /// Check that every TLS server enables TLS 1.3.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    for_each_tls_server(|config, server| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    for_each_tls_server(ctx, |config, server| {
         (!server_protocols(config, server).contains(&"TLSv1.3"))
             .then(|| "has TLSv1.3 disabled".to_string())
     })
@@ -714,25 +717,25 @@ fn server_groups(config: &ApacheConfig, server: &Server) -> Option<String> {
         .map(|directive| directive.args[1..].join(" "))
 }
 
-fn get_apache_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library_at(&MOD_SSL_PATHS)
+fn get_apache_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library_at(ctx, &MOD_SSL_PATHS)
 }
 
 /// Init the TLS library `mod_ssl` is linked against.
-pub fn init_apache_tls_library() {
-    APACHE_TLS_LIBRARY.init(get_apache_tls_library);
+pub fn init_apache_tls_library(ctx: &Ctx) {
+    APACHE_TLS_LIBRARY.init(ctx, || get_apache_tls_library(ctx));
 }
 
 /// Check that `mod_ssl` is linked against a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    APACHE_TLS_LIBRARY.with(tls::check_library_pqc)
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_TLS_LIBRARY.with(ctx, tls::check_library_pqc)
 }
 
 /// Check that every TLS server offers an ML-KEM hybrid group, an unset
 /// group list uses the TLS library defaults.
-pub fn check_groups_pqc() -> check::CheckReturn {
-    let library = APACHE_TLS_LIBRARY.try_get().ok();
-    for_each_tls_server(|config, server| {
+pub fn check_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
+    let library = APACHE_TLS_LIBRARY.try_get(ctx).ok();
+    for_each_tls_server(ctx, |config, server| {
         match server_groups(config, server) {
         Some(groups) => (!curve_list_has_mlkem(&groups))
             .then(|| format!("has no ML-KEM hybrid group in `{}`", groups)),
@@ -773,8 +776,8 @@ fn weak_ciphers_failure(config: &ApacheConfig, server: &Server) -> Option<String
 }
 
 /// Check that no TLS server enables a weak TLS 1.2 cipher.
-pub fn check_no_weak_ciphers() -> check::CheckReturn {
-    for_each_tls_server(weak_ciphers_failure)
+pub fn check_no_weak_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    for_each_tls_server(ctx, weak_ciphers_failure)
 }
 
 fn proxy_verify_failures(config: &ApacheConfig) -> Vec<String> {
@@ -811,8 +814,8 @@ fn proxy_verify_failures(config: &ApacheConfig) -> Vec<String> {
 }
 
 /// Check that the TLS certificates of the proxied backends are verified.
-pub fn check_proxy_verify() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| result(proxy_verify_failures(config)))
+pub fn check_proxy_verify(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| result(proxy_verify_failures(config)))
 }
 
 /// Whether a `Header` directive sets `header`.
@@ -857,13 +860,15 @@ fn header_failures(config: &ApacheConfig, servers: &[Server], header: &str) -> V
 }
 
 /// Check that every server sets the `header` response header.
-pub fn check_header(header: &str) -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| result(header_failures(config, &config.servers(), header)))
+pub fn check_header(ctx: &Ctx, header: &str) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| {
+        result(header_failures(config, &config.servers(), header))
+    })
 }
 
 /// Check that every TLS server sets the `Strict-Transport-Security` header.
-pub fn check_hsts() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| {
+pub fn check_hsts(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| {
         let servers = config.tls_servers();
         if servers.is_empty() {
             return (
@@ -931,8 +936,8 @@ fn https_redirect_failures(config: &ApacheConfig) -> Vec<String> {
 }
 
 /// Check that every server listening on the port 80 redirects to HTTPS.
-pub fn check_https_redirect() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| result(https_redirect_failures(config)))
+pub fn check_https_redirect(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| result(https_redirect_failures(config)))
 }
 
 /// Private key files of `SSLCertificateKeyFile`, relative to the
@@ -952,12 +957,12 @@ fn key_files(config: &ApacheConfig) -> Vec<PathBuf> {
 
 /// Check that the TLS private key files are not accessible by other users,
 /// nor writable by their group.
-pub fn check_key_permissions() -> check::CheckReturn {
-    APACHE_CONFIG.with(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    APACHE_CONFIG.with(ctx, |config| {
         result(
             key_files(config)
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => {
                         let mode = metadata.mode() & 0o777;
                         (mode & 0o037 != 0)
@@ -974,12 +979,12 @@ pub fn check_key_permissions() -> check::CheckReturn {
 mod tests {
     use super::*;
 
-    fn parse(content: &str) -> ApacheConfig {
+    fn parse(ctx: &Ctx, content: &str) -> ApacheConfig {
         let mut config = ApacheConfig {
             server_root: PathBuf::from("/nonexistent"),
             ..Default::default()
         };
-        config.parse(content, &mut Vec::new(), &HashMap::new(), 0);
+        config.parse(ctx, content, &mut Vec::new(), &HashMap::new(), 0);
         config
     }
 
@@ -1062,7 +1067,8 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_parse_sections() {
-        let config = parse(DEBIAN);
+        let ctx = &raudit_core::Ctx::new();
+        let config = parse(ctx, DEBIAN);
         let servers = config.servers();
         assert_eq!(servers.len(), 2);
         assert_eq!(servers[0].label, "*:80 (example.com)");
@@ -1078,7 +1084,8 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_debian_defaults_fail() {
-        let config = parse(DEBIAN);
+        let ctx = &raudit_core::Ctx::new();
+        let config = parse(ctx, DEBIAN);
         assert!(server_tokens_failure(&config).is_some());
         assert_eq!(
             all_values_failures(&config, "serversignature", "off", "off").len(),
@@ -1102,7 +1109,8 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_hardened_passes() {
-        let config = parse(HARDENED);
+        let ctx = &raudit_core::Ctx::new();
+        let config = parse(ctx, HARDENED);
         assert!(server_tokens_failure(&config).is_none());
         assert!(all_values_failures(&config, "serversignature", "off", "off").is_empty());
         assert!(indexes_failures(&config).is_empty());
@@ -1120,7 +1128,11 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_trace_enable_default_and_override() {
-        let config = parse("<VirtualHost *:80>\nTraceEnable extended\n</VirtualHost>\n");
+        let ctx = &raudit_core::Ctx::new();
+        let config = parse(
+            ctx,
+            "<VirtualHost *:80>\nTraceEnable extended\n</VirtualHost>\n",
+        );
         assert_eq!(
             all_values_failures(&config, "traceenable", "off", "on").len(),
             2
@@ -1153,7 +1165,9 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_vhost_overrides() {
+        let ctx = &raudit_core::Ctx::new();
         let config = parse(
+            ctx,
             "SSLProtocol -all +TLSv1.2 +TLSv1.3\nSSLCipherSuite HIGH:!aNULL\n<VirtualHost *:443>\nSSLEngine on\nSSLProtocol all\nSSLCipherSuite HIGH:RC4-SHA\nSSLProxyEngine on\n</VirtualHost>\n",
         );
         let tls = &config.tls_servers()[0];
@@ -1164,7 +1178,9 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_header_in_directory_does_not_count() {
+        let ctx = &raudit_core::Ctx::new();
         let config = parse(
+            ctx,
             "<VirtualHost *:443>\n<Location />\nHeader set X-Frame-Options DENY\n</Location>\n</VirtualHost>\n",
         );
         assert_eq!(
@@ -1175,11 +1191,15 @@ Header always set X-Content-Type-Options "nosniff"
 
     #[test]
     fn test_main_server_redirect() {
-        let config = parse("Listen 80\n");
+        let ctx = &raudit_core::Ctx::new();
+        let config = parse(ctx, "Listen 80\n");
         assert_eq!(https_redirect_failures(&config).len(), 1);
-        let config = parse("Listen 80\nRedirect permanent / https://example.com/\n");
+        let config = parse(
+            ctx,
+            "Listen 80\nRedirect permanent / https://example.com/\n",
+        );
         assert!(https_redirect_failures(&config).is_empty());
-        let config = parse("Listen 443\n");
+        let config = parse(ctx, "Listen 443\n");
         assert!(https_redirect_failures(&config).is_empty());
     }
 }

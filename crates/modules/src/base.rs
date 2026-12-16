@@ -1,15 +1,15 @@
+use raudit_core::Ctx;
 use std::fs;
 use std::os::unix::fs::FileTypeExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
+use raudit_core::Rooted;
 use raudit_core::{check, log_trace};
 
 /// Check if file is either empty or not present.
-pub fn empty_or_missing_file(path: &str) -> check::CheckReturn {
-    match rootfs::metadata(path) {
+pub fn empty_or_missing_file(ctx: &Ctx, path: &str) -> check::CheckReturn {
+    match ctx.metadata(path) {
         Ok(meta) => {
             if meta.len() == 0 {
                 (check::CheckState::Pass, None)
@@ -26,8 +26,8 @@ pub fn empty_or_missing_file(path: &str) -> check::CheckReturn {
 
 /// Check if file exist and is empty.
 #[allow(dead_code)]
-pub fn empty_file(path: &str) -> check::CheckReturn {
-    match rootfs::metadata(path) {
+pub fn empty_file(ctx: &Ctx, path: &str) -> check::CheckReturn {
+    match ctx.metadata(path) {
         Ok(meta) => {
             if meta.len() == 0 {
                 (check::CheckState::Pass, None)
@@ -41,9 +41,9 @@ pub fn empty_file(path: &str) -> check::CheckReturn {
 
 /// Check if a directory exist.
 #[allow(dead_code)]
-pub fn directory_exist(path: &str) -> check::CheckReturn {
+pub fn directory_exist(ctx: &Ctx, path: &str) -> check::CheckReturn {
     let p = Path::new(path);
-    if p.rooted().exists() && p.rooted().is_dir() {
+    if p.rooted(ctx).exists() && p.rooted(ctx).is_dir() {
         (check::CheckState::Pass, None)
     } else {
         (check::CheckState::Fail, None)
@@ -172,11 +172,17 @@ fn entry_owner(metadata: &fs::Metadata, path: &Path, uid: u32, gid: u32) -> chec
 ///
 /// A missing path is a warning, unless `ignore_missing` is set, for rules about
 /// optional files.
-fn with_entry<F>(path: &str, kind: EntryKind, ignore_missing: bool, check: F) -> check::CheckReturn
+fn with_entry<F>(
+    ctx: &Ctx,
+    path: &str,
+    kind: EntryKind,
+    ignore_missing: bool,
+    check: F,
+) -> check::CheckReturn
 where
     F: FnOnce(&fs::Metadata) -> check::CheckReturn,
 {
-    let metadata = match rootfs::metadata(path) {
+    let metadata = match ctx.metadata(path) {
         Ok(metadata) => metadata,
         Err(err) => {
             return match err.kind() {
@@ -200,26 +206,28 @@ where
 
 /// Implementation shared by every `check_*_permission*` function.
 fn check_permission(
+    ctx: &Ctx,
     path: &str,
     kind: EntryKind,
     matching: ModeMatch,
     ignore_missing: bool,
     perms: u32,
 ) -> check::CheckReturn {
-    with_entry(path, kind, ignore_missing, |metadata| {
+    with_entry(ctx, path, kind, ignore_missing, |metadata| {
         entry_mode(metadata, Path::new(path), perms, matching)
     })
 }
 
 /// Implementation shared by every `check_*_owner_id` function.
 fn check_owner_id(
+    ctx: &Ctx,
     path: &str,
     kind: EntryKind,
     ignore_missing: bool,
     uid: u32,
     gid: u32,
 ) -> check::CheckReturn {
-    with_entry(path, kind, ignore_missing, |metadata| {
+    with_entry(ctx, path, kind, ignore_missing, |metadata| {
         entry_owner(metadata, Path::new(path), uid, gid)
     })
 }
@@ -230,11 +238,16 @@ fn check_owner_id(
 /// A missing directory is a warning, unless `ignore_missing` is set, for
 /// checks about directories a distro or an admin may legitimately not have,
 /// a missing directory has nothing to protect and passes.
-fn check_dir_files_with<F>(path: &str, ignore_missing: bool, mut check: F) -> check::CheckReturn
+fn check_dir_files_with<F>(
+    ctx: &Ctx,
+    path: &str,
+    ignore_missing: bool,
+    mut check: F,
+) -> check::CheckReturn
 where
     F: FnMut(&Path, &fs::Metadata) -> check::CheckReturn,
 {
-    let entries = match rootfs::read_dir(path) {
+    let entries = match ctx.read_dir(path) {
         Ok(entries) => entries,
         Err(err) => {
             if ignore_missing && err.kind() == std::io::ErrorKind::NotFound {
@@ -262,11 +275,11 @@ where
         };
 
         let file = entry.path();
-        if !file.rooted().is_file() {
+        if !file.rooted(ctx).is_file() {
             continue;
         }
 
-        if let Ok(metadata) = rootfs::metadata(&file) {
+        if let Ok(metadata) = ctx.metadata(&file) {
             let (state, message) = check(&file, &metadata);
             if state != check::CheckState::Pass {
                 return (state, message);
@@ -279,19 +292,20 @@ where
 
 /// Run `check` on every regular file of the directory `path`, stopping at the
 /// first entry that does not pass.
-fn check_dir_files<F>(path: &str, check: F) -> check::CheckReturn
+fn check_dir_files<F>(ctx: &Ctx, path: &str, check: F) -> check::CheckReturn
 where
     F: FnMut(&Path, &fs::Metadata) -> check::CheckReturn,
 {
-    check_dir_files_with(path, false, check)
+    check_dir_files_with(ctx, path, false, check)
 }
 
 fn check_dir_files_permission_common(
+    ctx: &Ctx,
     path: &str,
     perms: u32,
     matching: ModeMatch,
 ) -> check::CheckReturn {
-    check_dir_files(path, |file, metadata| {
+    check_dir_files(ctx, path, |file, metadata| {
         let (state, message) = entry_mode(metadata, file, perms, matching);
         match message {
             Some(message) => (
@@ -306,22 +320,33 @@ fn check_dir_files_permission_common(
 /// Check a file permissions.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_file_permission(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::File, ModeMatch::Exact, false, perms)
+pub fn check_file_permission(ctx: &Ctx, path: &str, perms: u32) -> check::CheckReturn {
+    check_permission(ctx, path, EntryKind::File, ModeMatch::Exact, false, perms)
 }
 
 /// Check a file permissions are equal or stricter than the target mode.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_file_permission_or_stricter(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::File, ModeMatch::OrStricter, false, perms)
+pub fn check_file_permission_or_stricter(ctx: &Ctx, path: &str, perms: u32) -> check::CheckReturn {
+    check_permission(
+        ctx,
+        path,
+        EntryKind::File,
+        ModeMatch::OrStricter,
+        false,
+        perms,
+    )
 }
 
 /// Check a file permissions, and ignore error if file is missing.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_file_permission_ignore_missing(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::File, ModeMatch::Exact, true, perms)
+pub fn check_file_permission_ignore_missing(
+    ctx: &Ctx,
+    path: &str,
+    perms: u32,
+) -> check::CheckReturn {
+    check_permission(ctx, path, EntryKind::File, ModeMatch::Exact, true, perms)
 }
 
 /// Check a file permissions are equal or stricter than the target mode, and
@@ -329,24 +354,39 @@ pub fn check_file_permission_ignore_missing(path: &str, perms: u32) -> check::Ch
 ///
 /// Permissions should be defined like: 0o644.
 pub fn check_file_permission_or_stricter_ignore_missing(
+    ctx: &Ctx,
     path: &str,
     perms: u32,
 ) -> check::CheckReturn {
-    check_permission(path, EntryKind::File, ModeMatch::OrStricter, true, perms)
+    check_permission(
+        ctx,
+        path,
+        EntryKind::File,
+        ModeMatch::OrStricter,
+        true,
+        perms,
+    )
 }
 
 /// Check a directory permissions.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_dir_permission(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::Dir, ModeMatch::Exact, false, perms)
+pub fn check_dir_permission(ctx: &Ctx, path: &str, perms: u32) -> check::CheckReturn {
+    check_permission(ctx, path, EntryKind::Dir, ModeMatch::Exact, false, perms)
 }
 
 /// Check a directory permissions are equal or stricter than the target mode.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_dir_permission_or_stricter(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::Dir, ModeMatch::OrStricter, false, perms)
+pub fn check_dir_permission_or_stricter(ctx: &Ctx, path: &str, perms: u32) -> check::CheckReturn {
+    check_permission(
+        ctx,
+        path,
+        EntryKind::Dir,
+        ModeMatch::OrStricter,
+        false,
+        perms,
+    )
 }
 
 /// Check a directory permissions are equal or stricter than the target mode,
@@ -354,40 +394,63 @@ pub fn check_dir_permission_or_stricter(path: &str, perms: u32) -> check::CheckR
 ///
 /// Permissions should be defined like: 0o644.
 pub fn check_dir_permission_or_stricter_ignore_missing(
+    ctx: &Ctx,
     path: &str,
     perms: u32,
 ) -> check::CheckReturn {
-    check_permission(path, EntryKind::Dir, ModeMatch::OrStricter, true, perms)
+    check_permission(
+        ctx,
+        path,
+        EntryKind::Dir,
+        ModeMatch::OrStricter,
+        true,
+        perms,
+    )
 }
 
 /// Check a socket file permissions.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_socket_permission(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::Socket, ModeMatch::Exact, false, perms)
+pub fn check_socket_permission(ctx: &Ctx, path: &str, perms: u32) -> check::CheckReturn {
+    check_permission(ctx, path, EntryKind::Socket, ModeMatch::Exact, false, perms)
 }
 
 /// Check a socket file permissions are equal or stricter than the target mode.
 ///
 /// Permissions should be defined like: 0o644.
 #[allow(dead_code)]
-pub fn check_socket_permission_or_stricter(path: &str, perms: u32) -> check::CheckReturn {
-    check_permission(path, EntryKind::Socket, ModeMatch::OrStricter, false, perms)
+pub fn check_socket_permission_or_stricter(
+    ctx: &Ctx,
+    path: &str,
+    perms: u32,
+) -> check::CheckReturn {
+    check_permission(
+        ctx,
+        path,
+        EntryKind::Socket,
+        ModeMatch::OrStricter,
+        false,
+        perms,
+    )
 }
 
 /// Check permissions of all the files inside a directory.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_dir_files_permission(path: &str, perms: u32) -> check::CheckReturn {
-    check_dir_files_permission_common(path, perms, ModeMatch::Exact)
+pub fn check_dir_files_permission(ctx: &Ctx, path: &str, perms: u32) -> check::CheckReturn {
+    check_dir_files_permission_common(ctx, path, perms, ModeMatch::Exact)
 }
 
 /// Check permissions of all the files inside a directory are equal or stricter
 /// than the target mode.
 ///
 /// Permissions should be defined like: 0o644.
-pub fn check_dir_files_permission_or_stricter(path: &str, perms: u32) -> check::CheckReturn {
-    check_dir_files_permission_common(path, perms, ModeMatch::OrStricter)
+pub fn check_dir_files_permission_or_stricter(
+    ctx: &Ctx,
+    path: &str,
+    perms: u32,
+) -> check::CheckReturn {
+    check_dir_files_permission_common(ctx, path, perms, ModeMatch::OrStricter)
 }
 
 /// Check permissions of all the files inside a directory are equal or stricter
@@ -395,10 +458,11 @@ pub fn check_dir_files_permission_or_stricter(path: &str, perms: u32) -> check::
 ///
 /// Permissions should be defined like: 0o644.
 pub fn check_dir_files_permission_or_stricter_ignore_missing(
+    ctx: &Ctx,
     path: &str,
     perms: u32,
 ) -> check::CheckReturn {
-    check_dir_files_with(path, true, |file, metadata| {
+    check_dir_files_with(ctx, path, true, |file, metadata| {
         let (state, message) = entry_mode(metadata, file, perms, ModeMatch::OrStricter);
         match message {
             Some(message) => (
@@ -411,52 +475,64 @@ pub fn check_dir_files_permission_or_stricter_ignore_missing(
 }
 
 /// Check a file owner uid and gid.
-pub fn check_file_owner_id(path: &str, uid: u32, gid: u32) -> check::CheckReturn {
-    check_owner_id(path, EntryKind::File, false, uid, gid)
+pub fn check_file_owner_id(ctx: &Ctx, path: &str, uid: u32, gid: u32) -> check::CheckReturn {
+    check_owner_id(ctx, path, EntryKind::File, false, uid, gid)
 }
 
 /// Check a file owner uid and gid, and ignore error if file is missing.
-pub fn check_file_owner_id_ignore_missing(path: &str, uid: u32, gid: u32) -> check::CheckReturn {
-    check_owner_id(path, EntryKind::File, true, uid, gid)
-}
-
-/// Check a directory owner uid and gid.
-pub fn check_dir_owner_id(path: &str, uid: u32, gid: u32) -> check::CheckReturn {
-    check_owner_id(path, EntryKind::Dir, false, uid, gid)
-}
-
-/// Check a directory owner uid and gid, and ignore error if directory is
-/// missing.
-pub fn check_dir_owner_id_ignore_missing(path: &str, uid: u32, gid: u32) -> check::CheckReturn {
-    check_owner_id(path, EntryKind::Dir, true, uid, gid)
-}
-
-/// Check a socket file owner uid and gid.
-pub fn check_socket_owner_id(path: &str, uid: u32, gid: u32) -> check::CheckReturn {
-    check_owner_id(path, EntryKind::Socket, false, uid, gid)
-}
-
-/// Check all directory files owner uid and gid.
-pub fn check_dir_files_owner_id(path: &str, uid: u32, gid: u32) -> check::CheckReturn {
-    check_dir_files_owner_id_common(path, false, uid, gid)
-}
-
-/// Check all directory files owner uid and gid, a missing directory passes.
-pub fn check_dir_files_owner_id_ignore_missing(
+pub fn check_file_owner_id_ignore_missing(
+    ctx: &Ctx,
     path: &str,
     uid: u32,
     gid: u32,
 ) -> check::CheckReturn {
-    check_dir_files_owner_id_common(path, true, uid, gid)
+    check_owner_id(ctx, path, EntryKind::File, true, uid, gid)
+}
+
+/// Check a directory owner uid and gid.
+pub fn check_dir_owner_id(ctx: &Ctx, path: &str, uid: u32, gid: u32) -> check::CheckReturn {
+    check_owner_id(ctx, path, EntryKind::Dir, false, uid, gid)
+}
+
+/// Check a directory owner uid and gid, and ignore error if directory is
+/// missing.
+pub fn check_dir_owner_id_ignore_missing(
+    ctx: &Ctx,
+    path: &str,
+    uid: u32,
+    gid: u32,
+) -> check::CheckReturn {
+    check_owner_id(ctx, path, EntryKind::Dir, true, uid, gid)
+}
+
+/// Check a socket file owner uid and gid.
+pub fn check_socket_owner_id(ctx: &Ctx, path: &str, uid: u32, gid: u32) -> check::CheckReturn {
+    check_owner_id(ctx, path, EntryKind::Socket, false, uid, gid)
+}
+
+/// Check all directory files owner uid and gid.
+pub fn check_dir_files_owner_id(ctx: &Ctx, path: &str, uid: u32, gid: u32) -> check::CheckReturn {
+    check_dir_files_owner_id_common(ctx, path, false, uid, gid)
+}
+
+/// Check all directory files owner uid and gid, a missing directory passes.
+pub fn check_dir_files_owner_id_ignore_missing(
+    ctx: &Ctx,
+    path: &str,
+    uid: u32,
+    gid: u32,
+) -> check::CheckReturn {
+    check_dir_files_owner_id_common(ctx, path, true, uid, gid)
 }
 
 fn check_dir_files_owner_id_common(
+    ctx: &Ctx,
     path: &str,
     ignore_missing: bool,
     uid: u32,
     gid: u32,
 ) -> check::CheckReturn {
-    check_dir_files_with(path, ignore_missing, |file, metadata| {
+    check_dir_files_with(ctx, path, ignore_missing, |file, metadata| {
         let (state, message) = entry_owner(metadata, file, uid, gid);
         match message {
             Some(message) => (

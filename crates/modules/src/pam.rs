@@ -1,9 +1,9 @@
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 use raudit_core::{log_error, log_trace, log_warn};
 
 const PAM_DIR_PATH: &str = "/etc/pam.d/";
@@ -220,7 +220,9 @@ fn parse_line(clean: &str) -> Result<ParsedLine, String> {
 /// current import branch and `depth` the current import depth, together they
 /// stop cycles and runaway nesting. The file is read here and parsed by
 /// [`parse_pam_file`].
+#[allow(clippy::too_many_arguments)]
 fn import_file(
+    ctx: &Ctx,
     dir: &Path,
     target: &str,
     filter: Option<&str>,
@@ -251,7 +253,7 @@ fn import_file(
         return;
     }
 
-    let content = match rootfs::read_to_string(&path) {
+    let content = match ctx.read_to_string(&path) {
         Ok(content) => content,
         Err(err) => {
             log_error!("Error opening {}: {}", path.display(), err);
@@ -261,7 +263,14 @@ fn import_file(
 
     log_trace!("PAM including: {:?}", path);
     stack.push(path.clone());
-    rules.extend(parse_pam_file(&path, &content, filter, stack, depth + 1));
+    rules.extend(parse_pam_file(
+        ctx,
+        &path,
+        &content,
+        filter,
+        stack,
+        depth + 1,
+    ));
     stack.pop();
 }
 
@@ -274,6 +283,7 @@ fn import_file(
 /// importing stack. `stack` holds the files of the current import branch to
 /// stop cycles and `depth` the current import depth to stop runaway nesting.
 fn parse_pam_file(
+    ctx: &Ctx,
     path: &Path,
     content: &str,
     filter: Option<&str>,
@@ -297,13 +307,14 @@ fn parse_pam_file(
             Ok(ParsedLine::IncludeAll { file }) => {
                 // `@include` pulls in every type, the current filter is kept so
                 // an import already restricted to one type stays restricted.
-                import_file(dir, &file, filter, path, stack, depth, &mut rules);
+                import_file(ctx, dir, &file, filter, path, stack, depth, &mut rules);
             }
             Ok(ParsedLine::Include { rule_type, file }) => {
                 // A `<type> include` only applies while its type is collected, it
                 // then restricts the imported file to that one type.
                 if filter.is_none_or(|kept| kept == rule_type) {
                     import_file(
+                        ctx,
                         dir,
                         &file,
                         Some(rule_type.as_str()),
@@ -330,17 +341,18 @@ fn parse_pam_file(
 }
 
 /// Get PAM configuration by reading files in `/etc/pam.d/`.
-fn get_pam() -> Result<PamRules, String> {
-    let paths: Vec<PathBuf> = rootfs::read_dir(PAM_DIR_PATH)
+fn get_pam(ctx: &Ctx) -> Result<PamRules, String> {
+    let paths: Vec<PathBuf> = ctx
+        .read_dir(PAM_DIR_PATH)
         .map_err(|err| format!("failed to open {}: {}", PAM_DIR_PATH, err))?
         .filter_map(|dentry| dentry.ok())
         .map(|dentry| dentry.path())
-        .filter(|path| !path.rooted().is_dir())
+        .filter(|path| !path.rooted(ctx).is_dir())
         .collect();
 
     let mut config: PamRules = HashMap::new();
     for path in paths {
-        let content = match rootfs::read_to_string(&path) {
+        let content = match ctx.read_to_string(&path) {
             Ok(content) => content,
             Err(err) => {
                 return Err(format!("failed to open {}: {}", path.display(), err));
@@ -350,7 +362,7 @@ fn get_pam() -> Result<PamRules, String> {
         // each service resolves its imports independently, the stack is scoped
         // to this file and seeded with it to stop a direct self import
         let mut stack: Vec<PathBuf> = vec![path.clone()];
-        let rules = parse_pam_file(&path, &content, None, &mut stack, 0);
+        let rules = parse_pam_file(ctx, &path, &content, None, &mut stack, 0);
 
         config.insert(
             // get the file name, it represent the configured app
@@ -365,8 +377,8 @@ fn get_pam() -> Result<PamRules, String> {
 }
 
 /// Init pam rules.
-pub fn init_pam() {
-    PAM_RULES.init(get_pam);
+pub fn init_pam(ctx: &Ctx) {
+    PAM_RULES.init(ctx, || get_pam(ctx));
 }
 
 fn control_matches(rule_control: &str, expected: &str) -> bool {
@@ -436,17 +448,18 @@ fn get_pam_rule(
 }
 
 pub fn check_rule(
+    ctx: &Ctx,
     service: &str,
     rule_type: &str,
     control: &str,
     module: &str,
 ) -> check::CheckReturn {
-    PAM_RULES.with(
-        |config| match get_pam_rule(config, service, rule_type, control, module) {
+    PAM_RULES.with(ctx, |config| {
+        match get_pam_rule(config, service, rule_type, control, module) {
             Ok(()) => (check::CheckState::Pass, None),
             Err(err) => (check::CheckState::Fail, Some(err.to_string())),
-        },
-    )
+        }
+    })
 }
 
 /// Get the relative order of two rules in the stack of a service.
@@ -498,6 +511,7 @@ fn get_pam_rule_order(
 /// placed after it the password is already changed when the module reports
 /// its rejection.
 pub fn check_rule_before(
+    ctx: &Ctx,
     service: &str,
     rule_type: &str,
     first_control: &str,
@@ -505,7 +519,7 @@ pub fn check_rule_before(
     second_control: &str,
     second_module: &str,
 ) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
+    PAM_RULES.with(ctx, |config| {
         match get_pam_rule_order(
             config,
             service,
@@ -572,8 +586,13 @@ fn find_rule_flag_files(
 ///
 /// The whole `/etc/pam.d/` is scanned, a flag in an included file weakens every
 /// service including it.
-pub fn check_no_rule_flag(rule_type: &str, module: &str, flag: &str) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
+pub fn check_no_rule_flag(
+    ctx: &Ctx,
+    rule_type: &str,
+    module: &str,
+    flag: &str,
+) -> check::CheckReturn {
+    PAM_RULES.with(ctx, |config| {
         let files = find_rule_flag_files(config, rule_type, module, flag);
 
         if files.is_empty() {
@@ -598,13 +617,14 @@ pub fn check_no_rule_flag(rule_type: &str, module: &str, flag: &str) -> check::C
 /// A service that is not configured sets no flag and fails here like a rule
 /// missing it, [`check_rule`] is what tells the two apart.
 pub fn check_rule_flag(
+    ctx: &Ctx,
     service: &str,
     rule_type: &str,
     control: &str,
     module: &str,
     flags: &[&str],
 ) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
+    PAM_RULES.with(ctx, |config| {
         for flag in flags {
             if get_pam_rule_flag(config, service, rule_type, control, module, flag).is_some() {
                 return (check::CheckState::Pass, None);
@@ -624,13 +644,14 @@ pub fn check_rule_flag(
 /// set on (`deny` on `pam_wheel`) or bypass the ones stacked after them
 /// (`trust` on a `sufficient` rule).
 pub fn check_rule_no_flag(
+    ctx: &Ctx,
     service: &str,
     rule_type: &str,
     control: &str,
     module: &str,
     flag: &str,
 ) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
+    PAM_RULES.with(ctx, |config| {
         match get_pam_rule_flag(config, service, rule_type, control, module, flag) {
             None => (check::CheckState::Pass, None),
             Some(_) => (
@@ -648,7 +669,9 @@ pub fn check_rule_no_flag(
 /// module or from its built in default then and raudit reads neither, so the
 /// caller states what that fallback is worth. A value that is not a number is a
 /// warning, the module would reject the whole rule.
+#[allow(clippy::too_many_arguments)]
 pub fn check_rule_flag_min(
+    ctx: &Ctx,
     service: &str,
     rule_type: &str,
     control: &str,
@@ -657,7 +680,7 @@ pub fn check_rule_flag_min(
     min: i32,
     absent: check::CheckReturn,
 ) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
+    PAM_RULES.with(ctx, |config| {
         match get_pam_rule_flag(config, service, rule_type, control, module, flag) {
             Some(value) => match value.parse::<i32>() {
                 Ok(val) if val >= min => (check::CheckState::Pass, Some(value)),
@@ -690,8 +713,9 @@ fn parse_pwquality_value(content: &str, key: &str) -> Option<String> {
 /// Get the value of `key` from the `libpwquality` configuration: the
 /// `pwquality.conf.d/*.conf` drop-ins in name order, then `pwquality.conf`,
 /// a later value overriding an earlier one, like `libpwquality` reads them.
-fn get_pwquality_value(key: &str) -> Option<(String, String)> {
-    let mut files: Vec<PathBuf> = rootfs::read_dir(PWQUALITY_CONF_DIR_PATH)
+fn get_pwquality_value(ctx: &Ctx, key: &str) -> Option<(String, String)> {
+    let mut files: Vec<PathBuf> = ctx
+        .read_dir(PWQUALITY_CONF_DIR_PATH)
         .map(|entries| {
             entries
                 .filter_map(|entry| entry.ok().map(|entry| entry.path()))
@@ -705,7 +729,7 @@ fn get_pwquality_value(key: &str) -> Option<(String, String)> {
     files
         .iter()
         .filter_map(|path| {
-            let content = rootfs::read_to_string(path).ok()?;
+            let content = ctx.read_to_string(path).ok()?;
             parse_pwquality_value(&content, key).map(|value| (path.display().to_string(), value))
         })
         .next_back()
@@ -715,11 +739,12 @@ fn get_pwquality_value(key: &str) -> Option<(String, String)> {
 /// `pwquality.conf`, the fallback of `pam_pwquality` for an option its rule does
 /// not set. `absent` is returned when no file sets it.
 pub fn check_pwquality_conf_min(
+    ctx: &Ctx,
     key: &str,
     min: i32,
     absent: check::CheckReturn,
 ) -> check::CheckReturn {
-    match get_pwquality_value(key) {
+    match get_pwquality_value(ctx, key) {
         Some((path, value)) => match value.parse::<i32>() {
             Ok(val) if val >= min => (check::CheckState::Pass, Some(format!("`{path}`: {val}"))),
             Ok(val) => (
@@ -782,14 +807,16 @@ fn eval_setting(
 /// `/etc/security/faillock.conf`, then from the module `default`, the rule
 /// winning over the file like `pam_faillock` reads them.
 pub fn check_faillock_setting(
+    ctx: &Ctx,
     service: &str,
     key: &str,
     default: i64,
     accept: impl Fn(i64) -> bool,
     describe: &str,
 ) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
-        let conf = rootfs::read_to_string(FAILLOCK_CONF_PATH)
+    PAM_RULES.with(ctx, |config| {
+        let conf = ctx
+            .read_to_string(FAILLOCK_CONF_PATH)
             .ok()
             .and_then(|content| parse_pwquality_value(&content, key))
             .map(|value| (format!("`{FAILLOCK_CONF_PATH}`"), value));
@@ -813,9 +840,9 @@ pub fn check_faillock_setting(
 /// The `delay` flag of the rule wins, without it the module uses `FAIL_DELAY`
 /// from `/etc/login.defs`, in seconds. Neither set is a warning, the module
 /// then waits no time at all.
-pub fn check_faildelay(service: &str, min_us: i64) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
-        let conf = crate::login_defs::get_login_defs_value("FAIL_DELAY")
+pub fn check_faildelay(ctx: &Ctx, service: &str, min_us: i64) -> check::CheckReturn {
+    PAM_RULES.with(ctx, |config| {
+        let conf = crate::login_defs::get_login_defs_value(ctx, "FAIL_DELAY")
             .ok()
             .flatten()
             .map(|secs| {
@@ -872,12 +899,13 @@ fn get_pam_crypt_flag(
 /// `ENCRYPT_METHOD` from `/etc/login.defs`, which `LDF_001` checks. An explicit
 /// weaker algorithm overrides that default and fails.
 pub fn check_yescrypt(
+    ctx: &Ctx,
     service: &str,
     rule_type: &str,
     control: &str,
     module: &str,
 ) -> check::CheckReturn {
-    PAM_RULES.with(|config| {
+    PAM_RULES.with(ctx, |config| {
         if let Err(err) = get_pam_rule(config, service, rule_type, control, module) {
             return (check::CheckState::Fail, Some(err));
         }
@@ -1087,6 +1115,7 @@ mod tests {
 
     #[test]
     fn test_parse_pam() {
+        let ctx = &raudit_core::Ctx::new();
         let path = PathBuf::from("/etc/pam.d/login");
         let content = "session    required   pam_limits.so
 
@@ -1104,7 +1133,7 @@ auth       sufficient pam_rootok.so
 # @include common-session
 ";
         let mut stack = vec![path.clone()];
-        let r = parse_pam_file(&path, content, None, &mut stack, 0);
+        let r = parse_pam_file(ctx, &path, content, None, &mut stack, 0);
         assert_eq!(r.len(), 3);
         let rule = r.first().unwrap();
         assert_eq!(rule.rule_type, "session");
@@ -1127,7 +1156,7 @@ password requisite pam_deny.so
 
     /// Build a PAM configuration from `(service, content)` pairs, each service
     /// is parsed as the file `/etc/pam.d/<service>` like [`get_pam`] does.
-    fn test_config(services: &[(&str, &str)]) -> PamRules {
+    fn test_config(ctx: &Ctx, services: &[(&str, &str)]) -> PamRules {
         services
             .iter()
             .map(|(service, content)| {
@@ -1135,7 +1164,7 @@ password requisite pam_deny.so
                 let mut stack = vec![path.clone()];
                 (
                     service.to_string(),
-                    parse_pam_file(&path, content, None, &mut stack, 0),
+                    parse_pam_file(ctx, &path, content, None, &mut stack, 0),
                 )
             })
             .collect()
@@ -1143,7 +1172,8 @@ password requisite pam_deny.so
 
     #[test]
     fn test_get_pam_rule() {
-        let config = test_config(&[("passwd", PASSWORD_STACK)]);
+        let ctx = &raudit_core::Ctx::new();
+        let config = test_config(ctx, &[("passwd", PASSWORD_STACK)]);
 
         assert!(get_pam_rule(&config, "passwd", "password", "required", "pam_unix").is_ok());
         // `requisite` enforces like the expected `required`
@@ -1172,16 +1202,20 @@ password requisite pam_deny.so
         );
 
         // a NixOS style full module path matches on the module name
-        let config = test_config(&[(
-            "passwd",
-            "password required /nix/store/hash/lib/security/pam_unix.so yescrypt",
-        )]);
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "password required /nix/store/hash/lib/security/pam_unix.so yescrypt",
+            )],
+        );
         assert!(get_pam_rule(&config, "passwd", "password", "required", "pam_unix").is_ok());
     }
 
     #[test]
     fn test_get_pam_rule_flag() {
-        let config = test_config(&[("passwd", PASSWORD_STACK)]);
+        let ctx = &raudit_core::Ctx::new();
+        let config = test_config(ctx, &[("passwd", PASSWORD_STACK)]);
 
         // a flag without value has an empty one
         assert_eq!(
@@ -1248,12 +1282,15 @@ password requisite pam_deny.so
         );
 
         // the last rule of the stack wins
-        let config = test_config(&[(
-            "passwd",
-            "password required pam_unix.so remember=3
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "password required pam_unix.so remember=3
 password required pam_unix.so remember=8
 ",
-        )]);
+            )],
+        );
         assert_eq!(
             get_pam_rule_flag(
                 &config, "passwd", "password", "required", "pam_unix", "remember"
@@ -1264,9 +1301,10 @@ password required pam_unix.so remember=8
 
     #[test]
     fn test_get_pam_rule_order() {
+        let ctx = &raudit_core::Ctx::new();
         // `PASSWORD_STACK` places `pam_pwhistory` before `pam_unix`, the
         // bracketed control of `pam_unix` enforces like `required`
-        let config = test_config(&[("passwd", PASSWORD_STACK)]);
+        let config = test_config(ctx, &[("passwd", PASSWORD_STACK)]);
         assert!(
             get_pam_rule_order(
                 &config,
@@ -1282,12 +1320,15 @@ password required pam_unix.so remember=8
 
         // the reversed stack, the password would be changed before the
         // history is checked
-        let config = test_config(&[(
-            "passwd",
-            "password required pam_unix.so use_authtok
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "password required pam_unix.so use_authtok
 password required pam_pwhistory.so remember=5 use_authtok
 ",
-        )]);
+            )],
+        );
         assert_eq!(
             get_pam_rule_order(
                 &config,
@@ -1304,13 +1345,16 @@ password required pam_pwhistory.so remember=5 use_authtok
 
         // the rules of another type never match, the `auth` rule using
         // `pam_unix` placed first does not count
-        let config = test_config(&[(
-            "passwd",
-            "auth required pam_unix.so
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "auth required pam_unix.so
 password required pam_pwhistory.so remember=5 use_authtok
 password required pam_unix.so use_authtok
 ",
-        )]);
+            )],
+        );
         assert!(
             get_pam_rule_order(
                 &config,
@@ -1325,10 +1369,13 @@ password required pam_unix.so use_authtok
         );
 
         // no second rule to run before, the order is accepted
-        let config = test_config(&[(
-            "passwd",
-            "password required pam_pwhistory.so remember=5 use_authtok",
-        )]);
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "password required pam_pwhistory.so remember=5 use_authtok",
+            )],
+        );
         assert!(
             get_pam_rule_order(
                 &config,
@@ -1343,7 +1390,10 @@ password required pam_unix.so use_authtok
         );
 
         // a missing first rule or a missing service is reported
-        let config = test_config(&[("passwd", "password required pam_unix.so use_authtok")]);
+        let config = test_config(
+            ctx,
+            &[("passwd", "password required pam_unix.so use_authtok")],
+        );
         assert_eq!(
             get_pam_rule_order(
                 &config,
@@ -1374,27 +1424,34 @@ password required pam_unix.so use_authtok
 
     #[test]
     fn test_get_pam_crypt_flag() {
-        let config = test_config(&[("passwd", PASSWORD_STACK)]);
+        let ctx = &raudit_core::Ctx::new();
+        let config = test_config(ctx, &[("passwd", PASSWORD_STACK)]);
         assert_eq!(
             get_pam_crypt_flag(&config, "passwd", "password", "required", "pam_unix"),
             Some("yescrypt".to_string())
         );
 
         // a weaker algorithm explicitly overriding the login.defs default
-        let config = test_config(&[(
-            "passwd",
-            "password [success=1 default=ignore] pam_unix.so obscure use_authtok sha512",
-        )]);
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "password [success=1 default=ignore] pam_unix.so obscure use_authtok sha512",
+            )],
+        );
         assert_eq!(
             get_pam_crypt_flag(&config, "passwd", "password", "required", "pam_unix"),
             Some("sha512".to_string())
         );
 
         // no algorithm flag, `ENCRYPT_METHOD` from login.defs decides
-        let config = test_config(&[(
-            "passwd",
-            "password required pam_unix.so obscure use_authtok",
-        )]);
+        let config = test_config(
+            ctx,
+            &[(
+                "passwd",
+                "password required pam_unix.so obscure use_authtok",
+            )],
+        );
         assert_eq!(
             get_pam_crypt_flag(&config, "passwd", "password", "required", "pam_unix"),
             None
@@ -1403,6 +1460,7 @@ password required pam_unix.so use_authtok
 
     #[test]
     fn test_find_rule_flag_files() {
+        let ctx = &raudit_core::Ctx::new();
         let content = "auth [success=1 default=ignore] pam_unix.so nullok";
         let path = PathBuf::from("/etc/pam.d/common-auth");
 
@@ -1414,7 +1472,7 @@ password required pam_unix.so use_authtok
                 let mut stack = vec![path.clone()];
                 (
                     service.to_string(),
-                    parse_pam_file(&path, content, None, &mut stack, 0),
+                    parse_pam_file(ctx, &path, content, None, &mut stack, 0),
                 )
             })
             .collect();
@@ -1429,7 +1487,7 @@ password required pam_unix.so use_authtok
         assert!(find_rule_flag_files(&config, "auth", "pam_unix", "shadow").is_empty());
 
         // the files are sorted, `config` is a HashMap
-        let config = test_config(&[("su", content), ("login", content)]);
+        let config = test_config(ctx, &[("su", content), ("login", content)]);
         assert_eq!(
             find_rule_flag_files(&config, "auth", "pam_unix", "nullok"),
             vec!["/etc/pam.d/login".to_string(), "/etc/pam.d/su".to_string()]
@@ -1438,48 +1496,52 @@ password required pam_unix.so use_authtok
 
     #[test]
     fn test_checks() {
+        let ctx = &raudit_core::Ctx::new();
         // the collected configuration is a process wide state, the checks
         // reading it are all tested here
-        PAM_RULES.init(|| {
-            Ok::<PamRules, String>(test_config(&[
-                (
-                    "common-auth",
-                    "auth [success=1 default=ignore] pam_unix.so nullok",
-                ),
-                ("passwd", PASSWORD_STACK),
-                (
-                    "chpasswd",
-                    "password required pam_unix.so use_authtok
+        PAM_RULES.init(ctx, || {
+            Ok::<PamRules, String>(test_config(
+                ctx,
+                &[
+                    (
+                        "common-auth",
+                        "auth [success=1 default=ignore] pam_unix.so nullok",
+                    ),
+                    ("passwd", PASSWORD_STACK),
+                    (
+                        "chpasswd",
+                        "password required pam_unix.so use_authtok
 password required pam_pwhistory.so remember=5 use_authtok
 ",
-                ),
-                (
-                    "su",
-                    "auth sufficient pam_rootok.so
+                    ),
+                    (
+                        "su",
+                        "auth sufficient pam_rootok.so
 auth required pam_wheel.so use_uid
 ",
-                ),
-                (
-                    "login",
-                    "auth required pam_faillock.so preauth silent deny=5 unlock_time=900
+                    ),
+                    (
+                        "login",
+                        "auth required pam_faillock.so preauth silent deny=5 unlock_time=900
 auth sufficient pam_unix.so try_first_pass
 auth [default=die] pam_faillock.so authfail deny=5
 auth optional pam_faildelay.so delay=4s
 ",
-                ),
-            ]))
+                    ),
+                ],
+            ))
         });
 
         assert_eq!(
-            check_rule("su", "auth", "required", "pam_wheel"),
+            check_rule(ctx, "su", "auth", "required", "pam_wheel"),
             (check::CheckState::Pass, None)
         );
         assert_eq!(
-            check_rule("su", "auth", "required", "pam_unix"),
+            check_rule(ctx, "su", "auth", "required", "pam_unix"),
             (check::CheckState::Fail, Some("rule not found".to_string()))
         );
         assert_eq!(
-            check_rule("sshd", "auth", "required", "pam_unix"),
+            check_rule(ctx, "sshd", "auth", "required", "pam_unix"),
             (
                 check::CheckState::Fail,
                 Some("services not configured with pam".to_string())
@@ -1489,6 +1551,7 @@ auth optional pam_faildelay.so delay=4s
         // `pam_pwhistory` runs before `pam_unix` in the `passwd` stack
         assert_eq!(
             check_rule_before(
+                ctx,
                 "passwd",
                 "password",
                 "required",
@@ -1501,6 +1564,7 @@ auth optional pam_faildelay.so delay=4s
         // the reversed `chpasswd` stack places it after
         assert_eq!(
             check_rule_before(
+                ctx,
                 "chpasswd",
                 "password",
                 "required",
@@ -1515,35 +1579,43 @@ auth optional pam_faildelay.so delay=4s
         );
 
         assert_eq!(
-            check_yescrypt("passwd", "password", CONTROL_ANY, "pam_unix"),
+            check_yescrypt(ctx, "passwd", "password", CONTROL_ANY, "pam_unix"),
             (check::CheckState::Pass, None)
         );
         // the `su` service has no password stack
         assert_eq!(
-            check_yescrypt("su", "password", "required", "pam_unix"),
+            check_yescrypt(ctx, "su", "password", "required", "pam_unix"),
             (check::CheckState::Fail, Some("rule not found".to_string()))
         );
 
         assert_eq!(
-            check_no_rule_flag("auth", "pam_unix", "nullok"),
+            check_no_rule_flag(ctx, "auth", "pam_unix", "nullok"),
             (
                 check::CheckState::Fail,
                 Some("`nullok` set in /etc/pam.d/common-auth".to_string())
             )
         );
         assert_eq!(
-            check_no_rule_flag("auth", "pam_unix", "shadow"),
+            check_no_rule_flag(ctx, "auth", "pam_unix", "shadow"),
             (check::CheckState::Pass, None)
         );
 
         // the `login` stack records its failures with the `authfail` record and
         // refuses an already locked account with the `preauth` one
         assert_eq!(
-            check_rule_flag("login", "auth", "required", "pam_faillock", &["authfail"]),
+            check_rule_flag(
+                ctx,
+                "login",
+                "auth",
+                "required",
+                "pam_faillock",
+                &["authfail"]
+            ),
             (check::CheckState::Pass, None)
         );
         assert_eq!(
             check_rule_flag(
+                ctx,
                 "login",
                 "auth",
                 "required",
@@ -1555,6 +1627,7 @@ auth optional pam_faildelay.so delay=4s
         // a flag none of the rules sets, every alternative is named
         assert_eq!(
             check_rule_flag(
+                ctx,
                 "login",
                 "auth",
                 "required",
@@ -1568,11 +1641,11 @@ auth optional pam_faildelay.so delay=4s
         );
         // the selector is honored, `use_uid` is set on the `required` rule only
         assert_eq!(
-            check_rule_flag("su", "auth", "required", "pam_wheel", &["use_uid"]),
+            check_rule_flag(ctx, "su", "auth", "required", "pam_wheel", &["use_uid"]),
             (check::CheckState::Pass, None)
         );
         assert_eq!(
-            check_rule_flag("su", "auth", "sufficient", "pam_wheel", &["use_uid"]),
+            check_rule_flag(ctx, "su", "auth", "sufficient", "pam_wheel", &["use_uid"]),
             (
                 check::CheckState::Fail,
                 Some("no `use_uid` flag on `pam_wheel`".to_string())
@@ -1580,11 +1653,11 @@ auth optional pam_faildelay.so delay=4s
         );
 
         assert_eq!(
-            check_rule_no_flag("su", "auth", "required", "pam_wheel", "deny"),
+            check_rule_no_flag(ctx, "su", "auth", "required", "pam_wheel", "deny"),
             (check::CheckState::Pass, None)
         );
         assert_eq!(
-            check_rule_no_flag("su", "auth", "required", "pam_wheel", "use_uid"),
+            check_rule_no_flag(ctx, "su", "auth", "required", "pam_wheel", "use_uid"),
             (
                 check::CheckState::Fail,
                 Some("`use_uid` is set on `pam_wheel`".to_string())
@@ -1594,6 +1667,7 @@ auth optional pam_faildelay.so delay=4s
         // `remember=5` is the depth of the `passwd` history
         assert_eq!(
             check_rule_flag_min(
+                ctx,
                 "passwd",
                 "password",
                 "required",
@@ -1606,6 +1680,7 @@ auth optional pam_faildelay.so delay=4s
         );
         assert_eq!(
             check_rule_flag_min(
+                ctx,
                 "passwd",
                 "password",
                 "required",
@@ -1623,6 +1698,7 @@ auth optional pam_faildelay.so delay=4s
         // configuration file of the module or its default decides the value
         assert_eq!(
             check_rule_flag_min(
+                ctx,
                 "passwd",
                 "password",
                 "required",
@@ -1636,6 +1712,7 @@ auth optional pam_faildelay.so delay=4s
         // a value that is not a number, the module would reject the whole rule
         assert_eq!(
             check_rule_flag_min(
+                ctx,
                 "login",
                 "auth",
                 "optional",
@@ -1652,6 +1729,7 @@ auth optional pam_faildelay.so delay=4s
         // a service that is not configured sets no flag
         assert_eq!(
             check_rule_flag_min(
+                ctx,
                 "sshd",
                 "auth",
                 "required",
@@ -1666,11 +1744,15 @@ auth optional pam_faildelay.so delay=4s
 
     #[test]
     fn test_get_pam_crypt_flag_any_control() {
+        let ctx = &raudit_core::Ctx::new();
         // RHEL/authselect hashes with a `sufficient` pam_unix rule
-        let config = test_config(&[(
-            "system-auth",
-            "password requisite pam_pwquality.so\npassword sufficient pam_unix.so yescrypt shadow use_authtok\npassword required pam_deny.so\n",
-        )]);
+        let config = test_config(
+            ctx,
+            &[(
+                "system-auth",
+                "password requisite pam_pwquality.so\npassword sufficient pam_unix.so yescrypt shadow use_authtok\npassword required pam_deny.so\n",
+            )],
+        );
 
         assert!(get_pam_rule(&config, "system-auth", "password", CONTROL_ANY, "pam_unix").is_ok());
         assert_eq!(
@@ -1730,11 +1812,11 @@ auth optional pam_faildelay.so delay=4s
         }
 
         /// Resolve one service file like [`get_pam`] does.
-        fn resolve(&self, service: &str) -> Vec<PamRule> {
+        fn resolve(&self, ctx: &Ctx, service: &str) -> Vec<PamRule> {
             let path = self.0.join(service);
-            let content = rootfs::read_to_string(&path).unwrap();
+            let content = ctx.read_to_string(&path).unwrap();
             let mut stack = vec![path.clone()];
-            parse_pam_file(&path, &content, None, &mut stack, 0)
+            parse_pam_file(ctx, &path, &content, None, &mut stack, 0)
         }
     }
 
@@ -1755,6 +1837,7 @@ auth optional pam_faildelay.so delay=4s
 
     #[test]
     fn test_include_resolution() {
+        let ctx = &raudit_core::Ctx::new();
         let dir = TempPamDir::new("arch-include");
 
         // Arch style, one `system-auth` holds every rule type and each service
@@ -1778,7 +1861,7 @@ session include system-auth
 ",
         );
 
-        let rules = dir.resolve("su");
+        let rules = dir.resolve(ctx, "su");
 
         // each `<type> include` pulls in only the matching rules of system-auth,
         // the same file is imported four times without being deduplicated
@@ -1805,6 +1888,7 @@ session include system-auth
 
     #[test]
     fn test_include_all_and_cycle() {
+        let ctx = &raudit_core::Ctx::new();
         let dir = TempPamDir::new("debian-include");
 
         // Debian/Ubuntu style, `@include` pulls in every type of the file.
@@ -1818,7 +1902,7 @@ session required pam_env.so
 ",
         );
 
-        let rules = dir.resolve("login");
+        let rules = dir.resolve(ctx, "login");
         let kinds: Vec<(&str, &str)> = rules
             .iter()
             .map(|rule| (rule.rule_type.as_str(), rule.module.as_str()))
@@ -1834,13 +1918,14 @@ session required pam_env.so
 
         // a file importing itself is read once, the cycle is skipped
         dir.write("loop", "auth required pam_unix.so\nauth include loop\n");
-        let rules = dir.resolve("loop");
+        let rules = dir.resolve(ctx, "loop");
         assert_eq!(rules.len(), 1);
         assert_eq!(rules[0].module, "pam_unix");
     }
 
     #[test]
     fn test_substack_and_nested_include() {
+        let ctx = &raudit_core::Ctx::new();
         let dir = TempPamDir::new("substack");
 
         dir.write("common-auth", "auth required pam_unix.so\n");
@@ -1858,7 +1943,7 @@ session required pam_loginuid.so
 ",
         );
 
-        let rules = dir.resolve("sshd");
+        let rules = dir.resolve(ctx, "sshd");
 
         // the nested `auth substack` is followed and its auth rules flattened in
         // order, but the `account` rule of system-auth does not leak into sshd

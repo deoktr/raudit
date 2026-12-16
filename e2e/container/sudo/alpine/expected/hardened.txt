@@ -1,0 +1,24 @@
+# id  status  reason (why the check does not pass)
+SUD_001  pass
+SUD_002  pass
+SUD_003  pass
+SUD_004  pass
+SUD_005  pass
+SUD_006  pass
+SUD_007  pass
+SUD_008  pass
+SUD_010  pass
+SUD_011  pass
+SUD_012  pass
+SUD_013  pass
+SUD_014  pass
+SUD_015  pass
+SUD_016  pass
+SUD_017  pass
+SUD_200  pass
+SUD_201  pass
+SUD_202  pass
+SUD_203  pass
+SUD_204  pass
+SUD_205  pass
+SUD_900  warning  no auditctl, auditd cannot run in a container

@@ -1,14 +1,14 @@
 //! PostgreSQL clusters configuration collection.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -68,13 +68,14 @@ static PG_TLS_LIBRARY: State<TlsLibrary> = State::new("postgresql TLS library");
 const DEBIAN_BIN_ROOT: &str = "/usr/lib/postgresql";
 
 /// Sorted subdirectories of `dir`.
-fn subdirs(dir: &Path) -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = rootfs::read_dir(dir)
+fn subdirs(ctx: &Ctx, dir: &Path) -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = ctx
+        .read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
                 .map(|entry| entry.path())
-                .filter(|path| path.rooted().is_dir())
+                .filter(|path| path.rooted(ctx).is_dir())
                 .collect()
         })
         .unwrap_or_default();
@@ -83,29 +84,29 @@ fn subdirs(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// Every `postgresql.conf` of the host.
-fn find_conf_paths() -> Vec<PathBuf> {
+fn find_conf_paths(ctx: &Ctx) -> Vec<PathBuf> {
     let mut paths = Vec::new();
-    for version in subdirs(Path::new(DEBIAN_CONF_ROOT)) {
-        for cluster in subdirs(&version) {
+    for version in subdirs(ctx, Path::new(DEBIAN_CONF_ROOT)) {
+        for cluster in subdirs(ctx, &version) {
             paths.push(cluster.join("postgresql.conf"));
         }
     }
     let mut data_dirs: Vec<PathBuf> = DATA_DIRS.iter().map(PathBuf::from).collect();
     for root in VERSIONED_DATA_ROOTS {
         data_dirs.extend(
-            subdirs(Path::new(root))
+            subdirs(ctx, Path::new(root))
                 .into_iter()
                 .map(|dir| dir.join("data")),
         );
     }
     paths.extend(data_dirs.into_iter().map(|dir| dir.join("postgresql.conf")));
-    paths.retain(|path| path.rooted().is_file());
+    paths.retain(|path| path.rooted(ctx).is_file());
     paths
 }
 
 /// Skip if no PostgreSQL cluster is configured.
-pub fn skip_no_postgresql() -> bool {
-    find_conf_paths().is_empty()
+pub fn skip_no_postgresql(ctx: &Ctx) -> bool {
+    find_conf_paths(ctx).is_empty()
 }
 
 /// Remove a `#` comment outside of single quotes.
@@ -168,14 +169,15 @@ fn resolve(base: &Path, path: &str) -> PathBuf {
 }
 
 /// Sorted `*.conf` files of an `include_dir`, hidden files ignored.
-fn include_dir_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = rootfs::read_dir(dir)
+fn include_dir_files(ctx: &Ctx, dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = ctx
+        .read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
                 .map(|entry| entry.path())
                 .filter(|path| {
-                    path.rooted().is_file()
+                    path.rooted(ctx).is_file()
                         && path.extension().is_some_and(|ext| ext == "conf")
                         && !path
                             .file_name()
@@ -326,8 +328,8 @@ fn parse_hba(
     entries
 }
 
-fn file_meta(path: &Path) -> Option<FileMeta> {
-    rootfs::metadata(path).ok().map(|metadata| FileMeta {
+fn file_meta(ctx: &Ctx, path: &Path) -> Option<FileMeta> {
+    ctx.metadata(path).ok().map(|metadata| FileMeta {
         path: path.to_path_buf(),
         mode: metadata.mode() & 0o7777,
         uid: metadata.uid(),
@@ -339,12 +341,13 @@ fn parse_major(text: &str) -> Option<u32> {
     text.trim().split('.').next()?.parse().ok()
 }
 
-fn read_file(path: &Path) -> Option<String> {
-    rootfs::read_to_string(path).ok()
+fn read_file(ctx: &Ctx, path: &Path) -> Option<String> {
+    ctx.read_to_string(path).ok()
 }
 
-fn load_cluster(conf_path: &Path) -> Result<PgCluster, String> {
-    let content = rootfs::read_to_string(conf_path)
+fn load_cluster(ctx: &Ctx, conf_path: &Path) -> Result<PgCluster, String> {
+    let content = ctx
+        .read_to_string(conf_path)
         .map_err(|err| format!("failed to read {:?}: {}", conf_path, err))?;
     let conf_dir = conf_path.parent().unwrap_or(Path::new("/"));
 
@@ -353,8 +356,8 @@ fn load_cluster(conf_path: &Path) -> Result<PgCluster, String> {
         conf_path,
         &content,
         &mut settings,
-        &read_file,
-        &include_dir_files,
+        &|x| read_file(ctx, x),
+        &|x| include_dir_files(ctx, x),
         0,
     );
 
@@ -363,18 +366,18 @@ fn load_cluster(conf_path: &Path) -> Result<PgCluster, String> {
         .map_or_else(|| conf_dir.to_path_buf(), PathBuf::from);
     // `ALTER SYSTEM` settings override the configuration files
     let auto_conf = data_dir.join("postgresql.auto.conf");
-    if let Some(content) = read_file(&auto_conf) {
+    if let Some(content) = read_file(ctx, &auto_conf) {
         parse_pg_config(
             &auto_conf,
             &content,
             &mut settings,
-            &read_file,
-            &include_dir_files,
+            &|x| read_file(ctx, x),
+            &|x| include_dir_files(ctx, x),
             0,
         );
     }
 
-    let version = read_file(&data_dir.join("PG_VERSION"))
+    let version = read_file(ctx, &data_dir.join("PG_VERSION"))
         .and_then(|text| parse_major(&text))
         .or_else(|| {
             conf_path
@@ -387,13 +390,22 @@ fn load_cluster(conf_path: &Path) -> Result<PgCluster, String> {
     let hba_path = settings
         .get("hba_file")
         .map_or_else(|| conf_dir.join("pg_hba.conf"), PathBuf::from);
-    let hba = rootfs::read_to_string(&hba_path)
-        .map(|content| parse_hba(&hba_path, &content, &read_file, &include_dir_files, 0))
+    let hba = ctx
+        .read_to_string(&hba_path)
+        .map(|content| {
+            parse_hba(
+                &hba_path,
+                &content,
+                &|x| read_file(ctx, x),
+                &|x| include_dir_files(ctx, x),
+                0,
+            )
+        })
         .map_err(|err| format!("failed to read {:?}: {}", hba_path, err));
 
     let files = [conf_path, hba_path.as_path()]
         .into_iter()
-        .filter_map(file_meta)
+        .filter_map(|x| file_meta(ctx, x))
         .collect();
 
     Ok(PgCluster {
@@ -402,20 +414,20 @@ fn load_cluster(conf_path: &Path) -> Result<PgCluster, String> {
         settings,
         hba,
         files,
-        data_owner: rootfs::metadata(&data_dir).ok().map(|m| m.uid()),
+        data_owner: ctx.metadata(&data_dir).ok().map(|m| m.uid()),
     })
 }
 
-fn get_pg_clusters() -> Result<Vec<PgCluster>, String> {
-    find_conf_paths()
+fn get_pg_clusters(ctx: &Ctx) -> Result<Vec<PgCluster>, String> {
+    find_conf_paths(ctx)
         .iter()
-        .map(|path| load_cluster(path))
+        .map(|path| load_cluster(ctx, path))
         .collect()
 }
 
 /// Init the PostgreSQL clusters configuration.
-pub fn init_postgresql_config() {
-    PG_CLUSTERS.init(get_pg_clusters);
+pub fn init_postgresql_config(ctx: &Ctx) {
+    PG_CLUSTERS.init(ctx, || get_pg_clusters(ctx));
 }
 
 /// PostgreSQL boolean, any unambiguous prefix of on/off/true/false/yes/no.
@@ -497,11 +509,11 @@ fn result(failures: Vec<String>) -> check::CheckReturn {
 }
 
 /// Run `checker` on every cluster and collect the failure messages.
-fn for_each_cluster<F>(checker: F) -> check::CheckReturn
+fn for_each_cluster<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&PgCluster) -> Option<String>,
 {
-    PG_CLUSTERS.with(|clusters| {
+    PG_CLUSTERS.with(ctx, |clusters| {
         result(
             clusters
                 .iter()
@@ -514,11 +526,11 @@ where
 }
 
 /// Same as [`for_each_cluster`], failing the clusters with SSL disabled.
-fn for_each_ssl_cluster<F>(checker: F) -> check::CheckReturn
+fn for_each_ssl_cluster<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&PgCluster) -> Option<String>,
 {
-    for_each_cluster(|cluster| {
+    for_each_cluster(ctx, |cluster| {
         if cluster.ssl() {
             checker(cluster)
         } else {
@@ -529,11 +541,11 @@ where
 
 /// Same as [`for_each_cluster`] on the `pg_hba.conf` records, `checker`
 /// returns the failure of one record.
-fn for_each_hba<F>(checker: F) -> check::CheckReturn
+fn for_each_hba<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&HbaEntry) -> Option<String>,
 {
-    for_each_cluster(|cluster| match &cluster.hba {
+    for_each_cluster(ctx, |cluster| match &cluster.hba {
         Ok(entries) => {
             let failures: Vec<String> = entries
                 .iter()
@@ -548,13 +560,15 @@ where
 }
 
 /// Check that SSL is enabled.
-pub fn check_ssl_enabled() -> check::CheckReturn {
-    for_each_cluster(|cluster| (!cluster.ssl()).then(|| "has `ssl = off`".to_string()))
+pub fn check_ssl_enabled(ctx: &Ctx) -> check::CheckReturn {
+    for_each_cluster(ctx, |cluster| {
+        (!cluster.ssl()).then(|| "has `ssl = off`".to_string())
+    })
 }
 
 /// Check that TLS versions older than TLS 1.2 are refused.
-pub fn check_ssl_min_protocol() -> check::CheckReturn {
-    for_each_ssl_cluster(|cluster| {
+pub fn check_ssl_min_protocol(ctx: &Ctx) -> check::CheckReturn {
+    for_each_ssl_cluster(ctx, |cluster| {
         let min = cluster.ssl_min_protocol();
         tls::WEAK_PROTOCOLS
             .iter()
@@ -564,8 +578,8 @@ pub fn check_ssl_min_protocol() -> check::CheckReturn {
 }
 
 /// Check that TLS 1.3 is not disabled by `ssl_max_protocol_version`.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    for_each_ssl_cluster(|cluster| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    for_each_ssl_cluster(ctx, |cluster| {
         cluster
             .get("ssl_max_protocol_version")
             .filter(|max| !max.is_empty() && !max.eq_ignore_ascii_case("TLSv1.3"))
@@ -574,8 +588,8 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
 }
 
 /// Check that the TLS 1.2 cipher list has no weak cipher.
-pub fn check_ssl_ciphers() -> check::CheckReturn {
-    for_each_ssl_cluster(|cluster| {
+pub fn check_ssl_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    for_each_ssl_cluster(ctx, |cluster| {
         let ciphers = cluster.get("ssl_ciphers").unwrap_or(DEFAULT_SSL_CIPHERS);
         let weak = weak_ciphers(ciphers);
         (!weak.is_empty()).then(|| format!("enables weak ciphers `{}`", weak.join("`, `")))
@@ -583,8 +597,8 @@ pub fn check_ssl_ciphers() -> check::CheckReturn {
 }
 
 /// Check that an ML-KEM hybrid group is offered.
-pub fn check_ssl_groups_pqc() -> check::CheckReturn {
-    for_each_ssl_cluster(|cluster| {
+pub fn check_ssl_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
+    for_each_ssl_cluster(ctx, |cluster| {
         let groups = cluster.ssl_groups();
         (!curve_list_has_mlkem(&groups))
             .then(|| format!("has no ML-KEM hybrid group in `{}`", groups))
@@ -593,32 +607,32 @@ pub fn check_ssl_groups_pqc() -> check::CheckReturn {
 
 /// Get the TLS library of the `postgres` server binary, from `$PATH` or the
 /// newest Debian versioned directory.
-fn get_postgresql_tls_library() -> Result<TlsLibrary, String> {
-    if let Some(binary) = utils::which("postgres") {
-        return tls::linked_tls_library_of(&binary);
+fn get_postgresql_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    if let Some(binary) = utils::which(ctx, "postgres") {
+        return tls::linked_tls_library_of(ctx, &binary);
     }
-    let binary = subdirs(Path::new(DEBIAN_BIN_ROOT))
+    let binary = subdirs(ctx, Path::new(DEBIAN_BIN_ROOT))
         .into_iter()
         .rev()
         .map(|version| version.join("bin/postgres"))
-        .find(|binary| binary.rooted().is_file())
+        .find(|binary| binary.rooted(ctx).is_file())
         .ok_or_else(|| "postgres binary not found".to_string())?;
-    tls::linked_tls_library_of(&binary.rooted())
+    tls::linked_tls_library_of(ctx, &binary.rooted(ctx))
 }
 
 /// Init the TLS library PostgreSQL runs with.
-pub fn init_postgresql_tls_library() {
-    PG_TLS_LIBRARY.init(get_postgresql_tls_library);
+pub fn init_postgresql_tls_library(ctx: &Ctx) {
+    PG_TLS_LIBRARY.init(ctx, || get_postgresql_tls_library(ctx));
 }
 
 /// Check that PostgreSQL runs with a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    PG_TLS_LIBRARY.with(tls::check_library_pqc)
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    PG_TLS_LIBRARY.with(ctx, tls::check_library_pqc)
 }
 
 /// Check that passwords are hashed with SCRAM-SHA-256.
-pub fn check_password_encryption() -> check::CheckReturn {
-    for_each_cluster(|cluster| {
+pub fn check_password_encryption(ctx: &Ctx) -> check::CheckReturn {
+    for_each_cluster(ctx, |cluster| {
         let default = if cluster.version_before(14) {
             "md5"
         } else {
@@ -631,13 +645,15 @@ pub fn check_password_encryption() -> check::CheckReturn {
 }
 
 /// Check that no `pg_hba.conf` record uses the `trust` method.
-pub fn check_hba_no_trust() -> check::CheckReturn {
-    for_each_hba(|entry| (entry.method == "trust").then(|| "uses `trust`".to_string()))
+pub fn check_hba_no_trust(ctx: &Ctx) -> check::CheckReturn {
+    for_each_hba(ctx, |entry| {
+        (entry.method == "trust").then(|| "uses `trust`".to_string())
+    })
 }
 
 /// Check that no `pg_hba.conf` record uses the `password` or `md5` method.
-pub fn check_hba_no_weak_password() -> check::CheckReturn {
-    for_each_hba(|entry| {
+pub fn check_hba_no_weak_password(ctx: &Ctx) -> check::CheckReturn {
+    for_each_hba(ctx, |entry| {
         matches!(entry.method.as_str(), "password" | "md5")
             .then(|| format!("uses `{}`", entry.method))
     })
@@ -654,8 +670,8 @@ fn is_loopback(address: &str) -> bool {
 
 /// Check that remote TCP connections are only accepted over TLS or GSSAPI
 /// encryption.
-pub fn check_hba_remote_encrypted() -> check::CheckReturn {
-    for_each_hba(|entry| {
+pub fn check_hba_remote_encrypted(ctx: &Ctx) -> check::CheckReturn {
+    for_each_hba(ctx, |entry| {
         let remote = entry
             .address
             .as_deref()
@@ -672,8 +688,8 @@ pub fn check_hba_remote_encrypted() -> check::CheckReturn {
 
 /// Check that connections are logged, `log_connections` is a list of
 /// aspects since PostgreSQL 18, an empty one disables it.
-pub fn check_log_connections() -> check::CheckReturn {
-    for_each_cluster(|cluster| {
+pub fn check_log_connections(ctx: &Ctx) -> check::CheckReturn {
+    for_each_cluster(ctx, |cluster| {
         let value = cluster.get("log_connections").unwrap_or("off");
         let enabled = parse_bool(value).unwrap_or(!value.trim().is_empty());
         (!enabled).then(|| format!("has `log_connections = '{}'`", value))
@@ -681,8 +697,8 @@ pub fn check_log_connections() -> check::CheckReturn {
 }
 
 /// Check that disconnections are logged.
-pub fn check_log_disconnections() -> check::CheckReturn {
-    for_each_cluster(|cluster| {
+pub fn check_log_disconnections(ctx: &Ctx) -> check::CheckReturn {
+    for_each_cluster(ctx, |cluster| {
         (!cluster.bool_setting("log_disconnections", false))
             .then(|| "has `log_disconnections = off`".to_string())
     })
@@ -690,8 +706,8 @@ pub fn check_log_disconnections() -> check::CheckReturn {
 
 /// Check that `postgresql.conf` and `pg_hba.conf` are owned by root or the
 /// server user, and not writable by group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    for_each_cluster(|cluster| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    for_each_cluster(ctx, |cluster| {
         let failures: Vec<String> = cluster
             .files
             .iter()

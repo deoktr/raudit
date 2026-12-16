@@ -6,13 +6,13 @@
 //! active, directives in `<Anonymous>`, `<Directory>` and `<Limit>` blocks
 //! are not server settings.
 
+use raudit_core::Ctx;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, WEAK_PROTOCOLS, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -80,8 +80,8 @@ impl Config {
 }
 
 /// Skip if ProFTPD is not installed.
-pub fn skip_no_proftpd() -> bool {
-    utils::which("proftpd").is_none()
+pub fn skip_no_proftpd(ctx: &Ctx) -> bool {
+    utils::which(ctx, "proftpd").is_none()
 }
 
 /// Split a line in words, double quoted words keep their spaces.
@@ -225,30 +225,31 @@ pub fn parse_config(
     parser.config
 }
 
-fn read_config() -> Result<Config, String> {
+fn read_config(ctx: &Ctx) -> Result<Config, String> {
     let path = PROFTPD_CONF_PATHS
         .iter()
-        .find(|path| Path::new(path).rooted().is_file())
+        .find(|path| Path::new(path).rooted(ctx).is_file())
         .ok_or_else(|| {
             format!(
                 "no configuration file in: {}",
                 PROFTPD_CONF_PATHS.join(", ")
             )
         })?;
-    let content = rootfs::read_to_string(path)
+    let content = ctx
+        .read_to_string(path)
         .map_err(|err| format!("failed to read `{}`: {}", path, err))?;
     let read = |pattern: &str| {
-        utils::expand_include(pattern)
+        utils::expand_include(ctx, pattern)
             .into_iter()
-            .filter_map(|p| rootfs::read_to_string(&p).ok().map(|c| (p, c)))
+            .filter_map(|p| ctx.read_to_string(&p).ok().map(|c| (p, c)))
             .collect()
     };
     Ok(parse_config(Path::new(path), &content, &read))
 }
 
 /// Init the ProFTPD configuration.
-pub fn init_proftpd_config() {
-    PROFTPD_CONFIG.init(read_config);
+pub fn init_proftpd_config(ctx: &Ctx) {
+    PROFTPD_CONFIG.init(ctx, || read_config(ctx));
 }
 
 fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn {
@@ -260,11 +261,11 @@ fn result(ok: bool, fail_message: impl FnOnce() -> String) -> check::CheckReturn
 }
 
 /// Run `failure` on every server, fail with the messages returned.
-fn check_servers<F>(failure: F) -> check::CheckReturn
+fn check_servers<F>(ctx: &Ctx, failure: F) -> check::CheckReturn
 where
     F: Fn(&Config, &Server) -> Option<String>,
 {
-    PROFTPD_CONFIG.with(|config| {
+    PROFTPD_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = config
             .servers
             .iter()
@@ -284,15 +285,15 @@ fn tls_engine(config: &Config, server: &Server) -> bool {
 }
 
 /// Check that TLS is enabled on every server.
-pub fn check_tls_engine() -> check::CheckReturn {
-    check_servers(|config, server| {
+pub fn check_tls_engine(ctx: &Ctx) -> check::CheckReturn {
+    check_servers(ctx, |config, server| {
         (!tls_engine(config, server)).then(|| "`TLSEngine` is not on".to_string())
     })
 }
 
 /// Check that TLS is required for the control and data channels.
-pub fn check_tls_required() -> check::CheckReturn {
-    check_servers(|config, server| {
+pub fn check_tls_required(ctx: &Ctx) -> check::CheckReturn {
+    check_servers(ctx, |config, server| {
         let value = config
             .get(server, "tlsrequired")
             .and_then(|args| args.first())
@@ -326,11 +327,11 @@ fn protocols(args: &[String]) -> Vec<String> {
 }
 
 /// Run `failure` on the servers with TLS enabled.
-fn check_tls_servers<F>(failure: F) -> check::CheckReturn
+fn check_tls_servers<F>(ctx: &Ctx, failure: F) -> check::CheckReturn
 where
     F: Fn(&Config, &Server) -> Option<String>,
 {
-    check_servers(|config, server| {
+    check_servers(ctx, |config, server| {
         if tls_engine(config, server) {
             failure(config, server)
         } else {
@@ -341,23 +342,27 @@ where
 
 /// Check that no protocol older than TLS 1.2 is enabled. The default varies
 /// with the version, an unset `TLSProtocol` fails.
-pub fn check_tls_protocols() -> check::CheckReturn {
-    check_tls_servers(|config, server| match config.get(server, "tlsprotocol") {
-        Some(args) => {
-            let weak: Vec<String> = protocols(args)
-                .into_iter()
-                .filter(|p| WEAK_PROTOCOLS.iter().any(|w| w.eq_ignore_ascii_case(p)))
-                .collect();
-            (!weak.is_empty()).then(|| format!("weak protocols enabled: {}", weak.join(", ")))
+pub fn check_tls_protocols(ctx: &Ctx) -> check::CheckReturn {
+    check_tls_servers(ctx, |config, server| {
+        match config.get(server, "tlsprotocol") {
+            Some(args) => {
+                let weak: Vec<String> = protocols(args)
+                    .into_iter()
+                    .filter(|p| WEAK_PROTOCOLS.iter().any(|w| w.eq_ignore_ascii_case(p)))
+                    .collect();
+                (!weak.is_empty()).then(|| format!("weak protocols enabled: {}", weak.join(", ")))
+            }
+            None => {
+                Some("`TLSProtocol` is not set, the default depends on the version".to_string())
+            }
         }
-        None => Some("`TLSProtocol` is not set, the default depends on the version".to_string()),
     })
 }
 
 /// Check that TLS 1.3 is enabled, an unset `TLSProtocol` enables it since
 /// ProFTPD 1.3.7.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    check_tls_servers(|config, server| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    check_tls_servers(ctx, |config, server| {
         let args = config.get(server, "tlsprotocol")?;
         (!protocols(args)
             .iter()
@@ -366,46 +371,48 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
     })
 }
 
-fn get_proftpd_tls_library() -> Result<TlsLibrary, String> {
-    tls::linked_tls_library_at(&MOD_TLS_PATHS)
+fn get_proftpd_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    tls::linked_tls_library_at(ctx, &MOD_TLS_PATHS)
 }
 
 /// Init the TLS library `mod_tls` is linked against.
-pub fn init_proftpd_tls_library() {
-    PROFTPD_TLS_LIBRARY.init(get_proftpd_tls_library);
+pub fn init_proftpd_tls_library(ctx: &Ctx) {
+    PROFTPD_TLS_LIBRARY.init(ctx, || get_proftpd_tls_library(ctx));
 }
 
 /// Check that `mod_tls` is linked against a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    PROFTPD_TLS_LIBRARY.with(tls::check_library_pqc)
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    PROFTPD_TLS_LIBRARY.with(ctx, tls::check_library_pqc)
 }
 
 /// Check that every TLS server offers an ML-KEM hybrid group, an unset
 /// `TLSECDHCurve` uses the TLS library defaults.
-pub fn check_groups_pqc() -> check::CheckReturn {
-    let library = PROFTPD_TLS_LIBRARY.try_get().ok();
-    check_tls_servers(|config, server| match config.get(server, "tlsecdhcurve") {
-        Some(args) => {
-            let groups = args.join(":");
-            (!curve_list_has_mlkem(&groups)).then(|| {
+pub fn check_groups_pqc(ctx: &Ctx) -> check::CheckReturn {
+    let library = PROFTPD_TLS_LIBRARY.try_get(ctx).ok();
+    check_tls_servers(ctx, |config, server| {
+        match config.get(server, "tlsecdhcurve") {
+            Some(args) => {
+                let groups = args.join(":");
+                (!curve_list_has_mlkem(&groups)).then(|| {
+                    format!(
+                        "has no ML-KEM hybrid group in `TLSECDHCurve {}`",
+                        args.join(" ")
+                    )
+                })
+            }
+            None => (!library.is_some_and(TlsLibrary::mlkem_by_default)).then(|| {
                 format!(
-                    "has no ML-KEM hybrid group in `TLSECDHCurve {}`",
-                    args.join(" ")
+                    "sets no `TLSECDHCurve` and `{}` offers no ML-KEM hybrid group by default",
+                    library.map_or_else(|| "unknown TLS library".to_string(), TlsLibrary::name)
                 )
-            })
+            }),
         }
-        None => (!library.is_some_and(TlsLibrary::mlkem_by_default)).then(|| {
-            format!(
-                "sets no `TLSECDHCurve` and `{}` offers no ML-KEM hybrid group by default",
-                library.map_or_else(|| "unknown TLS library".to_string(), TlsLibrary::name)
-            )
-        }),
     })
 }
 
 /// Check that `TLSCipherSuite` enables no weak cipher, the default is safe.
-pub fn check_tls_ciphers() -> check::CheckReturn {
-    check_tls_servers(|config, server| {
+pub fn check_tls_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    check_tls_servers(ctx, |config, server| {
         let value = config.get(server, "tlsciphersuite")?.join(" ");
         let weak = weak_ciphers(&value);
         (!weak.is_empty()).then(|| format!("weak ciphers: {}", weak.join(", ")))
@@ -413,8 +420,8 @@ pub fn check_tls_ciphers() -> check::CheckReturn {
 }
 
 /// Check that `root` cannot log in, in any context.
-pub fn check_root_login() -> check::CheckReturn {
-    PROFTPD_CONFIG.with(|config| {
+pub fn check_root_login(ctx: &Ctx) -> check::CheckReturn {
+    PROFTPD_CONFIG.with(ctx, |config| {
         result(
             !config
                 .all
@@ -426,8 +433,8 @@ pub fn check_root_login() -> check::CheckReturn {
 }
 
 /// Check that there is no anonymous login.
-pub fn check_no_anonymous() -> check::CheckReturn {
-    PROFTPD_CONFIG.with(|config| {
+pub fn check_no_anonymous(ctx: &Ctx) -> check::CheckReturn {
+    PROFTPD_CONFIG.with(ctx, |config| {
         result(config.anonymous.is_empty(), || {
             format!(
                 "`<Anonymous {}>` is configured",
@@ -438,32 +445,36 @@ pub fn check_no_anonymous() -> check::CheckReturn {
 }
 
 /// Check that users are jailed in their home directory with `DefaultRoot`.
-pub fn check_default_root() -> check::CheckReturn {
-    check_servers(|config, server| match config.get(server, "defaultroot") {
-        Some(args) if args.first().is_some_and(|d| d != "/") => None,
-        Some(_) => Some("`DefaultRoot /` does not restrict the users".to_string()),
-        None => Some("`DefaultRoot` is not set".to_string()),
+pub fn check_default_root(ctx: &Ctx) -> check::CheckReturn {
+    check_servers(ctx, |config, server| {
+        match config.get(server, "defaultroot") {
+            Some(args) if args.first().is_some_and(|d| d != "/") => None,
+            Some(_) => Some("`DefaultRoot /` does not restrict the users".to_string()),
+            None => Some("`DefaultRoot` is not set".to_string()),
+        }
     })
 }
 
 /// Check that the banner does not reveal the server version: `ServerIdent
 /// off`, or `on` with a custom message.
-pub fn check_server_ident() -> check::CheckReturn {
-    check_servers(|config, server| match config.get(server, "serverident") {
-        Some(args) if !is_on(args) || args.len() > 1 => None,
-        Some(_) => Some("`ServerIdent on` shows the version".to_string()),
-        None => Some("`ServerIdent` is not set, the version is shown".to_string()),
+pub fn check_server_ident(ctx: &Ctx) -> check::CheckReturn {
+    check_servers(ctx, |config, server| {
+        match config.get(server, "serverident") {
+            Some(args) if !is_on(args) || args.len() > 1 => None,
+            Some(_) => Some("`ServerIdent on` shows the version".to_string()),
+            None => Some("`ServerIdent` is not set, the version is shown".to_string()),
+        }
     })
 }
 
 /// Check that the configuration files are owned by root and not writable by
 /// group or others.
-pub fn check_config_permissions() -> check::CheckReturn {
-    PROFTPD_CONFIG.with(|config| {
+pub fn check_config_permissions(ctx: &Ctx) -> check::CheckReturn {
+    PROFTPD_CONFIG.with(ctx, |config| {
         let failures: Vec<String> = config
             .files
             .iter()
-            .filter_map(|path| match rootfs::metadata(path) {
+            .filter_map(|path| match ctx.metadata(path) {
                 Ok(m) if m.uid() != 0 => {
                     Some(format!("`{}` is owned by uid {}", path.display(), m.uid()))
                 }

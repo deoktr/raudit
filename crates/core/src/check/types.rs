@@ -1,18 +1,18 @@
 use serde::Serialize;
 use std::borrow::Cow;
-use std::sync::LazyLock;
 
 use std::fmt::{Display, Formatter, Result};
-use std::sync::Mutex;
 
-use crate::{config, consts};
+use super::registry::Registry;
+use crate::context::Ctx;
 
 pub type CheckReturn = (CheckState, Option<String>);
-type CheckFn = fn() -> CheckReturn;
-pub type DependencyFn = fn() -> ();
+pub type CheckFn = fn(&Ctx) -> CheckReturn;
+/// Collect host state into the context before the checks reading it run.
+pub type DependencyFn = fn(&Ctx);
 
 /// Skip a check if returns true
-pub type SkipFn = fn() -> bool;
+pub type SkipFn = fn(&Ctx) -> bool;
 
 /// Check text: borrowed when static, the common case, owned when generated.
 pub type Text = Cow<'static, str>;
@@ -57,20 +57,27 @@ pub fn require_all<const N: usize>(steps: [CheckReturn; N]) -> CheckReturn {
     last
 }
 
-pub static REPORT: LazyLock<Mutex<Report>> = LazyLock::new(|| Mutex::new(Report::default()));
-
-/// Security impact classification for a check.
-#[derive(Clone, Copy, PartialEq, PartialOrd, Serialize)]
+/// Security impact of a check, from [`Informational`](Severity::Informational)
+/// to [`Critical`](Severity::Critical). Severities are ordered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum Severity {
+    /// Informational, no direct security impact.
     Informational = 1,
+    /// Low impact.
     Low = 2,
+    /// Medium impact.
     Medium = 3,
+    /// High impact.
     High = 4,
+    /// Critical impact.
     Critical = 5,
 }
 
-#[derive(Debug, PartialEq, Serialize)]
+/// Outcome of a check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[non_exhaustive]
 pub enum CheckState {
     /// Check is yet to execute or in progress.
     Unknown,
@@ -83,7 +90,7 @@ pub enum CheckState {
 }
 
 /// Check is a verification to perform on the host.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Check {
     /// ID of the check, can be used to filter the list
     pub id: Text,
@@ -123,28 +130,171 @@ pub struct Check {
     pub skip_if: Vec<SkipFn>,
 }
 
-#[derive(Serialize, Default)]
+/// Count of the findings of a [`Report`] by status, and of the failures by
+/// severity.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct ReportStats {
+    /// Number of findings.
     pub total: i32,
+    /// Findings that passed.
     pub pass: i32,
+    /// Findings that failed.
     pub fail: i32,
+    /// Findings that could not be evaluated (missing permission...).
     pub warning: i32,
+    /// Findings that did not run.
     pub unknown: i32,
+    /// Failed findings of [`Severity::Critical`].
     pub fail_critical: i32,
+    /// Failed findings of [`Severity::High`].
     pub fail_high: i32,
+    /// Failed findings of [`Severity::Medium`].
     pub fail_medium: i32,
+    /// Failed findings of [`Severity::Low`].
     pub fail_low: i32,
+    /// Failed findings of [`Severity::Informational`].
     pub fail_informational: i32,
 }
 
-#[derive(Serialize)]
+/// Result of one check of an audit.
+#[derive(Clone, Debug, Serialize)]
+#[non_exhaustive]
+pub struct Finding {
+    pub(crate) id: Text,
+    pub(crate) title: Text,
+    pub(crate) severity: Severity,
+    pub(crate) status: CheckState,
+    pub(crate) tags: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) variant: Option<Text>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) description: Option<Text>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fix: Option<Text>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) links: Vec<Text>,
+}
+
+impl Finding {
+    /// ID of the check, e.g. `SSH_001`, stable across releases.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// One line summary of what is checked.
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// Security impact of the check.
+    pub fn severity(&self) -> Severity {
+        self.severity
+    }
+
+    /// Outcome of the check.
+    pub fn status(&self) -> CheckState {
+        self.status
+    }
+
+    /// Tags of the check: subsystem, frameworks and profiles it belongs to.
+    pub fn tags(&self) -> &[&'static str] {
+        &self.tags
+    }
+
+    /// Variant of the check, when its ID offers alternatives.
+    pub fn variant(&self) -> Option<&str> {
+        self.variant.as_deref()
+    }
+
+    /// Details on the outcome: the value found, why it could not be read...
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
+    }
+
+    /// Why the check matters.
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
+
+    /// How to fix a failure.
+    pub fn fix(&self) -> Option<&str> {
+        self.fix.as_deref()
+    }
+
+    /// Reference links.
+    pub fn links(&self) -> impl ExactSizeIterator<Item = &str> {
+        self.links.iter().map(|link| &**link)
+    }
+}
+
+impl From<Check> for Finding {
+    fn from(check: Check) -> Self {
+        Finding {
+            id: check.id,
+            title: check.title,
+            severity: check.severity,
+            status: check.state,
+            tags: check.tags,
+            variant: check.variant,
+            message: check.message,
+            description: check.description,
+            fix: check.fix,
+            links: check.links,
+        }
+    }
+}
+
+/// Result of an audit run: one [`Finding`] per check that ran.
+#[derive(Clone, Debug, Serialize)]
+#[non_exhaustive]
 pub struct Report {
-    /// List of checks
-    pub(crate) checks: Vec<Check>,
-    /// Check stats
-    pub(crate) stats: ReportStats,
-    /// Raudit version
     pub(crate) version: String,
+    pub(crate) finished_at: i64,
+    pub(crate) findings: Vec<Finding>,
+    pub(crate) stats: ReportStats,
+}
+
+impl Report {
+    /// Report of checks that already ran, finished now.
+    pub fn new(checks: Vec<Check>) -> Self {
+        let findings: Vec<Finding> = checks.into_iter().map(Finding::from).collect();
+        Report {
+            stats: ReportStats::from_findings(&findings),
+            findings,
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            finished_at: crate::utils::now_millis(),
+        }
+    }
+
+    /// The findings, in check registration order.
+    pub fn findings(&self) -> &[Finding] {
+        &self.findings
+    }
+
+    /// Counts of the findings.
+    pub fn stats(&self) -> &ReportStats {
+        &self.stats
+    }
+
+    /// Version of rAudit that produced the report.
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+
+    /// When the run finished, in milliseconds since the Unix epoch.
+    pub fn finished_at(&self) -> i64 {
+        self.finished_at
+    }
+
+    /// Override when the run finished, in milliseconds since the Unix epoch,
+    /// to render reproducible reports.
+    pub fn with_finished_at(mut self, timestamp_ms: i64) -> Self {
+        self.finished_at = timestamp_ms;
+        self
+    }
 }
 
 impl Check {
@@ -173,8 +323,8 @@ impl Check {
         }
     }
 
-    pub fn run(&mut self) {
-        let (state, message) = (self.check)();
+    pub fn run(&mut self, ctx: &Ctx) {
+        let (state, message) = (self.check)(ctx);
         self.state = state;
         self.message = message;
     }
@@ -209,62 +359,9 @@ impl Check {
         self
     }
 
-    /// Adding a check to makes it available
-    pub fn register(self) {
-        REPORT.lock().unwrap().checks.push(self);
-    }
-
-    /// ANSI color of the check state, empty when colored output is disabled.
-    pub fn state_color(&self) -> &'static str {
-        if !config::is_colored_output_enabled() {
-            return "";
-        }
-
-        match self.state {
-            CheckState::Pass => consts::CHK_PASS_COLOR,
-            CheckState::Fail => consts::CHK_FAIL_COLOR,
-            CheckState::Warning => consts::CHK_WARNING_COLOR,
-            CheckState::Unknown => consts::CHK_UNKNOWN_COLOR,
-        }
-    }
-
-    /// State label, used when colored output is disabled.
-    fn state_label(&self) -> &'static str {
-        match self.state {
-            CheckState::Pass => "PASS",
-            CheckState::Fail => "FAIL",
-            CheckState::Warning => "WARNING",
-            CheckState::Unknown => "UNKNOWN",
-        }
-    }
-
-    /// Check header: state, ID and severity, e.g. `FAIL [APT_001] [Medium] `.
-    ///
-    /// Leaves the state color active, the caller must reset it once done.
-    pub fn header_prefix(&self) -> String {
-        if config::is_colored_output_enabled() {
-            format!(
-                "{}[{}] {}[{}]{} {}",
-                self.state_color(),
-                self.id,
-                self.severity.color(),
-                self.severity,
-                consts::RESET_COLOR,
-                self.state_color(),
-            )
-        } else {
-            format!("{} [{}] [{}] ", self.state_label(), self.id, self.severity)
-        }
-    }
-}
-
-impl Default for Report {
-    fn default() -> Self {
-        Report {
-            checks: vec![],
-            stats: ReportStats::default(),
-            version: env!("CARGO_PKG_VERSION").to_string(),
-        }
+    /// Add the check to `registry`, making it available to a run.
+    pub fn register(self, registry: &mut Registry) {
+        registry.add(self);
     }
 }
 
@@ -283,18 +380,6 @@ impl std::str::FromStr for Severity {
                 "Invalid severity '{}'. Valid: informational, low, medium, high, critical",
                 s
             )),
-        }
-    }
-}
-
-impl Severity {
-    pub fn color(&self) -> &'static str {
-        match self {
-            Severity::Informational => consts::SEV_INFORMATIONAL_COLOR,
-            Severity::Low => consts::SEV_LOW_COLOR,
-            Severity::Medium => consts::SEV_MEDIUM_COLOR,
-            Severity::High => consts::SEV_HIGH_COLOR,
-            Severity::Critical => consts::SEV_CRITICAL_COLOR,
         }
     }
 }

@@ -1,0 +1,11 @@
+# id  status  reason (why the check does not pass)
+NGX_001  fail
+NGX_002  fail
+NGX_003  fail
+NGX_005  fail
+NGX_006  fail
+NGX_007  pass
+NGX_008  fail
+NGX_009  fail
+NGX_010  pass
+NGX_011  pass

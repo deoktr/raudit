@@ -1,0 +1,13 @@
+# id  status  reason (why the check does not pass)
+MYS_001  pass
+MYS_002  pass
+MYS_003  pass
+MYS_004  pass
+MYS_005  pass
+MYS_006  pass
+MYS_007  pass
+MYS_008  pass
+MYS_009  pass
+MYS_010  pass
+MYS_011  pass
+MYS_012  fail    ubuntu 24.04 ships OpenSSL 3.0, no ML-KEM

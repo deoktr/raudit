@@ -4,12 +4,12 @@
 //! `/sys/kernel/security/apparmor/profiles` (securityfs, root only), the
 //! confinement of the processes from `/proc/<pid>/attr`.
 
+use raudit_core::Ctx;
 use std::path::Path;
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::ps;
 use crate::utils;
@@ -34,13 +34,13 @@ const UTILS_PATHS: &[&str] = &[
 static PROFILES: State<Vec<(String, String)>> = State::new("AppArmor profiles");
 
 /// Skip when AppArmor LSM is not present in the running kernel.
-pub fn skip_no_apparmor() -> bool {
-    !Path::new("/sys/module/apparmor").rooted().exists()
+pub fn skip_no_apparmor(ctx: &Ctx) -> bool {
+    !Path::new("/sys/module/apparmor").rooted(ctx).exists()
 }
 
 /// Ensure AppArmor is enabled.
-pub fn apparmor_enabled() -> check::CheckReturn {
-    match rootfs::read_to_string("/sys/module/apparmor/parameters/enabled") {
+pub fn apparmor_enabled(ctx: &Ctx) -> check::CheckReturn {
+    match ctx.read_to_string("/sys/module/apparmor/parameters/enabled") {
         Ok(content) => {
             if content == "Y\n" {
                 (check::CheckState::Pass, None)
@@ -53,12 +53,12 @@ pub fn apparmor_enabled() -> check::CheckReturn {
 }
 
 /// Check that the `apparmor` and `apparmor-utils` packages are installed.
-pub fn check_installed() -> check::CheckReturn {
+pub fn check_installed(ctx: &Ctx) -> check::CheckReturn {
     let mut missing = Vec::new();
-    if utils::first_existing(PARSER_PATHS).is_none() {
+    if utils::first_existing(ctx, PARSER_PATHS).is_none() {
         missing.push("`apparmor` (no `apparmor_parser`)");
     }
-    if utils::first_existing(UTILS_PATHS).is_none() {
+    if utils::first_existing(ctx, UTILS_PATHS).is_none() {
         missing.push("`apparmor-utils` (no `aa-enforce`)");
     }
     utils::pass_or_fail(missing.is_empty(), || {
@@ -78,9 +78,9 @@ pub fn parse_profiles(content: &str) -> Vec<(String, String)> {
 }
 
 /// Init the loaded profiles.
-pub fn init_profiles() {
-    PROFILES.init(|| {
-        rootfs::read_to_string(PROFILES_PATH)
+pub fn init_profiles(ctx: &Ctx) {
+    PROFILES.init(ctx, || {
+        ctx.read_to_string(PROFILES_PATH)
             .map(|c| parse_profiles(&c))
             .map_err(|err| format!("failed to read `{}`: {}", PROFILES_PATH, err))
     });
@@ -98,8 +98,8 @@ pub fn profiles_not_in(profiles: &[(String, String)], allowed: &[&str]) -> Vec<S
 }
 
 /// Check that profiles are loaded and all in one of the `allowed` modes.
-pub fn check_profiles_mode(allowed: &[&str]) -> check::CheckReturn {
-    PROFILES.with(|profiles| {
+pub fn check_profiles_mode(ctx: &Ctx, allowed: &[&str]) -> check::CheckReturn {
+    PROFILES.with(ctx, |profiles| {
         if profiles.is_empty() {
             return (
                 check::CheckState::Fail,
@@ -114,26 +114,26 @@ pub fn check_profiles_mode(allowed: &[&str]) -> check::CheckReturn {
 }
 
 /// AppArmor label of a process, `unconfined` or `<profile> (<mode>)`.
-fn process_label(pid: &str) -> Option<String> {
+fn process_label(ctx: &Ctx, pid: &str) -> Option<String> {
     ["attr/apparmor/current", "attr/current"]
         .iter()
-        .find_map(|f| rootfs::read_to_string(format!("/proc/{}/{}", pid, f)).ok())
+        .find_map(|f| ctx.read_to_string(format!("/proc/{}/{}", pid, f)).ok())
         .map(|l| l.trim_end_matches(['\n', '\0']).to_string())
 }
 
 /// Check that no process runs unconfined while a profile is loaded for its
 /// executable, the `aa-status` "unconfined but have a profile defined".
-pub fn check_no_unconfined_with_profile() -> check::CheckReturn {
-    PROFILES.with(|profiles| {
-        let pids = match ps::pids() {
+pub fn check_no_unconfined_with_profile(ctx: &Ctx) -> check::CheckReturn {
+    PROFILES.with(ctx, |profiles| {
+        let pids = match ps::pids(ctx) {
             Ok(pids) => pids,
             Err(err) => return (check::CheckState::Warning, Some(err)),
         };
         let found: Vec<String> = pids
             .iter()
-            .filter(|pid| process_label(pid).as_deref() == Some("unconfined"))
+            .filter(|pid| process_label(ctx, pid).as_deref() == Some("unconfined"))
             .filter_map(|pid| {
-                let exe = rootfs::read_link(format!("/proc/{}/exe", pid)).ok()?;
+                let exe = ctx.read_link(format!("/proc/{}/exe", pid)).ok()?;
                 let exe = exe.to_string_lossy();
                 profiles
                     .iter()

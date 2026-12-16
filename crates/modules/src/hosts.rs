@@ -1,5 +1,5 @@
+use raudit_core::Ctx;
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
 
 const HOSTS_PATH: &str = "/etc/hosts";
 
@@ -36,20 +36,21 @@ fn parse_hosts(hosts: String) -> Hosts {
 }
 
 /// Get the system's hosts config from `/etc/hosts`.
-fn get_hosts() -> Result<Hosts, String> {
-    let content = rootfs::read_to_string(HOSTS_PATH)
+fn get_hosts(ctx: &Ctx) -> Result<Hosts, String> {
+    let content = ctx
+        .read_to_string(HOSTS_PATH)
         .map_err(|err| format!("failed to read `{}`: {}", HOSTS_PATH, err))?;
     Ok(parse_hosts(content))
 }
 
 /// Init the system's hosts config from `/etc/hosts`.
-pub fn init_hosts() {
-    HOSTS.init(get_hosts);
+pub fn init_hosts(ctx: &Ctx) {
+    HOSTS.init(ctx, || get_hosts(ctx));
 }
 
 /// Ensure that hosts entry is present.
-pub fn entry_present(addr: &str, value: &str) -> check::CheckReturn {
-    HOSTS.with(|hosts| {
+pub fn entry_present(ctx: &Ctx, addr: &str, value: &str) -> check::CheckReturn {
+    HOSTS.with(ctx, |hosts| {
         for host in hosts {
             if host.addr == addr && host.value == value {
                 return (check::CheckState::Pass, None);

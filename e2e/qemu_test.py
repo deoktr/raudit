@@ -3,7 +3,7 @@
 
 Each distro under e2e/qemu/<distro>/ has its own setup scripts (one per
 profile, e.g. `hardened` and `insecure`), SSH keys and expected baselines,
-in e2e/qemu/<distro>/expected/<profile>.json. raudit is uploaded into the VM
+in e2e/qemu/<distro>/expected/<profile>.txt. raudit is uploaded into the VM
 and audits the whole system, then the JSON output is compared against the
 baseline of the distro and profile.
 """
@@ -26,7 +26,7 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 QEMU_DIR = os.path.join(SCRIPT_DIR, "qemu")
 
 sys.path.insert(0, SCRIPT_DIR)
-from compare import compare, save_json
+from compare import compare_expected, load_expected, propose_expected
 
 # Distros the VMs are built from. Every distro has one directory under
 # e2e/qemu/<distro>/ with its setup scripts, SSH keys and baselines.
@@ -151,7 +151,7 @@ def distro_image(distro):
 def baseline_path(distro, profile):
     """Path of the expected baseline, stored in the distro directory."""
 
-    return os.path.join(distro_dir(distro), "expected", f"{profile}.json")
+    return os.path.join(distro_dir(distro), "expected", f"{profile}.txt")
 
 
 def setup_logging(level: str = "INFO"):
@@ -744,34 +744,30 @@ def compare_against_baseline(distro, profile, output_path):
     expected_path = baseline_path(distro, profile)
 
     if not os.path.exists(expected_path):
-        log_warn(f"no baseline found for {tag}: {expected_path}")
-        log_warn("run with --update-baselines to create it")
+        log_warn(f"no expected list for {tag}: {expected_path}")
+        log_warn("run with --update-baselines to propose one")
         return False
 
-    with open(expected_path) as f:
-        baseline = json.load(f)
     with open(output_path) as f:
         output = json.load(f)
 
-    errors = compare(baseline, output)
+    errors = compare_expected(load_expected(expected_path), output)
     if errors == 0:
-        log(f"[{tag}] JSON matches baseline")
+        log(f"[{tag}] all checks have the expected status")
         return True
 
-    log_err(f"[{tag}] JSON differs from baseline: {errors} differences")
-    log_err(f"baseline: {expected_path}")
+    log_err(f"[{tag}] {errors} differences with the expected list")
+    log_err(f"expected: {expected_path}")
     log_err(f"output:   {output_path}")
     return False
 
 
 def update_baseline(distro, profile, output_path):
-    tag = f"{distro}/{profile}"
     expected_path = baseline_path(distro, profile)
     os.makedirs(os.path.dirname(expected_path), exist_ok=True)
     with open(output_path) as f:
         output = json.load(f)
-    save_json(expected_path, output)
-    log(f"[{tag}] baseline updated: {expected_path}")
+    propose_expected(expected_path, output, f"{distro}/{profile}")
 
 
 def main():
@@ -789,7 +785,7 @@ def main():
     parser.add_argument(
         "--update-baselines",
         action="store_true",
-        help="save output as expected baselines instead of comparing",
+        help="show the expected lists the output gives and ask to write them",
     )
     parser.add_argument(
         "--log-level", default="info", choices=["debug", "info", "warning", "error"]

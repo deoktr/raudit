@@ -10,8 +10,20 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-16
+
+### Added
+
+- `raudit` library crate (`crates/raudit`), the only crate of the workspace with a semver promise: `Audit::builder()` configures an audit (root, users, variants, tag, ID and severity selection, parallelism, skip rules), `build()` selects the checks and `run()` returns a `Report` of typed `Finding`s with `Stats`, rendered with `Report::to_ocsf_json` (same output as `--format json`) and `Report::to_html`. Audits hold no global state: they can run any number of times in the same process, one after the other or concurrently. `available_tags()`, `available_id_prefixes()` and `available_variants()` list the selection vocabulary, see the `embed` example
+- `SOURCE_DATE_EPOCH` sets the start and end time of the audit in the JSON and HTML reports, for reproducible output
+
 ### Changed
 
+- Replace the global state of the engine (check registry, `--root`, `--user`, collected host state) with a per-run context passed to every check, dependency and skip rule
+- `--root /` audits the running host, commands are no longer disabled
+- `DCK_` containerd shim audit rules and `SYK_015` look for their file under `--root` instead of on the running host
+- Library crates no longer print: they log through the `log` facade, and the colored output moved to the CLI. `raudit-core` no longer depends on `clap`
+- The OCSF `audit.end_time` is when the checks finished running instead of when the report was serialized
 - Run each check as soon as its own dependencies are collected, instead of collecting every dependency first: a slow dependency only delays the checks using it, and dependencies start before the checks so slow ones overlap with the rest of the run
 - Read `PDM_004` storage root from `storage.conf` (`graphroot`, `rootless_storage_path` and the podman defaults) and `PDM_005` AppArmor state from `/sys/module/apparmor/parameters/enabled` (always disabled for rootless podman, like `podman info`), instead of running `podman info`. `PDM_004` and `PDM_005` now also work with `--root`
 - Read sysctl values from `/proc/sys` on the running host too, instead of running `sysctl -a`
@@ -411,6 +423,7 @@ Cleaned OpenSSH server checks, added OpenSSH client checks, and support scanning
 
 - Add `--no-skip` CLI flag to disable automatic check skipping
 
+[0.45.0]: https://github.com/deoktr/raudit/releases/tag/v0.45.0
 [0.44.1]: https://github.com/deoktr/raudit/releases/tag/v0.44.1
 [0.44.0]: https://github.com/deoktr/raudit/releases/tag/v0.44.0
 [0.43.2]: https://github.com/deoktr/raudit/releases/tag/v0.43.2

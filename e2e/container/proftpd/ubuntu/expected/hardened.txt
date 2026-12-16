@@ -1,0 +1,13 @@
+# id  status  reason (why the check does not pass)
+PFT_001  pass
+PFT_002  pass
+PFT_003  pass
+PFT_004  pass
+PFT_005  pass
+PFT_006  pass
+PFT_007  pass
+PFT_008  pass
+PFT_009  pass
+PFT_010  pass
+PFT_011  fail     Ubuntu 24.04 OpenSSL 3.0 has no ML-KEM
+PFT_012  fail     no TLSECDHCurve, Ubuntu 24.04 OpenSSL 3.0 defaults have no ML-KEM

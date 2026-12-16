@@ -1,14 +1,14 @@
 //! HAProxy configuration and TLS library collection.
 
+use raudit_core::Ctx;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::process;
 use std::process::Stdio;
 
+use raudit_core::Rooted;
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
-use raudit_core::rootfs::Rooted;
 
 use crate::tls::{self, TlsLibrary, curve_list_has_mlkem, weak_ciphers};
 use crate::utils;
@@ -72,8 +72,8 @@ static HAPROXY_CONFIG: State<HaproxyConfig> = State::new("haproxy configuration"
 static HAPROXY_TLS_LIBRARY: State<TlsLibrary> = State::new("haproxy TLS library");
 
 /// Skip if HAProxy is not installed.
-pub fn skip_no_haproxy() -> bool {
-    utils::which("haproxy").is_none()
+pub fn skip_no_haproxy(ctx: &Ctx) -> bool {
+    utils::which(ctx, "haproxy").is_none()
 }
 
 /// Split a configuration line in words, honoring quotes and backslash
@@ -144,13 +144,14 @@ fn parse_haproxy_config(content: &str, config: &mut HaproxyConfig) {
 
 /// Read the main configuration file, then the `.cfg` files of the drop-in
 /// directory in name order.
-fn get_haproxy_config() -> Result<HaproxyConfig, String> {
-    let content = rootfs::read_to_string(HAPROXY_CONF_PATH)
+fn get_haproxy_config(ctx: &Ctx) -> Result<HaproxyConfig, String> {
+    let content = ctx
+        .read_to_string(HAPROXY_CONF_PATH)
         .map_err(|err| format!("failed to read {:?}: {}", HAPROXY_CONF_PATH, err))?;
     let mut config = HaproxyConfig::default();
     parse_haproxy_config(&content, &mut config);
 
-    if let Ok(entries) = rootfs::read_dir(HAPROXY_CONF_DIR) {
+    if let Ok(entries) = ctx.read_dir(HAPROXY_CONF_DIR) {
         let mut paths: Vec<_> = entries
             .filter_map(Result::ok)
             .map(|entry| entry.path())
@@ -158,7 +159,7 @@ fn get_haproxy_config() -> Result<HaproxyConfig, String> {
             .collect();
         paths.sort();
         for path in paths {
-            if let Ok(content) = rootfs::read_to_string(&path) {
+            if let Ok(content) = ctx.read_to_string(&path) {
                 parse_haproxy_config(&content, &mut config);
             }
         }
@@ -167,8 +168,8 @@ fn get_haproxy_config() -> Result<HaproxyConfig, String> {
 }
 
 /// Init the HAProxy configuration.
-pub fn init_haproxy_config() {
-    HAPROXY_CONFIG.init(get_haproxy_config);
+pub fn init_haproxy_config(ctx: &Ctx) {
+    HAPROXY_CONFIG.init(ctx, || get_haproxy_config(ctx));
 }
 
 impl HaproxyConfig {
@@ -318,11 +319,11 @@ fn result(failures: Vec<String>) -> check::CheckReturn {
 
 /// Run `checker` on every TLS bind line, collect the failure messages, pass
 /// with a message when no bind line uses TLS.
-fn for_each_bind<F>(checker: F) -> check::CheckReturn
+fn for_each_bind<F>(ctx: &Ctx, checker: F) -> check::CheckReturn
 where
     F: Fn(&HaproxyConfig, &HaproxyLine) -> Option<String>,
 {
-    HAPROXY_CONFIG.with(|config| {
+    HAPROXY_CONFIG.with(ctx, |config| {
         let binds = config.tls_binds();
         if binds.is_empty() {
             return (
@@ -342,8 +343,8 @@ where
 }
 
 /// Check that no bind line enables a protocol older than TLS 1.2.
-pub fn check_no_weak_protocols() -> check::CheckReturn {
-    for_each_bind(|config, bind| {
+pub fn check_no_weak_protocols(ctx: &Ctx) -> check::CheckReturn {
+    for_each_bind(ctx, |config, bind| {
         let weak: Vec<&str> = bind_protocols(config, bind)
             .into_iter()
             .filter(|version| version_index(version).is_some_and(|i| i < DEFAULT_MIN))
@@ -353,8 +354,8 @@ pub fn check_no_weak_protocols() -> check::CheckReturn {
 }
 
 /// Check that every bind line enables TLS 1.3.
-pub fn check_tls13_enabled() -> check::CheckReturn {
-    for_each_bind(|config, bind| {
+pub fn check_tls13_enabled(ctx: &Ctx) -> check::CheckReturn {
+    for_each_bind(ctx, |config, bind| {
         let protocols = bind_protocols(config, bind);
         (!protocols.contains(&"TLSv1.3")).then(|| "disables `TLSv1.3`".to_string())
     })
@@ -362,8 +363,8 @@ pub fn check_tls13_enabled() -> check::CheckReturn {
 
 /// Check that no bind line enables a weak TLS 1.2 cipher, an unset list uses
 /// the OpenSSL defaults which exclude them.
-pub fn check_no_weak_ciphers() -> check::CheckReturn {
-    for_each_bind(|config, bind| {
+pub fn check_no_weak_ciphers(ctx: &Ctx) -> check::CheckReturn {
+    for_each_bind(ctx, |config, bind| {
         let weak = bind_value(config, bind, "ciphers", "ssl-default-bind-ciphers")
             .map(|value| weak_ciphers(&value))
             .unwrap_or_default();
@@ -373,9 +374,9 @@ pub fn check_no_weak_ciphers() -> check::CheckReturn {
 
 /// Check that every bind line offers an ML-KEM hybrid group, an unset list
 /// uses the TLS library defaults.
-pub fn check_curves_pqc() -> check::CheckReturn {
-    let library = HAPROXY_TLS_LIBRARY.try_get().ok();
-    for_each_bind(|config, bind| {
+pub fn check_curves_pqc(ctx: &Ctx) -> check::CheckReturn {
+    let library = HAPROXY_TLS_LIBRARY.try_get(ctx).ok();
+    for_each_bind(ctx, |config, bind| {
         match bind_value(config, bind, "curves", "ssl-default-bind-curves") {
             Some(curves) => (!curve_list_has_mlkem(&curves))
                 .then(|| format!("has no ML-KEM hybrid group in `curves {}`", curves)),
@@ -392,8 +393,8 @@ pub fn check_curves_pqc() -> check::CheckReturn {
 /// Check that HAProxy verifies the certificates of its TLS backend servers:
 /// no global `ssl-server-verify none`, no `verify none` on a `server` or
 /// `default-server` line.
-pub fn check_server_verify() -> check::CheckReturn {
-    HAPROXY_CONFIG.with(|config| {
+pub fn check_server_verify(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_CONFIG.with(ctx, |config| {
         let mut failures = Vec::new();
         if config
             .global("ssl-server-verify")
@@ -534,8 +535,8 @@ fn stats_auth_failures(config: &HaproxyConfig) -> Vec<String> {
         .collect()
 }
 
-pub fn check_stats_auth() -> check::CheckReturn {
-    HAPROXY_CONFIG.with(|config| result(stats_auth_failures(config)))
+pub fn check_stats_auth(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_CONFIG.with(ctx, |config| result(stats_auth_failures(config)))
 }
 
 /// Whether a `stats socket` address listens on the network.
@@ -574,8 +575,8 @@ fn stats_socket_failures(config: &HaproxyConfig) -> Vec<String> {
     }
 }
 
-pub fn check_stats_socket() -> check::CheckReturn {
-    HAPROXY_CONFIG.with(|config| result(stats_socket_failures(config)))
+pub fn check_stats_socket(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_CONFIG.with(ctx, |config| result(stats_socket_failures(config)))
 }
 
 /// Check that every HTTP proxy terminating TLS sends an HSTS header.
@@ -607,8 +608,8 @@ fn hsts_failures(config: &HaproxyConfig) -> Vec<String> {
         .collect()
 }
 
-pub fn check_hsts() -> check::CheckReturn {
-    HAPROXY_CONFIG.with(|config| result(hsts_failures(config)))
+pub fn check_hsts(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_CONFIG.with(ctx, |config| result(hsts_failures(config)))
 }
 
 /// Check that every HTTP proxy listening without TLS redirects to HTTPS.
@@ -631,14 +632,14 @@ fn https_redirect_failures(config: &HaproxyConfig) -> Vec<String> {
         .collect()
 }
 
-pub fn check_https_redirect() -> check::CheckReturn {
-    HAPROXY_CONFIG.with(|config| result(https_redirect_failures(config)))
+pub fn check_https_redirect(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_CONFIG.with(ctx, |config| result(https_redirect_failures(config)))
 }
 
 /// Private key and certificate files referenced by `crt` and `key` options,
 /// relative paths resolved against `crt-base` and `key-base`. A directory
 /// stands for every file in it.
-fn key_files(config: &HaproxyConfig) -> Vec<std::path::PathBuf> {
+fn key_files(ctx: &Ctx, config: &HaproxyConfig) -> Vec<std::path::PathBuf> {
     let crt_base = config.global("crt-base");
     let key_base = config.global("key-base");
     let mut paths = Vec::new();
@@ -654,12 +655,12 @@ fn key_files(config: &HaproxyConfig) -> Vec<std::path::PathBuf> {
                 Some(base) if !value.starts_with('/') => Path::new(base).join(value),
                 _ => Path::new(value).to_path_buf(),
             };
-            match rootfs::read_dir(&path) {
+            match ctx.read_dir(&path) {
                 Ok(entries) => paths.extend(
                     entries
                         .filter_map(Result::ok)
                         .map(|entry| entry.path())
-                        .filter(|path| path.rooted().is_file()),
+                        .filter(|path| path.rooted(ctx).is_file()),
                 ),
                 Err(_) => paths.push(path),
             }
@@ -672,12 +673,12 @@ fn key_files(config: &HaproxyConfig) -> Vec<std::path::PathBuf> {
 
 /// Check that the TLS private key files are not accessible by other users,
 /// nor writable by their group.
-pub fn check_key_permissions() -> check::CheckReturn {
-    HAPROXY_CONFIG.with(|config| {
+pub fn check_key_permissions(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_CONFIG.with(ctx, |config| {
         result(
-            key_files(config)
+            key_files(ctx, config)
                 .iter()
-                .filter_map(|path| match rootfs::metadata(path) {
+                .filter_map(|path| match ctx.metadata(path) {
                     Ok(metadata) => {
                         let mode = metadata.mode() & 0o777;
                         (mode & 0o037 != 0)
@@ -706,9 +707,9 @@ fn parse_tls_library(output: &str) -> Option<TlsLibrary> {
     library("Running on").or_else(|| library("Built with"))
 }
 
-fn get_haproxy_tls_library() -> Result<TlsLibrary, String> {
-    rootfs::live()?;
-    let binary = utils::which("haproxy").ok_or("haproxy not found")?;
+fn get_haproxy_tls_library(ctx: &Ctx) -> Result<TlsLibrary, String> {
+    ctx.live()?;
+    let binary = utils::which(ctx, "haproxy").ok_or("haproxy not found")?;
     let output = process::Command::new(Path::new(&binary))
         .stdin(Stdio::null())
         .arg("-vv")
@@ -722,13 +723,13 @@ fn get_haproxy_tls_library() -> Result<TlsLibrary, String> {
 }
 
 /// Init the TLS library HAProxy runs with.
-pub fn init_haproxy_tls_library() {
-    HAPROXY_TLS_LIBRARY.init(get_haproxy_tls_library);
+pub fn init_haproxy_tls_library(ctx: &Ctx) {
+    HAPROXY_TLS_LIBRARY.init(ctx, || get_haproxy_tls_library(ctx));
 }
 
 /// Check that HAProxy runs with a TLS library implementing ML-KEM.
-pub fn check_tls_library_pqc() -> check::CheckReturn {
-    HAPROXY_TLS_LIBRARY.with(|library| {
+pub fn check_tls_library_pqc(ctx: &Ctx) -> check::CheckReturn {
+    HAPROXY_TLS_LIBRARY.with(ctx, |library| {
         if library.supports_mlkem() {
             (check::CheckState::Pass, Some(library.name()))
         } else {

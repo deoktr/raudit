@@ -6,11 +6,11 @@
 //! `/boot/loader/entries`, the process contexts from `/proc/<pid>/attr`,
 //! and the installed packages from the files they ship.
 
+use raudit_core::Ctx;
 use std::collections::HashMap;
 
 use raudit_core::check;
 use raudit_core::check::State;
-use raudit_core::rootfs;
 
 use crate::ps;
 use crate::utils;
@@ -22,8 +22,8 @@ const BLS_DIR: &str = "/boot/loader/entries";
 static SELINUX_CONFIG: State<HashMap<String, String>> = State::new("SELinux configuration");
 
 /// Skip when SELinux is not installed.
-pub fn skip_no_selinux() -> bool {
-    rootfs::metadata(CONFIG).is_err()
+pub fn skip_no_selinux(ctx: &Ctx) -> bool {
+    ctx.metadata(CONFIG).is_err()
 }
 
 /// `KEY=value` lines, quotes removed.
@@ -43,25 +43,25 @@ pub fn parse_shell_vars(content: &str) -> HashMap<String, String> {
 }
 
 /// Init the SELinux configuration.
-pub fn init_selinux_config() {
-    SELINUX_CONFIG.init(|| {
-        rootfs::read_to_string(CONFIG)
+pub fn init_selinux_config(ctx: &Ctx) {
+    SELINUX_CONFIG.init(ctx, || {
+        ctx.read_to_string(CONFIG)
             .map(|c| parse_shell_vars(&c))
             .map_err(|err| format!("failed to read `{}`: {}", CONFIG, err))
     });
 }
 
 /// Check that SELinux is enforcing at boot.
-pub fn check_enforcing() -> check::CheckReturn {
-    SELINUX_CONFIG.with(|config| match config.get("SELINUX") {
+pub fn check_enforcing(ctx: &Ctx) -> check::CheckReturn {
+    SELINUX_CONFIG.with(ctx, |config| match config.get("SELINUX") {
         Some(v) => utils::pass_or_fail(v == "enforcing", || format!("`SELINUX={}`", v)),
         None => utils::pass_or_fail(false, || format!("`SELINUX` is not set in `{}`", CONFIG)),
     })
 }
 
 /// Check that a confining policy (`targeted` or `mls`) is used.
-pub fn check_policy_type() -> check::CheckReturn {
-    SELINUX_CONFIG.with(|config| match config.get("SELINUXTYPE") {
+pub fn check_policy_type(ctx: &Ctx) -> check::CheckReturn {
+    SELINUX_CONFIG.with(ctx, |config| match config.get("SELINUXTYPE") {
         Some(v) => utils::pass_or_fail(v == "targeted" || v == "mls", || {
             format!("`SELINUXTYPE={}`", v)
         }),
@@ -80,18 +80,18 @@ pub fn disabling_params(cmdline: &str) -> Vec<&str> {
 }
 
 /// Kernel command lines of the boot configuration, with their source.
-fn boot_cmdlines() -> Vec<(String, String)> {
+fn boot_cmdlines(ctx: &Ctx) -> Vec<(String, String)> {
     let mut lines = Vec::new();
-    if let Ok(content) = rootfs::read_to_string(DEFAULT_GRUB) {
+    if let Ok(content) = ctx.read_to_string(DEFAULT_GRUB) {
         for (k, v) in parse_shell_vars(&content) {
             if k.starts_with("GRUB_CMDLINE_LINUX") {
                 lines.push((format!("{} `{}`", DEFAULT_GRUB, k), v));
             }
         }
     }
-    if let Ok(entries) = rootfs::read_dir(BLS_DIR) {
+    if let Ok(entries) = ctx.read_dir(BLS_DIR) {
         for path in entries.filter_map(Result::ok).map(|e| e.path()) {
-            if let Ok(content) = rootfs::read_to_string(&path) {
+            if let Ok(content) = ctx.read_to_string(&path) {
                 for line in content.lines() {
                     if let Some(opts) = line.trim().strip_prefix("options") {
                         lines.push((path.display().to_string(), opts.to_string()));
@@ -105,8 +105,8 @@ fn boot_cmdlines() -> Vec<(String, String)> {
 }
 
 /// Check that no boot entry disables SELinux on the kernel command line.
-pub fn check_not_disabled_at_boot() -> check::CheckReturn {
-    let found: Vec<String> = boot_cmdlines()
+pub fn check_not_disabled_at_boot(ctx: &Ctx) -> check::CheckReturn {
+    let found: Vec<String> = boot_cmdlines(ctx)
         .iter()
         .flat_map(|(src, line)| {
             disabling_params(line)
@@ -124,8 +124,8 @@ pub const SETROUBLESHOOT_PATHS: &[&str] = &["/usr/sbin/setroubleshootd", "/sbin/
 pub const MCSTRANS_PATHS: &[&str] = &["/usr/sbin/mcstransd", "/sbin/mcstransd"];
 
 /// Check that a package is not installed: none of its `paths` exist.
-pub fn check_not_installed(package: &str, paths: &[&str]) -> check::CheckReturn {
-    match utils::first_existing(paths) {
+pub fn check_not_installed(ctx: &Ctx, package: &str, paths: &[&str]) -> check::CheckReturn {
+    match utils::first_existing(ctx, paths) {
         Some(path) => (
             check::CheckState::Fail,
             Some(format!("`{}` is installed (`{}`)", package, path)),
@@ -136,13 +136,13 @@ pub fn check_not_installed(package: &str, paths: &[&str]) -> check::CheckReturn 
 
 /// Library folders holding `libselinux.so.1`: the fixed ones and the
 /// Debian multiarch `*-linux-gnu*` ones.
-fn libselinux_candidates() -> Vec<String> {
+fn libselinux_candidates(ctx: &Ctx) -> Vec<String> {
     let mut dirs: Vec<String> = ["/usr/lib64", "/lib64", "/usr/lib", "/lib"]
         .iter()
         .map(|d| d.to_string())
         .collect();
     for base in ["/usr/lib", "/lib"] {
-        if let Ok(entries) = rootfs::read_dir(base) {
+        if let Ok(entries) = ctx.read_dir(base) {
             let mut multiarch: Vec<String> = entries
                 .filter_map(Result::ok)
                 .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -159,10 +159,10 @@ fn libselinux_candidates() -> Vec<String> {
 }
 
 /// Check that `libselinux` is installed.
-pub fn check_libselinux_installed() -> check::CheckReturn {
-    let candidates = libselinux_candidates();
+pub fn check_libselinux_installed(ctx: &Ctx) -> check::CheckReturn {
+    let candidates = libselinux_candidates(ctx);
     let paths: Vec<&str> = candidates.iter().map(String::as_str).collect();
-    utils::pass_or_fail(utils::first_existing(&paths).is_some(), || {
+    utils::pass_or_fail(utils::first_existing(ctx, &paths).is_some(), || {
         "no `libselinux.so.1` found".to_string()
     })
 }
@@ -174,18 +174,18 @@ pub fn context_type(context: &str) -> Option<&str> {
 
 /// Check that no process runs in the `unconfined_service_t` domain: a
 /// service started from a binary without a policy module.
-pub fn check_no_unconfined_services() -> check::CheckReturn {
-    let pids = match ps::pids() {
+pub fn check_no_unconfined_services(ctx: &Ctx) -> check::CheckReturn {
+    let pids = match ps::pids(ctx) {
         Ok(pids) => pids,
         Err(err) => return (check::CheckState::Warning, Some(err)),
     };
     let found: Vec<String> = pids
         .iter()
         .filter(|pid| {
-            rootfs::read_to_string(format!("/proc/{}/attr/current", pid))
+            ctx.read_to_string(format!("/proc/{}/attr/current", pid))
                 .is_ok_and(|c| context_type(&c) == Some("unconfined_service_t"))
         })
-        .map(|pid| match ps::name(pid) {
+        .map(|pid| match ps::name(ctx, pid) {
             Some(name) => format!("pid {} `{}`", pid, name),
             None => format!("pid {}", pid),
         })

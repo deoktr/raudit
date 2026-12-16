@@ -1,0 +1,14 @@
+# id  status  reason (why the check does not pass)
+CDM_001  pass
+CDM_002  pass
+CDM_003  pass
+JRN_001  pass
+JRN_002  pass
+JRN_003  pass
+JRN_004  pass
+RSV_001  pass
+RSV_002  pass
+RSV_003  pass
+RSV_004  pass
+RSV_005  pass
+RSV_006  pass

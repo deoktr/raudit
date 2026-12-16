@@ -1,7 +1,7 @@
+use raudit_core::Ctx;
 use std::io;
 
 use raudit_core::check::{self, State};
-use raudit_core::rootfs;
 
 // FIXME: on NixOS the file is `/etc/ld-nix.so.preload`
 const LD_SO_PRELOAD_PATH: &str = "/etc/ld.so.preload";
@@ -12,8 +12,8 @@ static LD_SO_PRELOAD: State<LdSoPreload> = State::new("ld.so.preload");
 type LdSoPreload = String;
 
 /// Get login.defs configuration by reading `/etc/ld.so.preload`.
-fn get_ld_so_preload() -> Result<LdSoPreload, String> {
-    match rootfs::read_to_string(LD_SO_PRELOAD_PATH) {
+fn get_ld_so_preload(ctx: &Ctx) -> Result<LdSoPreload, String> {
+    match ctx.read_to_string(LD_SO_PRELOAD_PATH) {
         Ok(v) => Ok(v),
         Err(e) => match e.kind() {
             io::ErrorKind::NotFound => Ok(String::new()),
@@ -23,16 +23,16 @@ fn get_ld_so_preload() -> Result<LdSoPreload, String> {
 }
 
 /// Init login.defs configuration by reading `/etc/ld.so.preload`.
-pub fn init_ld_so_preload() {
-    LD_SO_PRELOAD.init(get_ld_so_preload);
+pub fn init_ld_so_preload(ctx: &Ctx) {
+    LD_SO_PRELOAD.init(ctx, || get_ld_so_preload(ctx));
 }
 
 /// Uses [scudo](https://llvm.org/docs/ScudoHardenedAllocator.html).
 ///
 /// Scudo Hardened Allocator is a user-mode allocator, originally based on LLVM
 /// Sanitizers’ `CombinedAllocator`.
-pub fn has_scudo_malloc() -> check::CheckReturn {
-    LD_SO_PRELOAD.with(|config| {
+pub fn has_scudo_malloc(ctx: &Ctx) -> check::CheckReturn {
+    LD_SO_PRELOAD.with(ctx, |config| {
         if config.contains("scudo") {
             (check::CheckState::Pass, None)
         } else {
@@ -47,7 +47,7 @@ pub fn has_scudo_malloc() -> check::CheckReturn {
 // /// protection from heap memory corruption vulnerabilities. It is heavily based
 // /// on OpenBSD's malloc design but with numerous improvements.
 // pub fn has_libhardened_malloc() -> check::CheckReturn {
-//     match LD_SO_PRELOAD.get() {
+//     match LD_SO_PRELOAD.get(ctx) {
 //         Some(config) => {
 //             if config.contains("libhardened_malloc") {
 //                 (check::CheckState::Success, None)

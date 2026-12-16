@@ -1,0 +1,9 @@
+# id  status  reason (why the check does not pass)
+SSC_001  pass
+SSC_002  pass
+SSC_003  pass
+SSC_004  pass
+SSC_005  pass
+SSC_201  pass
+SSC_202  fail     OpenSSH 10.0 < 10.6, no ssh-mldsa44-ed25519
+SSC_203  pass
