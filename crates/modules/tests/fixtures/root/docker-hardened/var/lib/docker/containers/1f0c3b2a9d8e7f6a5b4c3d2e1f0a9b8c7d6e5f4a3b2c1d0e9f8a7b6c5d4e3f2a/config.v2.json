@@ -1,0 +1,12 @@
+{
+  "ID": "1f0c3b2a9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a",
+  "State": {
+    "Running": true
+  },
+  "Config": {
+    "User": "1000:1000",
+    "Image": "e2e/busybox"
+  },
+  "AppArmorProfile": "docker-default",
+  "MountPoints": {}
+}

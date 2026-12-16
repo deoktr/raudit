@@ -1,34 +1,53 @@
-use rayon::iter::{IntoParallelRefIterator, IntoParallelRefMutIterator, ParallelIterator};
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
-use std::collections::HashSet;
+use super::parallel;
+use super::types::{Check, DependencyFn, REPORT};
 
-use super::types::{DependencyFn, REPORT};
+/// Work item of a parallel run.
+enum Task<'a> {
+    /// Start a dependency early, so slow ones overlap with checks.
+    Dependency(DependencyFn),
+    Check(&'a mut Check),
+}
 
-/// Run checks.
+/// Run checks, each one as soon as its own dependencies are collected.
+///
+/// Every dependency runs once: the first check (or task) needing it runs it,
+/// the others needing it wait for it. A slow dependency only delays the
+/// checks using it, not the whole run.
 pub fn run_checks(parallel: bool) {
     let mut report = REPORT.lock().unwrap();
 
-    if parallel {
-        report.checks.par_iter_mut().for_each(|check| check.run());
-    } else {
-        report.checks.iter_mut().for_each(|check| check.run());
-    }
-}
-
-/// Run dependencies.
-pub fn run_dependencies(parallel: bool) {
-    let report = REPORT.lock().unwrap();
-    let mut unique_deps: HashSet<DependencyFn> = HashSet::new();
-
-    for check in report.checks.iter() {
-        for dep in &check.dependencies {
-            unique_deps.insert(*dep);
+    // unique dependencies, in order of first use
+    let mut deps: Vec<DependencyFn> = Vec::new();
+    let mut done: HashMap<DependencyFn, OnceLock<()>> = HashMap::new();
+    for dep in report.checks.iter().flat_map(|check| &check.dependencies) {
+        if done.insert(*dep, OnceLock::new()).is_none() {
+            deps.push(*dep);
         }
     }
+    let ensure = |dep: DependencyFn| {
+        done[&dep].get_or_init(dep);
+    };
+    let run = |check: &mut Check| {
+        check.dependencies.iter().for_each(|dep| ensure(*dep));
+        check.run();
+    };
 
-    if parallel {
-        unique_deps.par_iter().for_each(|dep| dep());
-    } else {
-        unique_deps.iter().for_each(|dep| dep());
+    if !parallel {
+        report.checks.iter_mut().for_each(run);
+        return;
     }
+
+    // dependencies are queued first, workers start them before the checks
+    let mut tasks: Vec<Task> = deps
+        .into_iter()
+        .map(Task::Dependency)
+        .chain(report.checks.iter_mut().map(Task::Check))
+        .collect();
+    parallel::for_each_mut(&mut tasks, |task| match task {
+        Task::Dependency(dep) => ensure(*dep),
+        Task::Check(check) => run(check),
+    });
 }

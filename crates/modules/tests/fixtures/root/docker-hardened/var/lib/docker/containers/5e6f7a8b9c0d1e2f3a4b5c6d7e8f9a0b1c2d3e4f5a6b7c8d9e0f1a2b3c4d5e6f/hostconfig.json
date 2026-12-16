@@ -1,0 +1,6 @@
+{
+  "Privileged": true,
+  "SecurityOpt": [
+    "seccomp=unconfined"
+  ]
+}

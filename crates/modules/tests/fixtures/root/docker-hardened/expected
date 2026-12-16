@@ -19,3 +19,27 @@ DCK_044 Pass
 DCK_104 Warning
 DCK_106 Warning
 # owner checks: files and dirs root-owned
+# docker info, derived from the daemon options
+DCK_009 Pass
+DCK_011 Pass
+DCK_012 Pass
+DCK_013 Pass
+DCK_015 Pass
+DCK_030 Pass
+DCK_042 Pass
+DCK_043 Fail
+DCK_113 Pass
+# running container read from /var/lib/docker/containers, the stopped
+# privileged one is ignored
+DCK_001 Pass
+DCK_002 Pass
+DCK_003 Pass
+DCK_032 Pass
+DCK_034 Pass
+DCK_035 Pass
+DCK_036 Pass
+DCK_037 Pass
+DCK_038 Pass
+DCK_039 Pass
+DCK_040 Pass
+DCK_041 Pass

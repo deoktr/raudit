@@ -15,13 +15,13 @@ const CHILD_WIDTH: usize = OUTPUT_WIDTH - CHILD_PREFIX.len();
 /// Print list of available tags.
 pub fn print_tags() {
     let report = REPORT.lock().unwrap();
-    let mut tags: Vec<String> = vec![];
+    let mut tags: Vec<&str> = vec![];
     for check in report.checks.iter() {
         for tag in check.tags.iter() {
             if tags.contains(tag) {
                 continue;
             }
-            tags.push(tag.clone());
+            tags.push(tag);
         }
     }
     println!("Available tags: {}.", tags.join(", "));
@@ -30,12 +30,12 @@ pub fn print_tags() {
 /// Print list of available variants, with the IDs offering each of them.
 pub fn print_variants() {
     let report = REPORT.lock().unwrap();
-    let mut variants: Vec<(String, Vec<String>)> = vec![];
+    let mut variants: Vec<(&str, Vec<&str>)> = vec![];
     for check in report.checks.iter() {
         let Some(name) = &check.variant else { continue };
         match variants.iter_mut().find(|(n, _)| n == name) {
-            Some((_, ids)) => ids.push(check.id.clone()),
-            None => variants.push((name.clone(), vec![check.id.clone()])),
+            Some((_, ids)) => ids.push(&check.id),
+            None => variants.push((name, vec![&check.id])),
         }
     }
     if variants.is_empty() {
@@ -119,7 +119,7 @@ fn highlight_code(line: &str, in_code: &mut bool) -> String {
 }
 
 /// Write the check header, wrapping the title to the output width.
-fn write_check_header(out: &mut String, check: &Check) {
+fn write_check_header(out: &mut impl Write, check: &Check) {
     let color = check.state_color();
     let reset = if color.is_empty() {
         ""
@@ -139,7 +139,7 @@ fn write_check_header(out: &mut String, check: &Check) {
 }
 
 /// Write a line belonging to a check, wrapped to the output width.
-fn write_check_line(out: &mut String, text: &str) {
+fn write_check_line(out: &mut impl Write, text: &str) {
     let prefix = styled(consts::DIM_COLOR, consts::RESET_COLOR, CHILD_PREFIX);
     let mut in_code = false;
 
@@ -149,27 +149,32 @@ fn write_check_line(out: &mut String, text: &str) {
 }
 
 /// Write a check detail, with its label in bold, wrapped to the output width.
-fn write_check_detail(out: &mut String, label: &str, text: &str) {
+fn write_check_detail(out: &mut impl Write, label: &str, text: &str) {
     let label = styled(consts::BOLD_STYLE, consts::RESET_BOLD_STYLE, label);
     write_check_line(out, format!("{} {}", label, text).trim_end());
 }
 
-/// Build the human readable list of checks, with option to skip passed checks.
-pub fn build_checks(skip_passed: bool, no_print_description: bool, no_print_fix: bool) -> String {
+/// Append the human readable list of checks to `out`, with option to skip
+/// passed checks.
+pub fn write_checks(
+    out: &mut impl Write,
+    skip_passed: bool,
+    no_print_description: bool,
+    no_print_fix: bool,
+) {
     let report = REPORT.lock().expect("Checks not initialized");
-    let mut out = String::new();
 
     for check in report.checks.iter() {
         if skip_passed && check.state == CheckState::Pass {
             continue;
         }
 
-        write_check_header(&mut out, check);
+        write_check_header(out, check);
 
         let mut add_new_line = false;
 
         if let Some(message) = &check.message {
-            write_check_detail(&mut out, "Result:", message);
+            write_check_detail(out, "Result:", message);
             add_new_line = true;
         }
 
@@ -177,7 +182,7 @@ pub fn build_checks(skip_passed: bool, no_print_description: bool, no_print_fix:
             && !no_print_description
             && let Some(description) = &check.description
         {
-            write_check_detail(&mut out, "Description:", description);
+            write_check_detail(out, "Description:", description);
             add_new_line = true;
         }
 
@@ -185,24 +190,22 @@ pub fn build_checks(skip_passed: bool, no_print_description: bool, no_print_fix:
             && !no_print_fix
             && let Some(fix) = &check.fix
         {
-            write_check_detail(&mut out, "Fix:", fix);
+            write_check_detail(out, "Fix:", fix);
             add_new_line = true;
         }
 
         if check.state == CheckState::Fail && !check.links.is_empty() {
-            write_check_detail(&mut out, "Links:", "");
+            write_check_detail(out, "Links:", "");
             for link in &check.links {
-                write_check_line(&mut out, link);
+                write_check_line(out, link);
             }
             add_new_line = true;
         }
 
         if add_new_line {
-            out.push('\n');
+            let _ = out.write_char('\n');
         }
     }
-
-    out
 }
 
 /// Build the OCSF JSON report of the registered checks, without a trailing

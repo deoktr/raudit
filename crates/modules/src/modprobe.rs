@@ -1,4 +1,6 @@
+use std::borrow::Cow;
 use std::collections::HashSet;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use raudit_core::check::State;
@@ -135,7 +137,7 @@ fn parse_line(line: &str) -> Option<Directive> {
 
     Some(Directive {
         cmd: cmd.to_string(),
-        module: normalize_module_name(module),
+        module: normalize_module_name(module).into_owned(),
         arg: rest[module_end..].trim_start().to_string(),
     })
 }
@@ -197,7 +199,7 @@ fn parse_proc_modules(proc_modules: &str) -> LoadedModules {
     proc_modules
         .lines()
         .filter_map(|line| line.split_whitespace().next())
-        .map(normalize_module_name)
+        .map(|m| normalize_module_name(m).into_owned())
         .collect()
 }
 
@@ -215,48 +217,76 @@ fn init_loaded_modules() {
 
 /// Normalize a module name, kernel module names always use `_` but file names
 /// may use `-`.
-fn normalize_module_name(module: &str) -> String {
-    module.replace('-', "_")
+fn normalize_module_name(module: &str) -> Cow<'_, str> {
+    if module.contains('-') {
+        Cow::Owned(module.replace('-', "_"))
+    } else {
+        Cow::Borrowed(module)
+    }
+}
+
+/// Extract the module name of a `modules.dep` or `modules.builtin` line.
+fn parse_available_module(line: &str) -> Option<Cow<'_, str>> {
+    // `modules.dep` lines are `<path>.ko: <dep>.ko ...`, only keep the first
+    // field, which also strips the trailing `:`
+    let path = line.split_whitespace().next()?;
+    let file = path.rsplit('/').next()?;
+    // strip the `.ko` extension and any compression suffix (.ko.zst, .ko.xz,
+    // .ko.gz)
+    let idx = file.find(".ko")?;
+    Some(normalize_module_name(&file[..idx]))
 }
 
 /// Parse content of `modules.dep` or `modules.builtin` to extract available
 /// module names.
-fn parse_available_modules(content: &str) -> Vec<String> {
+#[cfg(test)]
+fn parse_available_modules(content: &str) -> AvailableModules {
     content
         .lines()
-        .filter(|line| !line.is_empty())
-        // `modules.dep` lines are `<path>.ko: <dep>.ko ...`, only keep the
-        // first field, which also strips the trailing `:`
-        .filter_map(|line| line.split_whitespace().next())
-        .filter_map(|path| path.rsplit('/').next())
-        // strip the `.ko` extension and any compression suffix (.ko.zst,
-        // .ko.xz, .ko.gz)
-        .filter_map(|file| file.find(".ko").map(|idx| &file[..idx]))
-        .map(normalize_module_name)
+        .filter_map(parse_available_module)
+        .map(Cow::into_owned)
         .collect()
 }
 
-/// Get available kernel modules for the running kernel by reading
-/// `/lib/modules/$(uname -r)/modules.dep`.
-fn get_available_modules() -> Result<AvailableModules, String> {
+/// Read the module names of `/lib/modules/$(uname -r)/<name>` line by line,
+/// the file (~1 MB for `modules.dep`) is never held in memory.
+fn read_modules_file(name: &str) -> Result<AvailableModules, String> {
     let kernel_release = rootfs::read_to_string(OSRELEASE_PATH)
         .map_err(|err| format!("failed to open {}: {}", OSRELEASE_PATH, err))?
         .trim()
         .to_string();
 
-    let content = rootfs::read_to_string(
+    let fail = |err: std::io::Error| {
+        format!(
+            "failed to read `/lib/modules/{}/{}`: {}",
+            kernel_release, name, err
+        )
+    };
+
+    let file = rootfs::open(
         PathBuf::from("/lib/modules")
             .join(&kernel_release)
-            .join("modules.dep"),
+            .join(name),
     )
-    .map_err(|err| {
-        format!(
-            "failed to read `/lib/modules/{}/modules.dep`: {}",
-            kernel_release, err
-        )
-    })?;
+    .map_err(fail)?;
+    let mut reader = BufReader::new(file);
 
-    Ok(parse_available_modules(&content).into_iter().collect())
+    let mut modules = AvailableModules::new();
+    let mut line = String::new();
+    while reader.read_line(&mut line).map_err(fail)? != 0 {
+        if let Some(module) = parse_available_module(&line) {
+            modules.insert(module.into_owned());
+        }
+        line.clear();
+    }
+
+    Ok(modules)
+}
+
+/// Get available kernel modules for the running kernel by reading
+/// `/lib/modules/$(uname -r)/modules.dep`.
+fn get_available_modules() -> Result<AvailableModules, String> {
+    read_modules_file("modules.dep")
 }
 
 /// Init available kernel modules for the running kernel.
@@ -266,24 +296,7 @@ fn init_available_modules() {
 
 /// Get compiled-in kernel modules by reading `modules.builtin`.
 fn get_compiled_in_modules() -> Result<CompiledInModules, String> {
-    let kernel_release = rootfs::read_to_string(OSRELEASE_PATH)
-        .map_err(|err| format!("failed to open {}: {}", OSRELEASE_PATH, err))?
-        .trim()
-        .to_string();
-
-    let content = rootfs::read_to_string(
-        PathBuf::from("/lib/modules")
-            .join(&kernel_release)
-            .join("modules.builtin"),
-    )
-    .map_err(|err| {
-        format!(
-            "failed to read `/lib/modules/{}/modules.builtin`: {}",
-            kernel_release, err
-        )
-    })?;
-
-    Ok(parse_available_modules(&content).into_iter().collect())
+    read_modules_file("modules.builtin")
 }
 
 /// Init compiled-in kernel modules for the running kernel.
@@ -317,8 +330,8 @@ fn check_module_state(module: &str, action: &str) -> Option<check::CheckReturn> 
     let module = normalize_module_name(module);
 
     match (
-        COMPILED_IN_MODULES.get().map(|m| m.contains(&module)),
-        AVAILABLE_MODULES.get().map(|m| m.contains(&module)),
+        COMPILED_IN_MODULES.get().map(|m| m.contains(&*module)),
+        AVAILABLE_MODULES.get().map(|m| m.contains(&*module)),
     ) {
         // a compiled-in module is always active, it cannot be blacklisted nor
         // disabled
@@ -427,14 +440,14 @@ pub fn check_module_blacklist(module: &str) -> check::CheckReturn {
 
     let module = normalize_module_name(module);
 
-    if !m_blacklist.contains(&module) {
+    if !m_blacklist.contains(&*module) {
         return (
             check::CheckState::Fail,
             Some("module not blacklisted".to_string()),
         );
     }
 
-    if loaded.contains(&module) {
+    if loaded.contains(&*module) {
         return (
             check::CheckState::Fail,
             Some("module blacklisted but loaded".to_string()),
@@ -481,7 +494,7 @@ pub fn check_module_disabled(module: &str) -> check::CheckReturn {
         );
     }
 
-    if loaded.contains(&module) {
+    if loaded.contains(&*module) {
         return (
             check::CheckState::Fail,
             Some("module disabled but loaded".to_string()),

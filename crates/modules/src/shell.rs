@@ -4,8 +4,6 @@ use raudit_core::check;
 use raudit_core::rootfs;
 use raudit_core::rootfs::Rooted;
 
-use crate::base;
-
 const PROFILE_PATH: &str = "/etc/profile";
 const PROFILE_D_PATH: &str = "/etc/profile.d";
 pub const SHELLS_PATH: &str = "/etc/shells";
@@ -22,9 +20,6 @@ pub const SHELLS_PATH: &str = "/etc/shells";
 ///
 /// <https://wiki.archlinux.org/title/Security#Automatic_logout>
 pub fn check_shell_timeout() -> check::CheckReturn {
-    // TODO: add a capture group and the result is the value of TMOUT
-    const PATTERN: &str = r#"TMOUT=[1-9][0-9]*\nreadonly TMOUT\nexport TMOUT"#;
-
     let mut paths = vec![PathBuf::from(PROFILE_PATH)];
     match rootfs::read_dir(PROFILE_D_PATH) {
         Ok(entries) => {
@@ -45,8 +40,7 @@ pub fn check_shell_timeout() -> check::CheckReturn {
     }
 
     for path in paths {
-        let (state, _) = base::check_file_content_regex(&path.to_string_lossy(), PATTERN);
-        if state == check::CheckState::Pass {
+        if rootfs::read_to_string(&path).is_ok_and(|content| has_readonly_tmout(&content)) {
             return (check::CheckState::Pass, None);
         }
     }
@@ -58,6 +52,18 @@ pub fn check_shell_timeout() -> check::CheckReturn {
             PROFILE_PATH, PROFILE_D_PATH
         )),
     )
+}
+
+/// Whether `content` holds `TMOUT=<n>` (`n` > 0, no leading zero) directly
+/// followed by `readonly TMOUT` and `export TMOUT` lines.
+fn has_readonly_tmout(content: &str) -> bool {
+    content.match_indices("TMOUT=").any(|(start, found)| {
+        let rest = &content[start + found.len()..];
+        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+        digits > 0
+            && !rest.starts_with('0')
+            && rest[digits..].starts_with("\nreadonly TMOUT\nexport TMOUT")
+    })
 }
 
 /// Shells listed in `/etc/shells`, comments and blank lines removed.
@@ -100,6 +106,23 @@ pub fn check_shells_no_nologin() -> check::CheckReturn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_has_readonly_tmout() {
+        assert!(has_readonly_tmout(
+            "# idle\nTMOUT=600\nreadonly TMOUT\nexport TMOUT\n"
+        ));
+        assert!(!has_readonly_tmout(
+            "TMOUT=0\nreadonly TMOUT\nexport TMOUT\n"
+        ));
+        assert!(!has_readonly_tmout(
+            "TMOUT=060\nreadonly TMOUT\nexport TMOUT\n"
+        ));
+        assert!(!has_readonly_tmout("TMOUT=600\nexport TMOUT\n"));
+        assert!(!has_readonly_tmout(
+            "TMOUT=\nreadonly TMOUT\nexport TMOUT\n"
+        ));
+    }
 
     #[test]
     fn test_parse_shells() {

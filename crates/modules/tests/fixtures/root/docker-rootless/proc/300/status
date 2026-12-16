@@ -1,0 +1,3 @@
+Name:	dockerd
+Uid:	1000	1000	1000	1000
+Seccomp:	0

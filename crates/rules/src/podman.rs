@@ -65,12 +65,7 @@ pub fn add_checks() {
         "AppArmor is enabled for podman",
         Severity::Medium,
         vec!["container", "podman", "apparmor", "server", "workstation"],
-        || {
-            podman::check_podman_info(
-                "/host/security/apparmorEnabled",
-                serde_json::Value::Bool(true),
-            )
-        },
+        podman::check_apparmor_enabled,
         vec![podman::init_podman_info],
     )
     .skip_when(podman::skip_no_podman)

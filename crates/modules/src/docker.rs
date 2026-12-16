@@ -2,8 +2,7 @@ use serde_json::Value;
 
 use std::collections::HashMap;
 use std::io::ErrorKind;
-use std::process;
-use std::process::Stdio;
+use std::path::Path;
 
 use raudit_core::check::{self, State};
 use raudit_core::log_debug;
@@ -17,10 +16,10 @@ static DAEMON_CONFIG: State<DaemonConfig> = State::new("docker daemon config");
 
 const DAEMON_CONFIG_PATH: &str = "/etc/docker/daemon.json";
 
-/// Docker info from `docker info -f json`.
+/// The `docker info` fields the checks use, see [get_docker_info].
 type DockerInfo = Value;
 
-/// Docker containers config from `docker container inspect <ids>`, key is ID.
+/// Running containers, in the shape of `docker container inspect`, key is ID.
 type Containers = HashMap<String, Value>;
 
 /// Docker daemon config from `/etc/docker/daemon.json`, empty object if missing.
@@ -31,34 +30,156 @@ pub fn skip_no_docker() -> bool {
     utils::which("docker").is_none()
 }
 
-/// Get docker info by running `docker info -f json`.
-fn get_docker_info() -> Result<DockerInfo, String> {
-    rootfs::live()?;
-    let mut cmd = process::Command::new("docker");
-    cmd.stdin(Stdio::null());
-    cmd.args(vec!["info", "-f", "json"]);
-
-    let output = cmd
-        .output()
-        .map_err(|e| format!("failed to run `docker info -f json`: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stderr = stderr.trim();
-
-        return Err(if stderr.is_empty() {
-            format!("`docker info -f json` {}", output.status)
-        } else {
-            format!("`docker info -f json` {}: {}", output.status, stderr)
-        });
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    serde_json::from_str(&stdout)
-        .map_err(|e| format!("failed to parse `docker info -f json` stdout: {}", e))
+/// A daemon option lookup error, as a message.
+fn option_error((_, message): check::CheckReturn) -> String {
+    message.unwrap_or_else(|| "failed to read the dockerd options".to_string())
 }
 
-/// Init docker info by running `docker info -f json`.
+/// Last value of a daemon option, from its command line or `daemon.json`.
+fn daemon_option(flags: &[&str], bool_flag: bool, key: &str) -> Result<Option<String>, String> {
+    Ok(daemon_option_values(flags, bool_flag, key)
+        .map_err(option_error)?
+        .pop())
+}
+
+/// Whether a boolean daemon option is enabled.
+fn daemon_flag(flags: &[&str], key: &str) -> Result<bool, String> {
+    Ok(daemon_option(flags, true, key)?.as_deref() == Some("true"))
+}
+
+/// The running `dockerd`, from `/proc`.
+struct Dockerd {
+    pid: String,
+    uid: u32,
+    /// `/proc/<pid>/status`
+    status: String,
+}
+
+/// Find the running `dockerd` in `/proc`.
+fn dockerd_process() -> Option<Dockerd> {
+    rootfs::read_dir("/proc").ok()?.flatten().find_map(|entry| {
+        let status = rootfs::read_to_string(entry.path().join("status")).ok()?;
+        let field = |name: &str| {
+            status
+                .lines()
+                .find_map(|l| l.strip_prefix(name)?.strip_prefix(':'))
+                .map(str::trim)
+        };
+        if field("Name") != Some("dockerd") {
+            return None;
+        }
+        // real UID, the first field
+        let uid = field("Uid")
+            .and_then(|uid| uid.split_whitespace().next()?.parse().ok())
+            .unwrap_or(0);
+        Some(Dockerd {
+            pid: entry.file_name().to_string_lossy().into_owned(),
+            uid,
+            status: status.clone(),
+        })
+    })
+}
+
+/// Variable of the environment of process `pid`.
+fn process_env(pid: &str, name: &str) -> Option<String> {
+    let environ = rootfs::read(format!("/proc/{}/environ", pid)).ok()?;
+    environ.split(|b| *b == 0).find_map(|var| {
+        let var = std::str::from_utf8(var).ok()?;
+        var.strip_prefix(name)?
+            .strip_prefix('=')
+            .map(str::to_string)
+    })
+}
+
+/// Docker root directory, `--data-root` or its default: `/var/lib/docker`, or
+/// `$XDG_DATA_HOME/docker` for a rootless daemon.
+fn docker_root_dir(dockerd: Option<&Dockerd>) -> Result<String, String> {
+    if let Some(root) = daemon_option(&["--data-root", "-g", "--graph"], false, "data-root")? {
+        return Ok(root);
+    }
+    if let Some(dockerd) = dockerd
+        && dockerd.uid != 0
+    {
+        let data_home = process_env(&dockerd.pid, "XDG_DATA_HOME").or_else(|| {
+            process_env(&dockerd.pid, "HOME").map(|home| format!("{}/.local/share", home))
+        });
+        if let Some(data_home) = data_home {
+            return Ok(format!("{}/docker", data_home));
+        }
+    }
+    Ok("/var/lib/docker".to_string())
+}
+
+/// Get the parts of `docker info` the checks use, derived like dockerd does
+/// from its options (command line and `daemon.json`) and the host, without
+/// running `docker info`, a ~40 MB process.
+fn get_docker_info() -> Result<DockerInfo, String> {
+    ps::init_proc();
+    init_daemon_config();
+
+    let dockerd = dockerd_process().ok_or("no dockerd process found")?;
+    let root_dir = docker_root_dir(Some(&dockerd))?;
+
+    let driver = daemon_option(&["-s", "--storage-driver"], false, "storage-driver")?
+        .unwrap_or_else(|| "overlay2".to_string());
+
+    let authorization =
+        daemon_option_values(&["--authorization-plugin"], false, "authorization-plugins")
+            .map_err(option_error)?;
+
+    let mut security_options = Vec::new();
+    if rootfs::read_to_string("/sys/module/apparmor/parameters/enabled")
+        .is_ok_and(|v| v.starts_with('Y'))
+    {
+        security_options.push("name=apparmor".to_string());
+    }
+    // seccomp is supported when the kernel reports it for processes
+    if dockerd.status.contains("\nSeccomp:") {
+        let profile =
+            match daemon_option(&["--seccomp-profile"], false, "seccomp-profile")?.as_deref() {
+                None | Some("") | Some("builtin") => "builtin",
+                Some("unconfined") => "unconfined",
+                Some(_) => "custom",
+            };
+        security_options.push(format!("name=seccomp,profile={}", profile));
+    }
+    if daemon_flag(&["--selinux-enabled"], "selinux-enabled")? {
+        security_options.push("name=selinux".to_string());
+    }
+    if daemon_option(&["--userns-remap"], false, "userns-remap")?.is_some_and(|v| !v.is_empty()) {
+        security_options.push("name=userns".to_string());
+    }
+    if dockerd.uid != 0 {
+        security_options.push("name=rootless".to_string());
+    }
+    if rootfs::metadata("/sys/fs/cgroup/cgroup.controllers").is_ok()
+        && daemon_option(&["--default-cgroupns-mode"], false, "default-cgroupns-mode")?.as_deref()
+            != Some("host")
+    {
+        security_options.push("name=cgroupns".to_string());
+    }
+    if daemon_flag(&["--no-new-privileges"], "no-new-privileges")? {
+        security_options.push("name=no-new-privileges".to_string());
+    }
+
+    // only managers hold the raft store of the swarm
+    let swarm_manager =
+        rootfs::metadata(Path::new(&root_dir).join("swarm/raft")).is_ok_and(|m| m.is_dir());
+
+    Ok(serde_json::json!({
+        "Driver": driver,
+        "DockerRootDir": root_dir,
+        "Plugins": {
+            "Authorization": if authorization.is_empty() { Value::Null } else { authorization.into() },
+        },
+        "SecurityOptions": security_options,
+        "LiveRestoreEnabled": daemon_flag(&["--live-restore"], "live-restore")?,
+        "ExperimentalBuild": daemon_flag(&["--experimental"], "experimental")?,
+        "Swarm": { "ControlAvailable": swarm_manager },
+    }))
+}
+
+/// Init docker info from the daemon options and the host.
 pub fn init_docker_info() {
     DOCKER_INFO.init(get_docker_info);
 }
@@ -85,86 +206,61 @@ pub fn init_daemon_config() {
     DAEMON_CONFIG.init(get_daemon_config);
 }
 
-/// Get container inspect by running `docker ps --format '{{.ID}}'` and
-/// then `docker container inspect <ids>`.
-fn get_containers_inspect() -> Result<Containers, String> {
-    rootfs::live()?;
-    let mut docker_ps = process::Command::new("docker");
-    docker_ps.stdin(Stdio::null());
-    docker_ps.args(vec!["ps", "--format", "{{.ID}}"]);
-
-    let output = docker_ps
-        .output()
-        .map_err(|e| format!("failed to run `docker ps --format \"{{.ID}}\"`: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stderr = stderr.trim();
-
-        return Err(if stderr.is_empty() {
-            format!("`docker ps --format \"{{.ID}}\"` {}", output.status)
-        } else {
-            format!(
-                "`docker ps --format \"{{.ID}}\"` {}: {}",
-                output.status, stderr
-            )
-        });
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let ids: Vec<&str> = stdout.lines().collect();
-
-    if ids.is_empty() {
-        return Ok(Containers::new());
-    }
-
-    let mut docker_inspect = process::Command::new("docker");
-    docker_inspect.stdin(Stdio::null());
-
-    let mut args: Vec<&str> = vec!["inspect"];
-    args.extend(ids);
-    docker_inspect.args(args.clone());
-
-    let output = docker_inspect
-        .output()
-        .map_err(|e| format!("failed to run `docker {}`: {}", args.join(" "), e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stderr = stderr.trim();
-
-        return Err(if stderr.is_empty() {
-            format!("`docker {}` {}", args.join(" "), output.status)
-        } else {
-            format!("`docker {}` {}: {}", args.join(" "), output.status, stderr)
-        });
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let inspect: Value = serde_json::from_str(&stdout)
-        .map_err(|e| format!("failed to parse `docker {}`: {}", args.join(" "), e))?;
-
-    let inspects = match inspect.as_array() {
-        Some(i) => i,
-        None => {
-            return Err(format!(
-                "failed to parse `docker {}`: not a json array",
-                args.join(" ")
-            ));
-        }
+/// The `docker inspect` fields of a container, from the files dockerd keeps
+/// it in: `config.v2.json` and `hostconfig.json`. `None` when not running.
+fn read_container(dir: &Path) -> Result<Option<Value>, String> {
+    let read = |name: &str| -> Result<Value, String> {
+        let path = dir.join(name);
+        let content = rootfs::read_to_string(&path)
+            .map_err(|e| format!("failed to read `{}`: {}", path.display(), e))?;
+        serde_json::from_str(&content)
+            .map_err(|e| format!("failed to parse `{}`: {}", path.display(), e))
     };
 
-    let mut containers: Containers = Containers::new();
-    for container in inspects {
-        let id = container["Id"].as_str().unwrap_or_default().to_string();
-        containers.insert(id, container.clone());
+    let mut config = read("config.v2.json")?;
+    if config["State"]["Running"] != Value::Bool(true) {
+        return Ok(None);
+    }
+
+    let mounts: Vec<Value> = config["MountPoints"]
+        .as_object()
+        .map(|mounts| mounts.values().cloned().collect())
+        .unwrap_or_default();
+
+    let id = config["ID"].take();
+    Ok(Some(serde_json::json!({
+        "Id": id,
+        "Config": config["Config"].take(),
+        "AppArmorProfile": config["AppArmorProfile"].take(),
+        "Mounts": mounts,
+        "HostConfig": read("hostconfig.json")?,
+    })))
+}
+
+/// Get the running containers from the files of the docker root directory,
+/// what `docker ps` then `docker inspect` would return, without running the
+/// docker client, a ~40 MB process.
+fn get_containers_inspect() -> Result<Containers, String> {
+    ps::init_proc();
+    init_daemon_config();
+
+    let dockerd = dockerd_process().ok_or("no dockerd process found")?;
+    let dir = Path::new(&docker_root_dir(Some(&dockerd))?).join("containers");
+    let entries =
+        rootfs::read_dir(&dir).map_err(|e| format!("failed to read `{}`: {}", dir.display(), e))?;
+
+    let mut containers = Containers::new();
+    for entry in entries.flatten() {
+        if let Some(container) = read_container(&entry.path())? {
+            let id = container["Id"].as_str().unwrap_or_default().to_string();
+            containers.insert(id, container);
+        }
     }
 
     Ok(containers)
 }
 
-/// Init container inspect by running `docker ps --format '{{.ID}}'` and
-/// then `docker container inspect <ids>`.
+/// Init the running containers from the files of the docker root directory.
 pub fn init_containers_inspect() {
     CONTAINERS.init(get_containers_inspect);
 }
@@ -412,10 +508,19 @@ pub fn go_build_version(content: &[u8]) -> Option<(u32, u32)> {
     const MAGIC: &[u8] = b"\xff Go buildinf:";
     let start = content.windows(MAGIC.len()).position(|w| w == MAGIC)?;
     let header = &content[start..content.len().min(start + 96)];
-    let pattern = regex::bytes::Regex::new(r"go(\d+)\.(\d+)").ok()?;
-    let found = pattern.captures(header)?;
-    let number = |i: usize| std::str::from_utf8(&found[i]).ok()?.parse().ok();
-    Some((number(1)?, number(2)?))
+    (0..header.len()).find_map(|i| {
+        let rest = header[i..].strip_prefix(b"go")?;
+        let (major, rest) = leading_number(rest)?;
+        let (minor, _) = leading_number(rest.strip_prefix(b".")?)?;
+        Some((major, minor))
+    })
+}
+
+/// The decimal number `bytes` starts with, and the bytes after it.
+fn leading_number(bytes: &[u8]) -> Option<(u32, &[u8])> {
+    let len = bytes.iter().take_while(|b| b.is_ascii_digit()).count();
+    let number = std::str::from_utf8(&bytes[..len]).ok()?.parse().ok()?;
+    Some((number, &bytes[len..]))
 }
 
 /// Ensure the daemon TLS socket offers the post-quantum `X25519MLKEM768`
@@ -663,6 +768,10 @@ mod tests {
         binary.extend_from_slice(b"\x09go1.24.3\x00");
         assert_eq!(go_build_version(&binary), Some((1, 24)));
         assert_eq!(go_build_version(b"no build info go1.24"), None);
+        // `go` not followed by a version is skipped
+        let mut binary = b"\xff Go buildinf:\x08\x02gopher\x09go1.22.1".to_vec();
+        binary.push(0);
+        assert_eq!(go_build_version(&binary), Some((1, 22)));
     }
 
     fn args(s: &str) -> Vec<String> {
@@ -720,5 +829,41 @@ mod tests {
         assert!(is_root_user("0:0"));
         assert!(!is_root_user("1000"));
         assert!(!is_root_user("app:app"));
+    }
+
+    #[test]
+    fn test_read_container() {
+        let dir = std::env::temp_dir().join(format!("raudit-docker-test-{}", std::process::id()));
+        let running = dir.join("running");
+        let stopped = dir.join("stopped");
+        std::fs::create_dir_all(&running).unwrap();
+        std::fs::create_dir_all(&stopped).unwrap();
+        std::fs::write(
+            running.join("config.v2.json"),
+            r#"{"ID": "abc", "State": {"Running": true}, "Config": {"User": "1000"},
+                "AppArmorProfile": "docker-default",
+                "MountPoints": {"/var/run/docker.sock": {"Source": "/run/docker.sock"}}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            running.join("hostconfig.json"),
+            r#"{"Privileged": false, "ReadonlyRootfs": true}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            stopped.join("config.v2.json"),
+            r#"{"ID": "def", "State": {"Running": false}}"#,
+        )
+        .unwrap();
+
+        let c = read_container(&running).unwrap().unwrap();
+        assert_eq!(c["Id"], "abc");
+        assert_eq!(c["Config"]["User"], "1000");
+        assert_eq!(c["AppArmorProfile"], "docker-default");
+        assert_eq!(c["Mounts"][0]["Source"], "/run/docker.sock");
+        assert_eq!(c["HostConfig"]["ReadonlyRootfs"], Value::Bool(true));
+        assert!(read_container(&stopped).unwrap().is_none());
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

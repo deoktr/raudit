@@ -48,7 +48,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSC_002",
-        &format!("SSH client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS}`"),
+        format!("SSH client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("HostKeyAlgorithms", HOST_KEY_ALGORITHMS),
@@ -57,13 +57,13 @@ pub fn add_checks() {
     .variant("standard")
     .skip_when(openssh_client::skip_no_ssh)
     .with_description("Restricting accepted host key algorithms prevents a server, or an attacker in the middle, from negotiating weak host key signatures such as SHA-1 `ssh-rsa` or DSA. Servers that only offer legacy host keys will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `HostKeyAlgorithms {HOST_KEY_ALGORITHMS}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `HostKeyAlgorithms {HOST_KEY_ALGORITHMS}`"))
     .with_link(MOZILLA_LINK)
     .register();
 
     check::Check::new(
         "SSC_002",
-        &format!("SSH client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS_PQC}`"),
+        format!("SSH client is configured with `HostKeyAlgorithms {HOST_KEY_ALGORITHMS_PQC}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "mozilla", "crypto", "pqc"],
         || openssh_client::check_ssh_config_algos("HostKeyAlgorithms", HOST_KEY_ALGORITHMS_PQC),
@@ -73,13 +73,13 @@ pub fn add_checks() {
     .skip_when(openssh_client::skip_no_ssh)
     .skip_when(|| openssh_client::skip_ssh_before((10, 6, 0)))
     .with_description("Accepting only post-quantum hybrid ML-DSA-44 + Ed25519 host keys keeps a future quantum-capable adversary from forging a server host key signature to impersonate a server. Servers without an ML-DSA host key will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `HostKeyAlgorithms {HOST_KEY_ALGORITHMS_PQC}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `HostKeyAlgorithms {HOST_KEY_ALGORITHMS_PQC}`"))
     .with_link(MOZILLA_LINK)
     .register();
 
     check::Check::new(
         "SSC_003",
-        &format!("SSH client is configured with `KexAlgorithms {KEX_ALGORITHMS}`"),
+        format!("SSH client is configured with `KexAlgorithms {KEX_ALGORITHMS}`"),
         Severity::High,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("KexAlgorithms", KEX_ALGORITHMS),
@@ -88,13 +88,13 @@ pub fn add_checks() {
     .variant("standard")
     .skip_when(openssh_client::skip_no_ssh)
     .with_description("Pinning client key-exchange algorithms to a vetted modern set blocks downgrade to weak/legacy KEX (e.g. SHA-1-based DH groups) when connecting to a hostile or misconfigured server. Servers that only support legacy algorithms will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `KexAlgorithms {KEX_ALGORITHMS}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `KexAlgorithms {KEX_ALGORITHMS}`"))
     .with_link(MOZILLA_LINK)
     .register();
 
     check::Check::new(
         "SSC_003",
-        &format!("SSH client is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
+        format!("SSH client is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
         Severity::High,
         vec!["openssh-client", "ssh", "mozilla", "crypto", "pqc"],
         || openssh_client::check_ssh_config_algos("KexAlgorithms", KEX_ALGORITHMS_PQC),
@@ -104,13 +104,13 @@ pub fn add_checks() {
     .skip_when(openssh_client::skip_no_ssh)
     .skip_when(|| openssh_client::skip_ssh_before((9, 9, 0)))
     .with_description("Pinning client key-exchange algorithms to post-quantum hybrids only blocks downgrade to non-quantum safe algorithms, so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Servers that do not support post-quantum key exchange will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `KexAlgorithms {KEX_ALGORITHMS_PQC}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `KexAlgorithms {KEX_ALGORITHMS_PQC}`"))
     .with_link(MOZILLA_LINK)
     .register();
 
     check::Check::new(
         "SSC_004",
-        &format!("SSH client is configured with `MACs {MACS}`"),
+        format!("SSH client is configured with `MACs {MACS}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("MACs", MACS),
@@ -119,13 +119,13 @@ pub fn add_checks() {
     .variant("standard")
     .skip_when(openssh_client::skip_no_ssh)
     .with_description("Pinning client MACs to the SHA-2 family blocks the MD5, SHA-1 and 64-bit tag MACs. Encrypt-then-MAC (`-etm`) MACs are preferred, the encrypt-and-MAC ones are still accepted for compatibility with older servers. MACs are only used with CTR ciphers, AEAD ciphers (`chacha20-poly1305`, `aes*-gcm`) have built-in integrity. Servers that only support legacy MACs will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `MACs {MACS}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `MACs {MACS}`"))
     .with_link(MOZILLA_LINK)
     .register();
 
     check::Check::new(
         "SSC_004",
-        &format!("SSH client is configured with `MACs {MACS_PQC}`"),
+        format!("SSH client is configured with `MACs {MACS_PQC}`"),
         Severity::Medium,
         vec!["openssh-client", "ssh", "crypto", "pqc"],
         || openssh_client::check_ssh_config_algos("MACs", MACS_PQC),
@@ -134,12 +134,12 @@ pub fn add_checks() {
     .variant("pqc")
     .skip_when(openssh_client::skip_no_ssh)
     .with_description("Pinning client MACs to encrypt-then-MAC HMAC-SHA-2 only, in line with CNSA 2.0, drops the encrypt-and-MAC ordering and UMAC. HMAC-SHA-2 keeps at least 128-bit security against quantum (Grover) attacks, and a MAC can only be forged during the live session, so recorded traffic is not at risk. MACs are only used with CTR ciphers, AEAD ciphers have built-in integrity. Servers that only support legacy MACs will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `MACs {MACS_PQC}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `MACs {MACS_PQC}`"))
     .register();
 
     check::Check::new(
         "SSC_005",
-        &format!("SSH client is configured with `Ciphers {CIPHERS}`"),
+        format!("SSH client is configured with `Ciphers {CIPHERS}`"),
         Severity::High,
         vec!["openssh-client", "ssh", "mozilla", "crypto"],
         || openssh_client::check_ssh_config_algos("Ciphers", CIPHERS),
@@ -147,7 +147,7 @@ pub fn add_checks() {
     )
     .skip_when(openssh_client::skip_no_ssh)
     .with_description("Pinning client ciphers to authenticated-encryption (AEAD) and CTR modes blocks downgrade to CBC, RC4 and 3DES. Servers that only support legacy ciphers will be unreachable.")
-    .with_fix(&format!("In `/etc/ssh/ssh_config` add: `Ciphers {CIPHERS}`"))
+    .with_fix(format!("In `/etc/ssh/ssh_config` add: `Ciphers {CIPHERS}`"))
     .with_link(MOZILLA_LINK)
     .register();
 

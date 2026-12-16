@@ -10,6 +10,22 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+### Changed
+
+- Run each check as soon as its own dependencies are collected, instead of collecting every dependency first: a slow dependency only delays the checks using it, and dependencies start before the checks so slow ones overlap with the rest of the run
+- Read `PDM_004` storage root from `storage.conf` (`graphroot`, `rootless_storage_path` and the podman defaults) and `PDM_005` AppArmor state from `/sys/module/apparmor/parameters/enabled` (always disabled for rootless podman, like `podman info`), instead of running `podman info`. `PDM_004` and `PDM_005` now also work with `--root`
+- Read sysctl values from `/proc/sys` on the running host too, instead of running `sysctl -a`
+- Read the running Podman containers (`PDM_001` to `PDM_003`, `PDM_006`, `PDM_007`) from the OCI runtime spec (`<bundle>/config.json`) of each `conmon` process, instead of running `podman ps` and `podman inspect`. As root the containers of every user are audited, not only root's
+- Read the running Docker containers (`DCK_001` to `DCK_003`, `DCK_032` to `DCK_041`) from `config.v2.json` and `hostconfig.json` of the Docker root directory, and derive the `docker info` fields (`DCK_004`, `DCK_009`, `DCK_011` to `DCK_015`, `DCK_030`, `DCK_042`, `DCK_043`, `DCK_113`) from the `dockerd` options (command line and `daemon.json`), instead of running `docker info`, `docker ps` and `docker inspect`. The container checks now need read access to the Docker root directory (root), membership of the `docker` group is not enough
+- Docker and Podman container checks now also work with `--root`
+- AppArmor profile: remove the `docker` and `podman` child profiles, the CLIs are no longer run, and allow reading the Docker daemon config, the container files and the `dockerd` environment (rootless data root)
+- Reduce raudit memory usage (peak RSS from ~13 MB to ~8.5 MB): stream the text report to the output, keep check texts static instead of copying them, stream and filter the kernel build config to the options the checks query, read `modules.dep` line by line
+
+### Removed
+
+- Remove `APT_021` (no pending APT security update), running `apt-get --simulate dist-upgrade` took most of the audit time
+- Remove `BIN_001` (SUID/SGID executables in `/usr/bin`), the scan was slow and always failed without an allowlist
+
 ## [0.44.1] - 2026-12-14
 
 ### Added

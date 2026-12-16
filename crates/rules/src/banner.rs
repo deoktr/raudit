@@ -8,32 +8,32 @@ use raudit_core::check::{CheckReturn, Severity};
 use raudit_modules::{banner, base};
 
 /// Register the check that `path` discloses no system information.
-fn add_info_check(id: &str, path: &str, shown: &str, check: fn() -> CheckReturn) {
+fn add_info_check(id: &'static str, path: &str, shown: &str, check: fn() -> CheckReturn) {
     check::Check::new(
         id,
-        &format!("`{}` does not disclose the system name or version", path),
+        format!("`{}` does not disclose the system name or version", path),
         Severity::Low,
         vec!["banner", "CIS", "server", "workstation"],
         check,
         vec![],
     )
-    .with_description(&format!("`{path}` is shown {shown}. The agetty escapes `\\m` (architecture), `\\r` (kernel release), `\\s` (system name, `\\S` the OS pretty name) and `\\v` (kernel version), or the OS name written out, give an attacker the exact platform to pick exploits for. The OS name is the `ID` of `/etc/os-release`, matched as a word case-insensitively. A missing file discloses nothing."))
-    .with_fix(&format!("Replace the content of `{path}` with a site policy text, without the `\\m`, `\\r`, `\\s`, `\\v` escapes nor the OS name: `echo 'Authorized users only. All activity may be monitored and reported.' > {path}`."))
+    .with_description(format!("`{path}` is shown {shown}. The agetty escapes `\\m` (architecture), `\\r` (kernel release), `\\s` (system name, `\\S` the OS pretty name) and `\\v` (kernel version), or the OS name written out, give an attacker the exact platform to pick exploits for. The OS name is the `ID` of `/etc/os-release`, matched as a word case-insensitively. A missing file discloses nothing."))
+    .with_fix(format!("Replace the content of `{path}` with a site policy text, without the `\\m`, `\\r`, `\\s`, `\\v` escapes nor the OS name: `echo 'Authorized users only. All activity may be monitored and reported.' > {path}`."))
     .register();
 }
 
 /// Register the check that only root can change `path`.
-fn add_perm_check(id: &str, path: &str, check: fn() -> CheckReturn) {
+fn add_perm_check(id: &'static str, path: &str, check: fn() -> CheckReturn) {
     check::Check::new(
         id,
-        &format!("`{}` is owned by `root:root` with permissions 644 or stricter, or is missing", path),
+        format!("`{}` is owned by `root:root` with permissions 644 or stricter, or is missing", path),
         Severity::Low,
         vec!["banner", "CIS", "server", "workstation"],
         check,
         vec![],
     )
-    .with_description(&format!("A user able to write `{path}` can change the text shown to other users around login: fake instructions asking for a password, a misleading legal notice, or escapes disclosing the system. A symlink is followed, `/etc/motd` pointing to `/run/motd.dynamic` on Ubuntu checks the generated file."))
-    .with_fix(&format!("`chown root:root {path} && chmod 644 {path}`"))
+    .with_description(format!("A user able to write `{path}` can change the text shown to other users around login: fake instructions asking for a password, a misleading legal notice, or escapes disclosing the system. A symlink is followed, `/etc/motd` pointing to `/run/motd.dynamic` on Ubuntu checks the generated file."))
+    .with_fix(format!("`chown root:root {path} && chmod 644 {path}`"))
     .register();
 }
 

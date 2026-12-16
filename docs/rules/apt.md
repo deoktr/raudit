@@ -7,7 +7,7 @@ APT package manager configuration.
 Checks the APT settings that keep package downloads authenticated and the
 installed package set minimal.
 
-38 rules.
+37 rules.
 
 ## APT_001: APT is configured with `Acquire::http::AllowRedirect` = `false`
 
@@ -282,24 +282,6 @@ third-party keys out of `/etc/apt/trusted.gpg.d/`.
 Links:
 
 - <https://wiki.debian.org/DebianRepository/UseThirdParty>
-
-## APT_021: No APT security update is pending
-
-- Severity: High
-- Tags: `apt`, `CIS`, `server`, `workstation`
-
-Security updates fix vulnerabilities that are public, often with an exploit
-available. `apt-get --simulate dist-upgrade` lists the upgrades, those coming
-from a security archive (`*-security`) are reported. The result depends on the
-package lists of the last `apt update`, which apt-daily refreshes. Only the
-running host is checked, the check is skipped with `--root`.
-
-**Fix:** `apt update && apt upgrade`, then reboot if the kernel or a core
-library was updated.
-
-Links:
-
-- <https://wiki.debian.org/DebianSecurity>
 
 ## APT_022: Unattended upgrades are enabled
 

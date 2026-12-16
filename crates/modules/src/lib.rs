@@ -7,7 +7,6 @@ pub mod arch;
 pub mod audit;
 pub mod banner;
 pub mod base;
-pub mod bin;
 pub mod bind;
 pub mod chrony;
 pub mod clamav;

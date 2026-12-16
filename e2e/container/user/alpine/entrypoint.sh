@@ -19,6 +19,11 @@ if [ "${profile}" = "hardened" ]; then
     chown root:root /etc/passwd /etc/shadow /etc/default/useradd
     chmod 644 /etc/passwd /etc/default/useradd
     chmod 600 /etc/shadow
+    # newer Alpine images ship a shadow group: root:shadow 0640 (USR_100, USR_101)
+    if grep -q '^shadow:' /etc/group; then
+        chown root:shadow /etc/shadow
+        chmod 640 /etc/shadow
+    fi
     install -d -m 750 -o 1000 -g 1000 /home/audit
     install -m 644 -o 1000 -g 1000 "${src}/home/audit/.profile" /home/audit/.profile
 else

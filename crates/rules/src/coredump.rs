@@ -19,7 +19,7 @@ pub fn add_checks() {
     )
     .skip_when(coredump::skip_no_coredump)
     .with_description("Core dumps hold the memory of the crashing process: keys, passwords and decrypted data. systemd-coredump stores them in `/var/lib/systemd/coredump` by default, where they stay after the process exits. `kernel.core_pattern` pipes the dumps to systemd-coredump, which overrides `fs.suid_dumpable` and `ulimit -c` settings. Prevents post-mortem debugging with `coredumpctl`.")
-    .with_fix(&format!("Set `Storage=none` in the `[Coredump]` section of {}.", CONF))
+    .with_fix(format!("Set `Storage=none` in the `[Coredump]` section of {}.", CONF))
     .with_link("https://www.freedesktop.org/software/systemd/man/latest/coredump.conf.html")
     .register();
 
@@ -33,7 +33,7 @@ pub fn add_checks() {
     )
     .skip_when(coredump::skip_no_coredump)
     .with_description("With `Storage=none`, systemd-coredump still reads the dump and logs a stack trace to the journal, which can leak memory content. `ProcessSizeMax=0` disables the processing entirely.")
-    .with_fix(&format!("Set `ProcessSizeMax=0` in the `[Coredump]` section of {}.", CONF))
+    .with_fix(format!("Set `ProcessSizeMax=0` in the `[Coredump]` section of {}.", CONF))
     .register();
 
     check::Check::new(

@@ -1,0 +1,22 @@
+{
+  "Privileged": true,
+  "CapDrop": null,
+  "ReadonlyRootfs": false,
+  "SecurityOpt": [
+    "seccomp=unconfined"
+  ],
+  "PortBindings": {
+    "8080/tcp": [
+      {
+        "HostIp": "",
+        "HostPort": "8080"
+      }
+    ]
+  },
+  "Memory": 0,
+  "NanoCpus": 0,
+  "CpuQuota": 0,
+  "CpuShares": 0,
+  "PidsLimit": null,
+  "CgroupnsMode": "host"
+}

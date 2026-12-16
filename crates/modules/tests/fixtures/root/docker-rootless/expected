@@ -1,0 +1,8 @@
+# rootless dockerd (non-root UID), containers read from
+# `$HOME/.local/share/docker` of its environment
+DCK_001 Pass
+DCK_002 Pass
+DCK_003 Pass
+DCK_032 Pass
+DCK_043 Pass
+DCK_042 Fail

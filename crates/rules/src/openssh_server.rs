@@ -557,7 +557,7 @@ pub fn add_checks() {
 
     check::Check::new(
         "SSH_038",
-        &format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 9.9) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"),
+        format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 9.9) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"),
         Severity::High,
         vec!["openssh-server", "mozilla", "server", "crypto"],
         || {
@@ -576,12 +576,12 @@ pub fn add_checks() {
     .skip_when(openssh_server::skip_no_sshd)
     .skip_when(|| openssh_server::skip_sshd_before((6, 7, 0)))
     .with_description("Pinning key-exchange algorithms to a vetted modern set blocks downgrade to weak/legacy KEX (e.g. SHA-1-based DH groups) and includes post-quantum hybrids (mlkem, sntrup) so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Before OpenSSH 9.9, which has no mlkem, the set is curve25519/ECDH, sntrup and the SHA-256 group exchange. Older SSH clients that only support legacy algorithms will be unable to connect.")
-    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 9.9) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"))
+    .with_fix(format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS}` (OpenSSH >= 9.9) or `KexAlgorithms {KEX_ALGORITHMS_LEGACY}` (older)"))
     .register();
 
     check::Check::new(
         "SSH_038",
-        &format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
+        format!("sshd is configured with `KexAlgorithms {KEX_ALGORITHMS_PQC}`"),
         Severity::High,
         vec!["openssh-server", "mozilla", "server", "crypto", "pqc"],
         || {
@@ -596,12 +596,12 @@ pub fn add_checks() {
     .skip_when(openssh_server::skip_no_sshd)
     .skip_when(|| openssh_server::skip_sshd_before((9, 9, 0)))
     .with_description("Pinning key-exchange algorithms to a vetted post-quantum cryptography modern set blocks downgrade to non-quantum safe algorithms so today's recorded sessions cannot be decrypted by future quantum-capable adversaries. Older SSH clients that only support legacy algorithms will be unable to connect.")
-    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS_PQC}`"))
+    .with_fix(format!("In `/etc/ssh/sshd_config` add: `KexAlgorithms {KEX_ALGORITHMS_PQC}`"))
     .register();
 
     check::Check::new(
         "SSH_039",
-        &format!("sshd is configured with `Ciphers {CIPHERS}`"),
+        format!("sshd is configured with `Ciphers {CIPHERS}`"),
         Severity::High,
         vec!["openssh-server", "mozilla", "server", "crypto"],
         || {
@@ -614,12 +614,12 @@ pub fn add_checks() {
     )
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Pinning ciphers to authenticated-encryption (AEAD) and CTR-with-MAC modes blocks downgrade to CBC, RC4, and 3DES, historically broken to recover plaintext from captured SSH traffic. Older SSH clients that only support legacy ciphers will be unable to connect. Also only accept AES-256 to protect from quantum attacks.")
-    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `Ciphers {CIPHERS}`"))
+    .with_fix(format!("In `/etc/ssh/sshd_config` add: `Ciphers {CIPHERS}`"))
     .register();
 
     check::Check::new(
         "SSH_040",
-        &format!("sshd is configured with `MACs {MACS}`"),
+        format!("sshd is configured with `MACs {MACS}`"),
         Severity::Medium,
         vec!["openssh-server", "mozilla", "server", "crypto"],
         || {
@@ -633,12 +633,12 @@ pub fn add_checks() {
     .variant("standard")
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Pinning MACs to the SHA-2 family blocks the MD5, SHA-1 and 64-bit tag MACs. Encrypt-then-MAC (`-etm`) MACs are preferred, the encrypt-and-MAC ones are still accepted for compatibility with older clients. MACs are only used with CTR ciphers, AEAD ciphers (`chacha20-poly1305`, `aes*-gcm`) have built-in integrity. Older SSH clients that only support legacy MACs will be unable to connect.")
-    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `MACs {MACS}`"))
+    .with_fix(format!("In `/etc/ssh/sshd_config` add: `MACs {MACS}`"))
     .register();
 
     check::Check::new(
         "SSH_040",
-        &format!("sshd is configured with `MACs {MACS_PQC}`"),
+        format!("sshd is configured with `MACs {MACS_PQC}`"),
         Severity::Medium,
         vec!["openssh-server", "server", "crypto", "pqc"],
         || openssh_server::check_sshd_config_algos("MACs", MACS_PQC),
@@ -647,7 +647,7 @@ pub fn add_checks() {
     .variant("pqc")
     .skip_when(openssh_server::skip_no_sshd)
     .with_description("Pinning MACs to encrypt-then-MAC HMAC-SHA-2 only, in line with CNSA 2.0, drops the encrypt-and-MAC ordering and UMAC. HMAC-SHA-2 keeps at least 128-bit security against quantum (Grover) attacks, and a MAC can only be forged during the live session, so recorded traffic is not at risk. MACs are only used with CTR ciphers, AEAD ciphers have built-in integrity. Older SSH clients that only support legacy MACs will be unable to connect.")
-    .with_fix(&format!("In `/etc/ssh/sshd_config` add: `MACs {MACS_PQC}`"))
+    .with_fix(format!("In `/etc/ssh/sshd_config` add: `MACs {MACS_PQC}`"))
     .register();
 
     check::Check::new(

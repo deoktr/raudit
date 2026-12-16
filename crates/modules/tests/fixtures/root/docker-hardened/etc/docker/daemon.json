@@ -3,10 +3,22 @@
   "log-level": "info",
   "iptables": true,
   "userland-proxy": false,
-  "storage-opts": ["overlay2.size=20G"],
-  "hosts": ["unix:///run/docker.sock", "tcp://0.0.0.0:2376"],
+  "storage-opts": [
+    "overlay2.size=20G"
+  ],
+  "hosts": [
+    "unix:///run/docker.sock",
+    "tcp://0.0.0.0:2376"
+  ],
   "tlsverify": true,
   "tlscacert": "/etc/docker/ca.pem",
   "tlscert": "/etc/docker/server.pem",
-  "tlskey": "/etc/docker/server-key.pem"
+  "tlskey": "/etc/docker/server-key.pem",
+  "no-new-privileges": true,
+  "live-restore": true,
+  "experimental": false,
+  "authorization-plugins": [
+    "authz-broker"
+  ],
+  "userns-remap": "default"
 }

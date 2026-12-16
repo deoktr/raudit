@@ -11,8 +11,6 @@
 use serde_json::Value;
 
 use std::collections::HashMap;
-use std::process;
-use std::process::Stdio;
 
 use raudit_core::check::{self, State};
 use raudit_core::log_debug;
@@ -23,10 +21,16 @@ use crate::{mount, utils};
 static PODMAN_INFO: State<PodmanInfo> = State::new("podman info");
 static CONTAINERS: State<Containers> = State::new("podman containers");
 
-/// Podman info from `podman info -f json`.
-type PodmanInfo = Value;
+/// The parts of `podman info` the checks use, read from the files podman
+/// reads them from, `podman info` itself takes up to a second.
+pub struct PodmanInfo {
+    /// Storage root, `podman info -f '{{ .Store.GraphRoot }}'`.
+    graph_root: String,
+    /// `podman info -f '{{ .Host.Security.AppArmorEnabled }}'`.
+    apparmor_enabled: bool,
+}
 
-/// Podman containers config from `podman container inspect <ids>`, key is ID.
+/// Running containers, in the shape of `podman container inspect`, key is ID.
 type Containers = HashMap<String, Value>;
 
 /// Skip if Podman is not installed.
@@ -34,144 +38,242 @@ pub fn skip_no_podman() -> bool {
     utils::which("podman").is_none()
 }
 
-/// Get podman info by running `podman info -f json`.
-fn get_podman_info() -> Result<PodmanInfo, String> {
-    rootfs::live()?;
-    let mut cmd = process::Command::new("podman");
-    cmd.stdin(Stdio::null());
-    cmd.args(vec!["info", "-f", "json"]);
+const STORAGE_CONF_PATHS: &[&str] = &[
+    "/etc/containers/storage.conf",
+    "/usr/share/containers/storage.conf",
+];
+const DEFAULT_GRAPH_ROOT: &str = "/var/lib/containers/storage";
 
-    let output = cmd
-        .output()
-        .map_err(|e| format!("failed to run `podman info -f json`: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stderr = stderr.trim();
-
-        return Err(if stderr.is_empty() {
-            format!("`podman info -f json` {}", output.status)
-        } else {
-            format!("`podman info -f json` {}: {}", output.status, stderr)
-        });
+/// Value of the quoted string `key` of the `[storage]` table of a
+/// `storage.conf` TOML file.
+fn storage_conf_value(content: &str, key: &str) -> Option<String> {
+    let mut in_storage = false;
+    for line in content.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_storage = line == "[storage]";
+            continue;
+        }
+        if !in_storage {
+            continue;
+        }
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
+        if k.trim() != key {
+            continue;
+        }
+        let v = v.trim();
+        let quote = v.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+        let v = &v[1..];
+        return v.find(quote).map(|end| v[..end].to_string());
     }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    serde_json::from_str(&stdout)
-        .map_err(|e| format!("failed to parse `podman info -f json`: {}", e))
+    None
 }
 
-/// Init podman info by running `podman info -f json`.
+/// The system `storage.conf`, the first existing of [`STORAGE_CONF_PATHS`].
+fn system_storage_conf() -> Option<String> {
+    STORAGE_CONF_PATHS
+        .iter()
+        .find_map(|path| rootfs::read_to_string(path).ok())
+}
+
+/// Storage root of the rootless podman of the current user, like
+/// `containers/storage` resolves it.
+fn rootless_graph_root() -> Option<String> {
+    let home = std::env::var("HOME").ok()?;
+    let config_home =
+        std::env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| format!("{}/.config", home));
+    let user_conf = std::env::var("CONTAINERS_STORAGE_CONF")
+        .unwrap_or_else(|_| format!("{}/containers/storage.conf", config_home));
+    if let Some(root) = std::fs::read_to_string(user_conf)
+        .ok()
+        .and_then(|c| storage_conf_value(&c, "graphroot"))
+    {
+        return Some(root);
+    }
+    if let Some(path) =
+        system_storage_conf().and_then(|c| storage_conf_value(&c, "rootless_storage_path"))
+    {
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        let uid = unsafe { libc::geteuid() }.to_string();
+        let user = std::env::var("USER").unwrap_or_default();
+        return Some(
+            path.replace("$HOME", &home)
+                .replace("$UID", &uid)
+                .replace("$USER", &user),
+        );
+    }
+    let data_home =
+        std::env::var("XDG_DATA_HOME").unwrap_or_else(|_| format!("{}/.local/share", home));
+    Some(format!("{}/containers/storage", data_home))
+}
+
+/// Get podman info from the storage configuration and the AppArmor module.
+fn get_podman_info() -> Result<PodmanInfo, String> {
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    let rootless = rootfs::is_live() && unsafe { libc::geteuid() } != 0;
+    let graph_root = if rootless {
+        rootless_graph_root()
+    } else {
+        system_storage_conf().and_then(|c| storage_conf_value(&c, "graphroot"))
+    }
+    .unwrap_or_else(|| DEFAULT_GRAPH_ROOT.to_string());
+
+    // like podman: never for rootless, else when the kernel parameter is Y
+    let apparmor_enabled = !rootless
+        && rootfs::read_to_string("/sys/module/apparmor/parameters/enabled")
+            .is_ok_and(|v| v.starts_with('Y'));
+
+    Ok(PodmanInfo {
+        graph_root,
+        apparmor_enabled,
+    })
+}
+
+/// Init podman info from the storage configuration and the AppArmor module.
 pub fn init_podman_info() {
     PODMAN_INFO.init(get_podman_info);
 }
 
-/// Get container inspect by running `podman ps --format '{{.ID}}'` and
-/// then `podman container inspect <ids>`.
+/// Capabilities podman grants by default (`default_capabilities` of
+/// `containers.conf`), `podman inspect` reports as `HostConfig.CapDrop` those
+/// missing from the bounding set.
+const DEFAULT_CAPABILITIES: &[&str] = &[
+    "CAP_CHOWN",
+    "CAP_DAC_OVERRIDE",
+    "CAP_FOWNER",
+    "CAP_FSETID",
+    "CAP_KILL",
+    "CAP_NET_BIND_SERVICE",
+    "CAP_SETFCAP",
+    "CAP_SETGID",
+    "CAP_SETPCAP",
+    "CAP_SETUID",
+    "CAP_SYS_CHROOT",
+];
+
+/// ID and OCI bundle directory of a running container, from the command line
+/// of its `conmon` monitor: `conmon ... -c <id> ... -b <bundle> ...`.
+fn conmon_container(cmdline: &[u8]) -> Option<(String, String)> {
+    let mut args = cmdline
+        .split(|b| *b == 0)
+        .map(|arg| String::from_utf8_lossy(arg).into_owned());
+    let argv0 = args.next()?;
+    if argv0.rsplit('/').next() != Some("conmon") {
+        return None;
+    }
+
+    let (mut id, mut bundle) = (None, None);
+    while let Some(arg) = args.next() {
+        let (flag, value) = match arg.split_once('=') {
+            Some((flag, value)) => (flag.to_string(), Some(value.to_string())),
+            None => (arg, None),
+        };
+        let target = match flag.as_str() {
+            "-c" | "--cid" => &mut id,
+            "-b" | "--bundle" => &mut bundle,
+            _ => continue,
+        };
+        *target = value.or_else(|| args.next());
+    }
+    Some((id?, bundle?))
+}
+
+/// The `podman inspect` fields the checks use, from the OCI runtime spec
+/// podman wrote for the container.
+fn inspect_from_spec(id: &str, spec: &Value) -> Value {
+    let process = &spec["process"];
+    let annotation = |key: &str| spec["annotations"][key].as_str().unwrap_or_default();
+
+    let bounding: Vec<&str> = process["capabilities"]["bounding"]
+        .as_array()
+        .map(|caps| caps.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let cap_drop: Vec<&str> = DEFAULT_CAPABILITIES
+        .iter()
+        .filter(|cap| !bounding.contains(cap))
+        .map(|cap| cap.trim_start_matches("CAP_"))
+        .collect();
+
+    // the effective user, the `--user` value or the image `USER`
+    let user = process["user"]["uid"]
+        .as_u64()
+        .map(|uid| uid.to_string())
+        .unwrap_or_default();
+
+    serde_json::json!({
+        "Id": id,
+        "AppArmorProfile": process["apparmorProfile"].as_str().unwrap_or_default(),
+        "Config": { "User": user },
+        "HostConfig": {
+            "Privileged": annotation("io.podman.annotations.privileged") == "TRUE",
+            "CapDrop": cap_drop,
+            "ReadonlyRootfs": spec["root"]["readonly"].as_bool().unwrap_or(false),
+        },
+    })
+}
+
+/// Get the running containers from the `conmon` processes monitoring them, and
+/// the OCI runtime spec (`<bundle>/config.json`) podman generated for each.
+/// Reading them is what `podman ps` then `podman inspect` would do, without
+/// running podman, a ~50 MB process. As root the containers of every user are
+/// audited, not only root's.
 fn get_containers_inspect() -> Result<Containers, String> {
-    rootfs::live()?;
-    let mut podman_ps = process::Command::new("podman");
-    podman_ps.stdin(Stdio::null());
-    podman_ps.args(vec!["ps", "--format", "{{.ID}}"]);
+    let proc = rootfs::read_dir("/proc").map_err(|e| format!("failed to read `/proc`: {}", e))?;
 
-    let output = podman_ps
-        .output()
-        .map_err(|e| format!("failed to run `podman ps --format \"{{.ID}}\"`: {}", e))?;
+    let mut containers = Containers::new();
+    for entry in proc.flatten() {
+        let Ok(cmdline) = rootfs::read(entry.path().join("cmdline")) else {
+            continue;
+        };
+        let Some((id, bundle)) = conmon_container(&cmdline) else {
+            continue;
+        };
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stderr = stderr.trim();
+        let path = format!("{}/config.json", bundle);
+        let spec: Value = match rootfs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|c| serde_json::from_str(&c).map_err(|e| e.to_string()))
+        {
+            Ok(spec) => spec,
+            Err(err) => {
+                log_debug!(
+                    "podman container {}: failed to read `{}`: {}",
+                    id,
+                    path,
+                    err
+                );
+                continue;
+            }
+        };
 
-        return Err(if stderr.is_empty() {
-            format!("`podman ps --format \"{{.ID}}\"` {}", output.status)
-        } else {
-            format!(
-                "`podman ps --format \"{{.ID}}\"` {}: {}",
-                output.status, stderr
-            )
-        });
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let ids: Vec<&str> = stdout.lines().collect();
-
-    if ids.is_empty() {
-        return Ok(Containers::new());
-    }
-
-    let mut podman_inspect = process::Command::new("podman");
-    podman_inspect.stdin(Stdio::null());
-
-    let mut args: Vec<&str> = vec!["inspect"];
-    args.extend(ids);
-    podman_inspect.args(args.clone());
-
-    let output = podman_inspect
-        .output()
-        .map_err(|e| format!("failed to run `podman {}`: {}", args.join(" "), e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stderr = stderr.trim();
-
-        return Err(if stderr.is_empty() {
-            format!("`podman {}` {}", args.join(" "), output.status)
-        } else {
-            format!("`podman {}` {}: {}", args.join(" "), output.status, stderr)
-        });
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let inspect: Value = serde_json::from_str(&stdout)
-        .map_err(|e| format!("failed to parse `podman {}`: {}", args.join(" "), e))?;
-
-    let inspects = match inspect.as_array() {
-        Some(i) => i,
-        None => {
-            return Err(format!(
-                "failed to parse `podman {}`: not a json array",
-                args.join(" ")
-            ));
-        }
-    };
-
-    let mut containers: Containers = Containers::new();
-    for container in inspects {
-        let id: String = container["Id"].to_string();
-        containers.insert(id, container.clone());
+        // keyed like the `Id` JSON value, quoted, as the messages show it
+        containers.insert(format!("{:?}", id), inspect_from_spec(&id, &spec));
     }
 
     Ok(containers)
 }
 
-/// Initialize container inspect by running `podman ps --format '{{.ID}}'` and
-/// then `podman container inspect <ids>`.
+/// Initialize the running containers config from their OCI runtime spec.
 pub fn init_containers_inspect() {
     CONTAINERS.init(get_containers_inspect);
 }
 
-pub fn check_podman_info(pointer: &str, expected: Value) -> check::CheckReturn {
-    let info = match PODMAN_INFO.get() {
-        Ok(c) => c,
-        Err(err) => return err,
-    };
-
-    match &info.pointer(pointer) {
-        Some(val) => {
-            if **val != expected {
-                (
-                    check::CheckState::Fail,
-                    Some(format!("{} != {}", val, expected)),
-                )
-            } else {
-                (check::CheckState::Pass, None)
-            }
+/// Ensure podman confines containers with AppArmor.
+///
+/// Requires `init_podman_info`.
+pub fn check_apparmor_enabled() -> check::CheckReturn {
+    PODMAN_INFO.with(|info| {
+        if info.apparmor_enabled {
+            (check::CheckState::Pass, None)
+        } else {
+            (
+                check::CheckState::Fail,
+                Some("AppArmor is not enabled".to_string()),
+            )
         }
-        None => (
-            check::CheckState::Warning,
-            Some(format!("pointer `{}` not found", pointer)),
-        ),
-    }
+    })
 }
 
 /// Check that the Podman storage is a separate mount point: either the
@@ -181,11 +283,7 @@ pub fn check_podman_info(pointer: &str, expected: Value) -> check::CheckReturn {
 /// Requires `init_podman_info` and `mount::init_mounts`.
 pub fn check_storage_mount() -> check::CheckReturn {
     let graph_root = match PODMAN_INFO.get() {
-        Ok(info) => info
-            .pointer("/store/graphRoot")
-            .and_then(Value::as_str)
-            .unwrap_or("/var/lib/containers/storage")
-            .to_string(),
+        Ok(info) => info.graph_root.clone(),
         Err(err) => return err,
     };
 
@@ -407,6 +505,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_storage_conf_value() {
+        let conf = "[storage]\ndriver = \"overlay\"\n# graphroot = \"/nope\"\n  graphroot = \"/srv/containers\" # comment\n\n[storage.options]\ngraphroot = \"/other\"\n";
+        assert_eq!(
+            storage_conf_value(conf, "graphroot"),
+            Some("/srv/containers".to_string())
+        );
+        assert_eq!(
+            storage_conf_value(
+                "[storage]\nrootless_storage_path = '$HOME/c'\n",
+                "rootless_storage_path"
+            ),
+            Some("$HOME/c".to_string())
+        );
+        assert_eq!(
+            storage_conf_value("[storage.options]\ngraphroot = \"/x\"\n", "graphroot"),
+            None
+        );
+    }
+
+    #[test]
     fn test_is_root_user() {
         assert!(is_root_user(""));
         assert!(is_root_user("0"));
@@ -414,5 +532,48 @@ mod tests {
         assert!(is_root_user("0:0"));
         assert!(!is_root_user("1000"));
         assert!(!is_root_user("app:app"));
+    }
+
+    #[test]
+    fn test_conmon_container() {
+        let cmd = b"/usr/bin/conmon\0--api-version\x001\0-c\0abc\0-u\0abc\0-r\0/usr/bin/crun\0-b\0/s/abc/userdata\0-p\0/r/pidfile\0";
+        assert_eq!(
+            conmon_container(cmd),
+            Some(("abc".to_string(), "/s/abc/userdata".to_string()))
+        );
+        assert_eq!(
+            conmon_container(b"conmon\0--cid=abc\0--bundle=/b\0"),
+            Some(("abc".to_string(), "/b".to_string()))
+        );
+        assert_eq!(conmon_container(b"/usr/bin/sleep\0-c\0abc\0-b\0/b\0"), None);
+        assert_eq!(conmon_container(b"conmon\0-c\0abc\0"), None);
+    }
+
+    #[test]
+    fn test_inspect_from_spec() {
+        let privileged: Value = serde_json::from_str(
+            r#"{"annotations": {"io.podman.annotations.privileged": "TRUE"},
+                "process": {"user": {"uid": 0}, "capabilities": {"bounding": ["CAP_CHOWN", "CAP_KILL"]}},
+                "root": {"path": "rootfs"}}"#,
+        )
+        .unwrap();
+        let c = inspect_from_spec("a", &privileged);
+        assert_eq!(c["HostConfig"]["Privileged"], Value::Bool(true));
+        assert_eq!(c["HostConfig"]["CapDrop"].as_array().unwrap().len(), 9);
+        assert_eq!(c["HostConfig"]["ReadonlyRootfs"], Value::Bool(false));
+        assert_eq!(c["Config"]["User"], "0");
+        assert_eq!(c["AppArmorProfile"], "");
+
+        let hardened: Value = serde_json::from_str(
+            r#"{"process": {"user": {"uid": 1000}, "apparmorProfile": "containers-default-0.50.0",
+                "capabilities": {"bounding": []}}, "root": {"readonly": true}}"#,
+        )
+        .unwrap();
+        let c = inspect_from_spec("b", &hardened);
+        assert_eq!(c["HostConfig"]["Privileged"], Value::Bool(false));
+        assert_eq!(c["HostConfig"]["CapDrop"].as_array().unwrap().len(), 11);
+        assert_eq!(c["HostConfig"]["ReadonlyRootfs"], Value::Bool(true));
+        assert_eq!(c["Config"]["User"], "1000");
+        assert_eq!(c["AppArmorProfile"], "containers-default-0.50.0");
     }
 }

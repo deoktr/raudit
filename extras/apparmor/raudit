@@ -10,9 +10,10 @@
 #   (ssh host keys, /etc/shadow, sockets...) only need the parent directory to
 #   be traversable, not a read rule on the file itself.
 # - External commands run in child profiles (`Cx`) that are as strict as each
-#   tool allows. The docker and podman CLIs talk to their daemons/storage
-#   which is root equivalent; drop those rules (and the `docker`/`podman` tags
-#   with --tags-exclude) if you do not need container checks.
+#   tool allows.
+# - Docker and podman are audited from their files, their CLIs are never run:
+#   the daemon config and options, and the config of the running containers
+#   (`/var/lib/docker/containers`, the OCI bundle of each `conmon`).
 #
 # Install:
 #   sudo install -m 0644 apparmor/raudit /etc/apparmor.d/raudit
@@ -122,9 +123,29 @@ profile raudit @{raudit_exec} flags=(attach_disconnected) {
   /etc/apt/sources.list.d/ r,
   /var/log/audit/ r,
 
-  # SUID/SGID binary search
-  /usr/bin/ r,
-  /usr/bin/**/ r,
+  ## Containers: read from their files, the docker and podman CLIs are not run
+  # docker daemon options, and the Go release of dockerd from its build info
+  /etc/docker/daemon.json r,
+  /{usr/,usr/local/,}{bin,sbin}/dockerd r,
+  # running docker containers (`docker ps` + `docker inspect`), rootful and
+  # rootless daemons
+  /var/lib/docker/containers/ r,
+  /var/lib/docker/containers/*/{config.v2.json,hostconfig.json} r,
+  @{HOME}/.local/share/docker/containers/ r,
+  @{HOME}/.local/share/docker/containers/*/{config.v2.json,hostconfig.json} r,
+  # data root of a rootless dockerd, from its environment ($HOME,
+  # $XDG_DATA_HOME): reading another process environment is a ptrace read
+  @{PROC}/@{pids}/environ r,
+  capability sys_ptrace,
+  ptrace read,
+  # podman storage location
+  /etc/containers/storage.conf r,
+  /usr/share/containers/storage.conf r,
+  @{HOME}/.config/containers/storage.conf r,
+  # running podman containers (`podman ps` + `podman inspect`): the OCI spec
+  # in the bundle of each `conmon`, found from its command line
+  /var/lib/containers/storage/overlay-containers/*/userdata/config.json r,
+  @{HOME}/.local/share/containers/storage/overlay-containers/*/userdata/config.json r,
 
   ## External commands
   /{usr/,}{bin,sbin}/sysctl     Cx -> sysctl,
@@ -133,8 +154,6 @@ profile raudit @{raudit_exec} flags=(attach_disconnected) {
   /{usr/,}{bin,sbin}/systemctl  Cx -> systemctl,
   /{usr/,}{bin,sbin}/sshd       Cx -> sshd,
   /{usr/,}{bin,sbin}/nginx      Cx -> nginx,
-  /{usr/,usr/local/,}{bin,sbin}/docker Cx -> docker,
-  /{usr/,usr/local/,}{bin,sbin}/podman Cx -> podman,
 
   profile sysctl {
     include <abstractions/base>
@@ -228,59 +247,6 @@ profile raudit @{raudit_exec} flags=(attach_disconnected) {
     capability chown,
     deny network inet,
     deny network inet6,
-  }
-
-  # Container CLIs: rAudit only reads `info`, `ps` and `inspect`
-  profile docker {
-    include <abstractions/base>
-    include <abstractions/nameservice>
-    /{usr/,usr/local/,}{bin,sbin}/docker mr,
-    /root/.docker/ r,
-    /root/.docker/** r,
-    /etc/docker/** r,
-    /usr/{lib,libexec}/docker/cli-plugins/ r,
-    /{,var/}run/docker.sock rw,
-    @{PROC}/@{pid}/{cgroup,mountinfo} r,
-    @{sys}/fs/cgroup/** r,
-    @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,
-    network unix stream,
-  }
-
-  profile podman flags=(attach_disconnected) {
-    include <abstractions/base>
-    include <abstractions/nameservice>
-    /{usr/,usr/local/,}{bin,sbin}/podman mr,
-    # `podman info` runs each helper with --version
-    /usr/{bin,sbin,libexec/podman,lib/podman}/{conmon,crun,runc,crun-*,slirp4netns,pasta,passt,netavark,aardvark-dns,catatonit} mrix,
-    # crun re-executes itself from a sealed memfd
-    /memfd:* mrix,
-    /etc/containers/** r,
-    /usr/share/containers/** r,
-    /var/lib/containers/ r,
-    /var/lib/containers/** rwk,
-    /{,var/}run/containers/ rw,
-    /{,var/}run/containers/** rwk,
-    /{,var/}run/libpod/ rw,
-    /{,var/}run/libpod/** rwk,
-    /dev/shm/libpod_lock rwk,
-    /{,var/}run/lock/netavark.lock rwk,
-    /{,var/}run/netns/ r,
-    /dev/shm/ r,
-    # `podman info` reports host details (uptime, memory, CPUs, cgroups...)
-    @{PROC}/ r,
-    @{PROC}/* r,
-    @{PROC}/@{pids}/** r,
-    @{PROC}/sys/** r,
-    @{PROC}/pressure/* r,
-    @{sys}/** r,
-    /tmp/ r,
-    network unix stream,
-    capability sys_admin,
-    capability dac_override,
-    # podman makes its storage mount private before reading it
-    mount options=(rw, bind) /var/lib/containers/storage/** -> /var/lib/containers/storage/**,
-    mount options=(rw, make-private) -> /var/lib/containers/storage/**,
-    umount /var/lib/containers/storage/**,
   }
 
   include if exists <local/raudit>

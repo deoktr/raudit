@@ -12,7 +12,7 @@ macro_rules! add_sysctl_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt, since = $since:expr, $reason:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("sysctl `{} = {}`", $key, $val).as_str(),
+            format!("sysctl `{} = {}`", $key, $val),
             $severity,
             $tags,
             || {
@@ -30,7 +30,7 @@ macro_rules! add_sysctl_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt, absent = $reason:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("sysctl `{} = {}`", $key, $val).as_str(),
+            format!("sysctl `{} = {}`", $key, $val),
             $severity,
             $tags,
             || raudit_modules::sysctl::check_sysctl_or_absent($key, $val, $reason),
@@ -50,7 +50,7 @@ macro_rules! add_sysctl_min_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt, since = $since:expr, $reason:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("sysctl `{} >= {}`", $key, $val).as_str(),
+            format!("sysctl `{} >= {}`", $key, $val),
             $severity,
             $tags,
             || {
@@ -84,7 +84,7 @@ macro_rules! add_sysctl_max_check {
     ($id:tt, $severity:expr, $tags:expr, $key:tt, $val:tt) => {
         raudit_core::check::Check::new(
             $id,
-            format!("sysctl `{} <= {}`", $key, $val).as_str(),
+            format!("sysctl `{} <= {}`", $key, $val),
             $severity,
             $tags,
             || {
@@ -1059,6 +1059,7 @@ pub fn add_checks() {
     .with_description("Enable eBPF JIT compiler hardening. Hardens the JIT compiler against exploitation. Adds a performance penalty to BPF program execution.")
     .register();
 
+    raudit_modules::kconfig::want("CONFIG_BPF_JIT_ALWAYS_ON");
     check::Check::new(
         "SYN_002",
         "sysctl `net.core.bpf_jit_enable = 0`",

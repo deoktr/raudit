@@ -21,7 +21,7 @@ pub fn add_checks() {
     )
     .skip_when(timesyncd::skip_no_timesyncd)
     .with_description("Without `NTP=`, systemd-timesyncd takes its servers from the network configuration (DHCP), then from `FallbackNTP=` or the compiled-in public pool (`*.pool.ntp.org`, distribution servers). Time is then taken from servers outside the organization, or from whatever the DHCP server announces. timesyncd does not authenticate NTP: chrony with NTS is needed for authenticated time.")
-    .with_fix(&format!("Set `NTP=` to the internal time servers in the `[Time]` section of {}, then `systemctl restart systemd-timesyncd`.", CONF))
+    .with_fix(format!("Set `NTP=` to the internal time servers in the `[Time]` section of {}, then `systemctl restart systemd-timesyncd`.", CONF))
     .with_link("https://www.freedesktop.org/software/systemd/man/latest/timesyncd.conf.html")
     .register();
 
@@ -48,6 +48,6 @@ pub fn add_checks() {
     )
     .skip_when(timesyncd::skip_no_timesyncd)
     .with_description("`RootDistanceMaxSec` (5 seconds by default) is the largest estimated error of a server accepted to set the clock. A larger value accepts servers far from a reference clock or with a broken one.")
-    .with_fix(&format!("Remove `RootDistanceMaxSec`, or set it to 5 seconds or less, in {}.", CONF))
+    .with_fix(format!("Remove `RootDistanceMaxSec`, or set it to 5 seconds or less, in {}.", CONF))
     .register();
 }

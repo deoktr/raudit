@@ -1,8 +1,6 @@
-use clap::ValueEnum;
-
 use std::sync::atomic::{AtomicU8, Ordering};
 
-#[derive(Debug, PartialEq, PartialOrd, Clone, ValueEnum)]
+#[derive(Debug, PartialEq, PartialOrd, Clone, Copy)]
 pub enum LogLevel {
     Error = 1,
     Warn = 2,

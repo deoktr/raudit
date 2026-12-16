@@ -1,5 +1,3 @@
-use regex::Regex;
-
 use std::fs;
 use std::os::unix::fs::FileTypeExt;
 use std::os::unix::fs::MetadataExt;
@@ -468,38 +466,4 @@ fn check_dir_files_owner_id_common(
             None => (state, None),
         }
     })
-}
-
-/// Check if the file content matches the pattern.
-pub fn check_file_content_regex(path: &str, pattern: &str) -> check::CheckReturn {
-    let re = match Regex::new(pattern) {
-        Ok(re) => re,
-        Err(err) => {
-            return (
-                check::CheckState::Warning,
-                Some(format!("failed to compile shell timeout regex: {}", err)),
-            );
-        }
-    };
-
-    let content = match rootfs::read_to_string(path) {
-        Ok(content) => content,
-        Err(err) => match err.kind() {
-            std::io::ErrorKind::NotFound => {
-                return (check::CheckState::Fail, Some("file not found".to_string()));
-            }
-            _ => {
-                return (
-                    check::CheckState::Warning,
-                    Some(format!("failed to read `{}`: {}", path, err)),
-                );
-            }
-        },
-    };
-
-    if re.is_match(&content) {
-        (check::CheckState::Pass, None)
-    } else {
-        (check::CheckState::Fail, Some("no match".to_string()))
-    }
 }

@@ -1,7 +1,6 @@
-use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
-
 use std::collections::{HashMap, HashSet};
 
+use super::parallel;
 use super::types::{REPORT, Severity, SkipFn};
 
 /// Separator intersecting the tags of a single selector group.
@@ -32,10 +31,10 @@ pub fn parse_tag_selector(values: &[String]) -> TagSelector {
 }
 
 /// Return true if `tags` matches at least one group of `selector`.
-fn matches_selector(tags: &[String], selector: &[Vec<String>]) -> bool {
+fn matches_selector(tags: &[&str], selector: &[Vec<String>]) -> bool {
     selector
         .iter()
-        .any(|group| group.iter().all(|tag| tags.contains(tag)))
+        .any(|group| group.iter().all(|tag| tags.contains(&tag.as_str())))
 }
 
 /// Keep a single check per ID among variants.
@@ -59,15 +58,18 @@ pub fn resolve_variants(selected: &[String]) -> Vec<String> {
         .collect();
 
     // id -> (index kept, whether it was explicitly selected)
-    let mut chosen: HashMap<String, (usize, bool)> = HashMap::new();
+    let mut chosen: HashMap<&str, (usize, bool)> = HashMap::new();
     for (i, check) in report.checks.iter().enumerate() {
-        let is_selected = check.variant.as_ref().is_some_and(|v| selected.contains(v));
-        match chosen.get(&check.id) {
+        let is_selected = check
+            .variant
+            .as_ref()
+            .is_some_and(|v| selected.iter().any(|s| s == v));
+        match chosen.get(&*check.id) {
             None => {
-                chosen.insert(check.id.clone(), (i, is_selected));
+                chosen.insert(&check.id, (i, is_selected));
             }
             Some((_, false)) if is_selected => {
-                chosen.insert(check.id.clone(), (i, true));
+                chosen.insert(&check.id, (i, true));
             }
             Some(_) => (),
         }
@@ -165,7 +167,10 @@ pub fn remove_skipped(parallel: bool) {
     }
 
     let cache: HashMap<usize, bool> = if parallel {
-        unique.par_iter().map(|f| (*f as usize, f())).collect()
+        let fns: Vec<SkipFn> = unique.into_iter().collect();
+        parallel::map(&fns, |f| (*f as usize, f()))
+            .into_iter()
+            .collect()
     } else {
         unique.iter().map(|f| (*f as usize, f())).collect()
     };

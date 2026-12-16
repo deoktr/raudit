@@ -9,7 +9,7 @@
 //! is, so they can be passed back to these helpers. Relative paths are never
 //! rerooted.
 //!
-//! Commands (`sshd -T`, `sysctl -a`, `systemctl`...) inspect the running host
+//! Commands (`sshd -T`, `systemctl`...) inspect the running host
 //! and not the root: [`live`] tells the modules they must not run them.
 
 use std::fs;

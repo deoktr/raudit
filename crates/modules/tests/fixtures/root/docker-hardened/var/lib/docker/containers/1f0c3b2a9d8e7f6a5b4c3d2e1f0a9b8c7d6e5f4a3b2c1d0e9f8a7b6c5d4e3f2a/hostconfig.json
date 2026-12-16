@@ -1,0 +1,22 @@
+{
+  "Privileged": false,
+  "CapDrop": [
+    "ALL"
+  ],
+  "ReadonlyRootfs": true,
+  "SecurityOpt": [
+    "no-new-privileges"
+  ],
+  "PortBindings": {
+    "443/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "8443"
+      }
+    ]
+  },
+  "Memory": 67108864,
+  "NanoCpus": 500000000,
+  "PidsLimit": 64,
+  "CgroupnsMode": "private"
+}

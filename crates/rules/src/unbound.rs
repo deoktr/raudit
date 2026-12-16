@@ -20,7 +20,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("`access-control: 0.0.0.0/0 allow` (or `::/0`) lets any host use the resolver: it is then used for DNS amplification attacks, and discloses the names cached for the internal clients.")
-    .with_fix(&format!("Replace the `/0` `access-control` entries in {} by the internal networks, for example `access-control: 10.0.0.0/8 allow`.", CONF))
+    .with_fix(format!("Replace the `/0` `access-control` entries in {} by the internal networks, for example `access-control: 10.0.0.0/8 allow`.", CONF))
     .with_link("https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html")
     .register();
 
@@ -34,7 +34,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("Without `hide-version: yes`, Unbound answers `version.server` and `version.bind` CHAOS queries with its version, to look up its vulnerabilities.")
-    .with_fix(&format!("Set `hide-version: yes` in {}.", CONF))
+    .with_fix(format!("Set `hide-version: yes` in {}.", CONF))
     .register();
 
     check::Check::new(
@@ -47,7 +47,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("Without `hide-identity: yes`, Unbound answers `id.server` and `hostname.bind` CHAOS queries with the host name.")
-    .with_fix(&format!("Set `hide-identity: yes` in {}.", CONF))
+    .with_fix(format!("Set `hide-identity: yes` in {}.", CONF))
     .register();
 
     check::Check::new(
@@ -60,7 +60,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("Without DNSSEC validation, forged DNS answers (cache poisoning, on-path attacker) are accepted and served to every client. Validation needs the `validator` module and a root trust anchor, `val-permissive-mode: yes` still returns the answers failing validation.")
-    .with_fix(&format!("Set `auto-trust-anchor-file: \"/var/lib/unbound/root.key\"` in {}, keep `validator` in `module-config` and remove `val-permissive-mode: yes`.", CONF))
+    .with_fix(format!("Set `auto-trust-anchor-file: \"/var/lib/unbound/root.key\"` in {}, keep `validator` in `module-config` and remove `val-permissive-mode: yes`.", CONF))
     .register();
 
     check::Check::new(
@@ -73,7 +73,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("`harden-glue` drops out-of-zone glue records (cache poisoning), `harden-dnssec-stripped` refuses answers stripped of their DNSSEC signatures (downgrade), `harden-below-nxdomain` uses NXDOMAIN answers to stop resolving names below them, and `qname-minimisation` only sends each server the part of the name it needs. They are enabled by default.")
-    .with_fix(&format!("Remove the `harden-glue: no`, `harden-dnssec-stripped: no`, `harden-below-nxdomain: no` and `qname-minimisation: no` settings from {}.", CONF))
+    .with_fix(format!("Remove the `harden-glue: no`, `harden-dnssec-stripped: no`, `harden-below-nxdomain: no` and `qname-minimisation: no` settings from {}.", CONF))
     .register();
 
     check::Check::new(
@@ -86,7 +86,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("`private-address` removes the private addresses from the answers of public names: without it, a web page from an attacker can resolve its own name to an internal address and reach internal services from the browser (DNS rebinding). Internal zones are allowed with `private-domain`.")
-    .with_fix(&format!("Add `private-address:` lines for `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fd00::/8` and `fe80::/10` in {}, and `private-domain:` for the internal zones.", CONF))
+    .with_fix(format!("Add `private-address:` lines for `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fd00::/8` and `fe80::/10` in {}, and `private-domain:` for the internal zones.", CONF))
     .register();
 
     check::Check::new(
@@ -112,7 +112,7 @@ pub fn add_checks() {
     )
     .skip_when(unbound::skip_no_unbound)
     .with_description("Unbound drops root privileges to `username` (`unbound` by default) after binding its ports. `username: \"\"` keeps them, so a flaw in the resolver gives root access.")
-    .with_fix(&format!("Remove the `username` setting from {}, or set it to `unbound`.", CONF))
+    .with_fix(format!("Remove the `username` setting from {}, or set it to `unbound`.", CONF))
     .register();
 
     check::Check::new(

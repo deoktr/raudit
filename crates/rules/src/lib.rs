@@ -5,7 +5,6 @@ pub mod apparmor;
 pub mod apt;
 pub mod audit;
 pub mod banner;
-pub mod bin;
 pub mod bind;
 pub mod chrony;
 pub mod clamav;
@@ -69,7 +68,6 @@ pub const CATEGORIES: &[(&str, fn())] = &[
     ("apt", apt::add_checks),
     ("audit", audit::add_checks),
     ("banner", banner::add_checks),
-    ("bin", bin::add_checks),
     ("bind", bind::add_checks),
     ("chrony", chrony::add_checks),
     ("clamav", clamav::add_checks),

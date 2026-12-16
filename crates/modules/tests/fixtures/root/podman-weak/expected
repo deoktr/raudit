@@ -1,0 +1,8 @@
+# one running privileged container as root, default capabilities and
+# CAP_SYS_ADMIN, no AppArmor profile, writable root, AppArmor disabled
+PDM_001 Fail
+PDM_002 Fail
+PDM_003 Fail
+PDM_005 Fail
+PDM_006 Fail
+PDM_007 Fail

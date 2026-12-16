@@ -22,3 +22,26 @@ DCK_020 Fail
 DCK_022 Fail
 DCK_024 Fail
 DCK_026 Fail
+# docker info, derived from the daemon options, swarm manager (raft store)
+DCK_009 Fail
+DCK_011 Fail
+DCK_012 Fail
+DCK_013 Fail
+DCK_015 Fail
+DCK_030 Fail
+DCK_042 Fail
+DCK_043 Fail
+DCK_113 Fail
+# running container read from /var/lib/docker/containers, failing every rule
+DCK_001 Fail
+DCK_002 Fail
+DCK_003 Fail
+DCK_032 Fail
+DCK_034 Fail
+DCK_035 Fail
+DCK_036 Fail
+DCK_037 Fail
+DCK_038 Fail
+DCK_039 Fail
+DCK_040 Fail
+DCK_041 Fail

@@ -20,7 +20,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("An open relay forwards mail from anyone to anywhere: it is used to send spam and phishing, gets the host blocklisted and its own mail rejected. Postfix only relays when both `smtpd_relay_restrictions` and `smtpd_recipient_restrictions` permit it, one of them must reject unauthorized destinations before any `permit`. The `master.cf` `-o` overrides of each `smtpd` service are taken into account.")
-    .with_fix(&format!("Set `smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_unauth_destination` in {}.", MAIN))
+    .with_fix(format!("Set `smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_unauth_destination` in {}.", MAIN))
     .with_link("https://www.postfix.org/SMTPD_ACCESS_README.html")
     .register();
 
@@ -34,7 +34,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("Clients in `mynetworks` are allowed to relay by `permit_mynetworks`. `0.0.0.0/0` or `::/0` makes the server an open relay.")
-    .with_fix(&format!("Set `mynetworks` to the loopback and internal networks allowed to relay in {}, for example `mynetworks = 127.0.0.0/8 [::1]/128`.", MAIN))
+    .with_fix(format!("Set `mynetworks` to the loopback and internal networks allowed to relay in {}, for example `mynetworks = 127.0.0.0/8 [::1]/128`.", MAIN))
     .register();
 
     check::Check::new(
@@ -47,7 +47,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("A `$mail_version` in `smtpd_banner` gives the exact Postfix version to anyone connecting, to look up its vulnerabilities.")
-    .with_fix(&format!("Remove `$mail_version` from `smtpd_banner` in {} (the default is `$myhostname ESMTP $mail_name`).", MAIN))
+    .with_fix(format!("Remove `$mail_version` from `smtpd_banner` in {} (the default is `$myhostname ESMTP $mail_name`).", MAIN))
     .register();
 
     check::Check::new(
@@ -60,7 +60,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("The `VRFY` command tells whether an address exists, which lets a client harvest the valid addresses for spam or password guessing.")
-    .with_fix(&format!("Set `disable_vrfy_command = yes` in {}.", MAIN))
+    .with_fix(format!("Set `disable_vrfy_command = yes` in {}.", MAIN))
     .register();
 
     check::Check::new(
@@ -73,7 +73,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("Without `smtpd_tls_security_level` (the default is `none`), the server does not offer STARTTLS: mail and SASL credentials are received in plaintext. `may` offers TLS on port 25, `encrypt` requires it, as needed on the submission port.")
-    .with_fix(&format!("Set `smtpd_tls_security_level = may` with `smtpd_tls_chain_files` (or `smtpd_tls_cert_file` and `smtpd_tls_key_file`) in {}, and `-o smtpd_tls_security_level=encrypt` for the `submission` service of `master.cf`.", MAIN))
+    .with_fix(format!("Set `smtpd_tls_security_level = may` with `smtpd_tls_chain_files` (or `smtpd_tls_cert_file` and `smtpd_tls_key_file`) in {}, and `-o smtpd_tls_security_level=encrypt` for the `submission` service of `master.cf`.", MAIN))
     .with_link("https://www.postfix.org/TLS_README.html")
     .register();
 
@@ -87,7 +87,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("Without `smtp_tls_security_level` (the default is `none`), Postfix sends outgoing mail in plaintext even to servers offering STARTTLS.")
-    .with_fix(&format!("Set `smtp_tls_security_level = may` (or `dane` with a DNSSEC validating resolver, or `encrypt` to a relay host) in {}.", MAIN))
+    .with_fix(format!("Set `smtp_tls_security_level = may` (or `dane` with a DNSSEC validating resolver, or `encrypt` to a relay host) in {}.", MAIN))
     .register();
 
     check::Check::new(
@@ -100,7 +100,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("TLS 1.0 and 1.1 are deprecated (RFC 8996). `smtpd_tls_protocols` (opportunistic TLS) and `smtpd_tls_mandatory_protocols` (required TLS) default to `>=TLSv1`. On port 25, a sender without TLS 1.2 then falls back to plaintext instead.")
-    .with_fix(&format!("Set `smtpd_tls_protocols = >=TLSv1.2` and `smtpd_tls_mandatory_protocols = >=TLSv1.2` in {}.", MAIN))
+    .with_fix(format!("Set `smtpd_tls_protocols = >=TLSv1.2` and `smtpd_tls_mandatory_protocols = >=TLSv1.2` in {}.", MAIN))
     .with_link("https://datatracker.ietf.org/doc/html/rfc8996")
     .register();
 
@@ -114,7 +114,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("The `export`, `low` and `null` grades of `smtpd_tls_ciphers` and `smtpd_tls_mandatory_ciphers` enable export, 56-bit or unencrypted cipher suites, which an attacker can break or downgrade to. The default is `medium`.")
-    .with_fix(&format!("Set `smtpd_tls_ciphers` and `smtpd_tls_mandatory_ciphers` to `medium` or `high` in {}.", MAIN))
+    .with_fix(format!("Set `smtpd_tls_ciphers` and `smtpd_tls_mandatory_ciphers` to `medium` or `high` in {}.", MAIN))
     .register();
 
     check::Check::new(
@@ -127,7 +127,7 @@ pub fn add_checks() {
     )
     .skip_when(postfix::skip_no_postfix)
     .with_description("With `smtpd_sasl_auth_enable = yes` and opportunistic TLS, `AUTH` is offered before `STARTTLS`: `PLAIN` and `LOGIN` credentials can then be sent in plaintext, or a downgrade attack can strip `STARTTLS`.")
-    .with_fix(&format!("Set `smtpd_tls_auth_only = yes` in {}, or `-o smtpd_tls_security_level=encrypt` on the `master.cf` services enabling SASL.", MAIN))
+    .with_fix(format!("Set `smtpd_tls_auth_only = yes` in {}, or `-o smtpd_tls_security_level=encrypt` on the `master.cf` services enabling SASL.", MAIN))
     .register();
 
     check::Check::new(

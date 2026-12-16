@@ -4,7 +4,7 @@ default-members = ["crates/cli"]
 resolver = "3"
 
 [workspace.package]
-version = "0.44.1"
+version = "0.45.0"
 edition = "2024"
 authors = ["deoktr"]
 license = "GPL-3.0-or-later"
@@ -15,12 +15,8 @@ raudit-core = { path = "crates/core" }
 raudit-modules = { path = "crates/modules" }
 raudit-rules = { path = "crates/rules" }
 
-clap = { version = "4.5.29", features = ["derive", "env"] }
-flate2 = "1.1.10"
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
 libc = "0.2"
-once_cell = "1.21.3"
-rayon = "1.10.0"
-regex = "1.11.1"
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.141"
 

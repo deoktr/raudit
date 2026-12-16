@@ -22,7 +22,7 @@ pub fn add_checks() {
     )
     .skip_when(resolved::skip_no_resolved)
     .with_description("Without DNSSEC validation, forged DNS answers (cache poisoning, on-path attacker) are accepted. `allow-downgrade` gives no protection against an attacker able to strip the DNSSEC records. Validation needs upstream servers and zones supporting DNSSEC.")
-    .with_fix(&format!("Set `DNSSEC=yes` in the `[Resolve]` section of {}, then `systemctl restart systemd-resolved`.", CONF))
+    .with_fix(format!("Set `DNSSEC=yes` in the `[Resolve]` section of {}, then `systemctl restart systemd-resolved`.", CONF))
     .with_link("https://www.freedesktop.org/software/systemd/man/latest/resolved.conf.html")
     .register();
 
@@ -36,7 +36,7 @@ pub fn add_checks() {
     )
     .skip_when(resolved::skip_no_resolved)
     .with_description("Plain DNS queries can be read and altered on the network. `opportunistic` falls back to plain DNS and does not authenticate the server, an on-path attacker can downgrade it.")
-    .with_fix(&format!("Set `DNSOverTLS=yes` and `DNS=` to servers supporting DNS over TLS (`9.9.9.9#dns.quad9.net`) in {}.", CONF))
+    .with_fix(format!("Set `DNSOverTLS=yes` and `DNS=` to servers supporting DNS over TLS (`9.9.9.9#dns.quad9.net`) in {}.", CONF))
     .register();
 
     check::Check::new(
@@ -49,7 +49,7 @@ pub fn add_checks() {
     )
     .skip_when(resolved::skip_no_resolved)
     .with_description("LLMNR resolves names by asking the local network, any host on it can answer and redirect the connection (LLMNR poisoning, used to capture credentials). It also announces the hostname.")
-    .with_fix(&format!("Set `LLMNR=no` in {}.", CONF))
+    .with_fix(format!("Set `LLMNR=no` in {}.", CONF))
     .register();
 
     check::Check::new(
@@ -62,7 +62,7 @@ pub fn add_checks() {
     )
     .skip_when(resolved::skip_no_resolved)
     .with_description("Multicast DNS answers for `.local` names come from any host on the local network and can be spoofed, and responding announces the hostname. `resolve` still trusts the answers.")
-    .with_fix(&format!("Set `MulticastDNS=no` in {}.", CONF))
+    .with_fix(format!("Set `MulticastDNS=no` in {}.", CONF))
     .register();
 
     check::Check::new(
@@ -75,7 +75,7 @@ pub fn add_checks() {
     )
     .skip_when(resolved::skip_no_resolved)
     .with_description("When no DNS server is configured, systemd-resolved uses compiled-in public servers (Cloudflare, Google, Quad9), sending the queries outside the organization and bypassing its DNS filtering.")
-    .with_fix(&format!("Set `FallbackDNS=` to the internal servers, or empty to disable the fallback, in {}.", CONF))
+    .with_fix(format!("Set `FallbackDNS=` to the internal servers, or empty to disable the fallback, in {}.", CONF))
     .register();
 
     check::Check::new(
@@ -88,6 +88,6 @@ pub fn add_checks() {
     )
     .skip_when(resolved::skip_no_resolved)
     .with_description("`DNSStubListenerExtra` on a non-loopback address makes the host an open resolver for the network, usable for DNS amplification and to query the internal names it resolves.")
-    .with_fix(&format!("Remove the `DNSStubListenerExtra` entries not on `127.0.0.0/8` or `::1` from {}.", CONF))
+    .with_fix(format!("Remove the `DNSStubListenerExtra` entries not on `127.0.0.0/8` or `::1` from {}.", CONF))
     .register();
 }

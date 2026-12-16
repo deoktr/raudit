@@ -422,80 +422,6 @@ pub fn check_sources_signed_by() -> check::CheckReturn {
     }
 }
 
-/// Skip the checks running apt when it is not available on the running host.
-pub fn skip_no_apt_live() -> bool {
-    !rootfs::is_live() || skip_no_apt() || utils::which("apt-get").is_none()
-}
-
-/// Packages upgraded from a security archive in the output of
-/// `apt-get --simulate dist-upgrade`, from the lines like
-/// `Inst libssl3 [3.0.11-1~deb12u2] (3.0.15-1~deb12u1 Debian-Security:12/stable-security [amd64])`.
-fn parse_security_upgrades(stdout: &str) -> Vec<String> {
-    stdout
-        .lines()
-        .filter_map(|line| line.strip_prefix("Inst "))
-        .filter(|rest| {
-            rest.split_once('(')
-                .is_some_and(|(_, origins)| origins.contains("-security"))
-        })
-        .filter_map(|rest| rest.split_whitespace().next())
-        .map(str::to_string)
-        .collect()
-}
-
-/// Ensure no security update is pending, with `apt-get --simulate
-/// dist-upgrade`. The result depends on the package lists of the last
-/// `apt update`.
-pub fn check_security_updates() -> check::CheckReturn {
-    if let Err(err) = rootfs::live() {
-        return (check::CheckState::Warning, Some(err));
-    }
-    let output = process::Command::new("apt-get")
-        .args(["--simulate", "--quiet", "dist-upgrade"])
-        .env("LC_ALL", "C")
-        .stdin(Stdio::null())
-        .output();
-    let output = match output {
-        Ok(output) => output,
-        Err(err) => {
-            return (
-                check::CheckState::Warning,
-                Some(format!(
-                    "failed to run `apt-get --simulate dist-upgrade`: {}",
-                    err
-                )),
-            );
-        }
-    };
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return (
-            check::CheckState::Warning,
-            Some(format!(
-                "`apt-get --simulate dist-upgrade` {}: {}",
-                output.status,
-                stderr.trim()
-            )),
-        );
-    }
-    let packages = parse_security_upgrades(&String::from_utf8_lossy(&output.stdout));
-    if packages.is_empty() {
-        return (check::CheckState::Pass, None);
-    }
-    let mut shown: Vec<&str> = packages.iter().take(10).map(String::as_str).collect();
-    if packages.len() > shown.len() {
-        shown.push("...");
-    }
-    (
-        check::CheckState::Fail,
-        Some(format!(
-            "{} security update(s) pending: {}",
-            packages.len(),
-            shown.join(", ")
-        )),
-    )
-}
-
 /// Whether an `APT::Periodic` interval enables the task: a number of days
 /// above 0, or a duration like `always` or `1d` on recent apt.
 fn periodic_enabled(value: Option<&String>) -> bool {
@@ -621,21 +547,6 @@ URIs: http://unsigned
             Some("missing keyring `/nonexistent/raudit.gpg`".to_string())
         );
         assert_eq!(signed_by_issue(Some("ABCDEF0123456789")), None);
-    }
-
-    #[test]
-    fn test_parse_security_upgrades() {
-        let stdout = "NOTE: This is only a simulation!
-Reading package lists...
-Inst libssl3 [3.0.11-1~deb12u2] (3.0.15-1~deb12u1 Debian:12.9/stable, Debian-Security:12/stable-security [amd64])
-Inst tzdata [2024a-0+deb12u1] (2025a-0+deb12u1 Debian:12.9/stable-updates [all])
-Inst libc6 [2.39-0ubuntu8] (2.39-0ubuntu8.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
-Conf libssl3 (3.0.15-1~deb12u1 Debian:12.9/stable, Debian-Security:12/stable-security [amd64])
-";
-        assert_eq!(
-            parse_security_upgrades(stdout),
-            vec!["libssl3".to_string(), "libc6".to_string()]
-        );
     }
 
     #[test]

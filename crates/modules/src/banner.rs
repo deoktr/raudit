@@ -1,7 +1,5 @@
 //! Login banners: `/etc/issue`, `/etc/issue.net` and `/etc/motd`.
 
-use regex::Regex;
-
 use raudit_core::check;
 use raudit_core::rootfs;
 
@@ -41,12 +39,25 @@ fn disclosed(content: &str, os_id: Option<&str>) -> Vec<String> {
         .map(|escape| format!("`{}`", escape))
         .collect();
     if let Some(id) = os_id
-        && let Ok(re) = Regex::new(&format!(r"(?i)\b{}\b", regex::escape(id)))
-        && re.is_match(content)
+        && contains_word(&lower, &id.to_ascii_lowercase())
     {
         found.push(format!("OS name `{}`", id));
     }
     found
+}
+
+/// Whether `word` occurs in `haystack` with no word character (alphanumeric
+/// or `_`) right before or after it.
+fn contains_word(haystack: &str, word: &str) -> bool {
+    if word.is_empty() {
+        return false;
+    }
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    haystack.match_indices(word).any(|(start, _)| {
+        let end = start + word.len();
+        !haystack[..start].chars().next_back().is_some_and(is_word)
+            && !haystack[end..].chars().next().is_some_and(is_word)
+    })
 }
 
 /// Ensure a banner file does not disclose the system: no `\m`, `\r`, `\s`,
@@ -102,5 +113,9 @@ mod tests {
         assert!(disclosed("Authorized uses only.\n", Some("debian")).is_empty());
         // `ID` matched as a word only
         assert!(disclosed("archive access\n", Some("arch")).is_empty());
+        assert_eq!(
+            disclosed("Welcome to Arch!\n", Some("arch")),
+            vec!["OS name `arch`"]
+        );
     }
 }

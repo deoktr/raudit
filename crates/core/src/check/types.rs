@@ -1,5 +1,6 @@
-use once_cell::sync::Lazy;
 use serde::Serialize;
+use std::borrow::Cow;
+use std::sync::LazyLock;
 
 use std::fmt::{Display, Formatter, Result};
 use std::sync::Mutex;
@@ -12,6 +13,32 @@ pub type DependencyFn = fn() -> ();
 
 /// Skip a check if returns true
 pub type SkipFn = fn() -> bool;
+
+/// Check text: borrowed when static, the common case, owned when generated.
+pub type Text = Cow<'static, str>;
+
+/// Conversion into [Text], static strings are not copied.
+pub trait IntoText {
+    fn into_text(self) -> Text;
+}
+
+impl IntoText for &'static str {
+    fn into_text(self) -> Text {
+        Cow::Borrowed(self)
+    }
+}
+
+impl IntoText for String {
+    fn into_text(self) -> Text {
+        Cow::Owned(self)
+    }
+}
+
+impl IntoText for &String {
+    fn into_text(self) -> Text {
+        Cow::Owned(self.clone())
+    }
+}
 
 /// First step of a check that is not a pass, the last one when they all do.
 ///
@@ -30,7 +57,7 @@ pub fn require_all<const N: usize>(steps: [CheckReturn; N]) -> CheckReturn {
     last
 }
 
-pub static REPORT: Lazy<Mutex<Report>> = Lazy::new(|| Mutex::new(Report::default()));
+pub static REPORT: LazyLock<Mutex<Report>> = LazyLock::new(|| Mutex::new(Report::default()));
 
 /// Security impact classification for a check.
 #[derive(Clone, Copy, PartialEq, PartialOrd, Serialize)]
@@ -59,25 +86,25 @@ pub enum CheckState {
 #[derive(Serialize)]
 pub struct Check {
     /// ID of the check, can be used to filter the list
-    pub id: String,
+    pub id: Text,
     /// Title shown in the check list
-    pub title: String,
+    pub title: Text,
     /// Description of the check
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Text>,
     /// Fix of the check
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub fix: Option<String>,
+    pub fix: Option<Text>,
     /// List of links
     #[serde(skip_serializing)]
-    pub links: Vec<String>,
+    pub links: Vec<Text>,
     /// List of tags, can be used to filter the list
     #[serde(skip_serializing)]
-    pub tags: Vec<String>,
+    pub tags: Vec<&'static str>,
     /// Variant name, when several checks share the same ID as alternatives of
     /// each other. Only one variant per ID is kept, see `resolve_variants`.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub variant: Option<String>,
+    pub variant: Option<Text>,
     /// Message to give result information
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
@@ -122,16 +149,16 @@ pub struct Report {
 
 impl Check {
     pub fn new(
-        id: &str,
-        title: &str,
+        id: impl IntoText,
+        title: impl IntoText,
         severity: Severity,
-        tags: Vec<&str>,
+        tags: Vec<&'static str>,
         check: CheckFn,
         dependencies: Vec<DependencyFn>,
     ) -> Self {
         Check {
-            id: id.to_string(),
-            title: title.to_string(),
+            id: id.into_text(),
+            title: title.into_text(),
             description: None,
             fix: None,
             state: CheckState::Unknown,
@@ -141,7 +168,7 @@ impl Check {
             dependencies,
             skip_if: vec![],
             links: vec![],
-            tags: tags.iter().map(|t| t.to_string()).collect(),
+            tags,
             variant: None,
         }
     }
@@ -162,23 +189,23 @@ impl Check {
     /// Checks sharing an ID are mutually exclusive alternatives: only one of
     /// them is ever kept. The first registered variant is the default, others
     /// are selected with `--variant`.
-    pub fn variant(mut self, name: &str) -> Self {
-        self.variant = Some(name.to_string());
+    pub fn variant(mut self, name: impl IntoText) -> Self {
+        self.variant = Some(name.into_text());
         self
     }
 
-    pub fn with_description(mut self, description: &str) -> Self {
-        self.description = Some(description.to_string());
+    pub fn with_description(mut self, description: impl IntoText) -> Self {
+        self.description = Some(description.into_text());
         self
     }
 
-    pub fn with_fix(mut self, fix: &str) -> Self {
-        self.fix = Some(fix.to_string());
+    pub fn with_fix(mut self, fix: impl IntoText) -> Self {
+        self.fix = Some(fix.into_text());
         self
     }
 
-    pub fn with_link(mut self, link: &str) -> Self {
-        self.links.push(link.to_string());
+    pub fn with_link(mut self, link: impl IntoText) -> Self {
+        self.links.push(link.into_text());
         self
     }
 

@@ -4,10 +4,9 @@
 
 - [apache](apache.md) (18)
 - [apparmor](apparmor.md) (5)
-- [apt](apt.md) (38)
+- [apt](apt.md) (37)
 - [audit](audit.md) (16)
 - [banner](banner.md) (6)
-- [bin](bin.md) (1)
 - [bind](bind.md) (10)
 - [chrony](chrony.md) (6)
 - [clamav](clamav.md) (1)
@@ -64,6 +63,6 @@
 - [vsftpd](vsftpd.md) (15)
 - [wireguard](wireguard.md) (8)
 
-2455 rules.
+2453 rules.
 
 See [tags](tags.md) for the checks grouped by tag.

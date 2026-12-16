@@ -230,7 +230,7 @@ must be present.
       `/etc/network/`, `/etc/netplan/`, `/etc/NetworkManager/`,
       `/etc/sysconfig/network*`)
 - [ ] Use of privileged commands (one `-a always,exit -F path=<suid binary>` per
-      SUID/SGID file on each partition, can reuse the BIN_001 scan)
+      SUID/SGID file on each partition, needs a SUID/SGID scan)
 - [ ] Unsuccessful file access attempts (`creat`, `open`, `openat`, `truncate`,
       `ftruncate` with `-F exit=-EACCES` / `-EPERM`)
 - [ ] Events that modify user/group information (`/etc/group`, `/etc/passwd`,
@@ -283,8 +283,6 @@ must be present.
       or run on local filesystems only)
 - [ ] No unowned or ungrouped files or directories exist — new `files` module
       (same scan)
-- [ ] Partial: BIN_001 covers SUID/SGID review against an allowlist (CIS: manual
-      review); nothing to add
 
 ### Local user and group settings
 

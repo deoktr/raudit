@@ -1,34 +1,19 @@
 use std::collections::HashMap;
 use std::path::Path;
-use std::process;
-use std::process::Stdio;
 
 use raudit_core::check::{self, State};
-use raudit_core::log_warn;
 use raudit_core::rootfs;
 use raudit_core::rootfs::Rooted;
 
 static SYSCTL_CONFIG: State<SysctlConfig> = State::new("sysctl configuration");
 
-/// Kernel params configuration from `sysctl -a`.
+/// Kernel params configuration from `/proc/sys`, keyed like `sysctl -a`.
 type SysctlConfig = HashMap<String, String>;
-
-/// Parse `sysctl -a` command stdout.
-fn parse_sysctl_config(stdout: String) -> SysctlConfig {
-    stdout
-        .lines()
-        .filter_map(|line| {
-            line.to_string()
-                .split_once(" = ")
-                .map(|(key, value)| (key.to_string(), value.to_string()))
-        })
-        .collect()
-}
 
 /// Read the sysctl keys from the `proc/sys` tree under `dir`, the way
 /// `sysctl -a` does: `kernel/kptr_restrict` becomes `kernel.kptr_restrict`.
 ///
-/// Used with `--root`, where `sysctl` would report the running host.
+/// Faster than running `sysctl -a`, and works with `--root` too.
 fn read_proc_sys(dir: &Path) -> SysctlConfig {
     fn walk(base: &Path, dir: &Path, config: &mut SysctlConfig) {
         let Ok(entries) = std::fs::read_dir(dir) else {
@@ -36,7 +21,7 @@ fn read_proc_sys(dir: &Path) -> SysctlConfig {
         };
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.is_dir() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
                 walk(base, &path, config);
             } else if let Ok(value) = std::fs::read_to_string(&path)
                 && let Ok(rel) = path.strip_prefix(base)
@@ -52,46 +37,17 @@ fn read_proc_sys(dir: &Path) -> SysctlConfig {
     config
 }
 
-/// Get sysctl configuration by running `sysctl -a`, or from the
-/// `/proc/sys` tree of the alternate root.
+/// Get sysctl configuration from the `/proc/sys` tree of the audited root.
 fn get_sysctl_config() -> Result<SysctlConfig, String> {
-    if !rootfs::is_live() {
-        let dir = rootfs::resolve("/proc/sys");
-        let config = read_proc_sys(&dir);
-        if config.is_empty() {
-            return Err(format!("no sysctl key under `{}`", dir.display()));
-        }
-        return Ok(config);
+    let dir = rootfs::resolve("/proc/sys");
+    let config = read_proc_sys(&dir);
+    if config.is_empty() {
+        return Err(format!("no sysctl key under `{}`", dir.display()));
     }
-    let mut cmd = process::Command::new("sysctl");
-    cmd.stdin(Stdio::null());
-    cmd.args(vec!["-a"]);
-
-    let output = cmd
-        .output()
-        .map_err(|err| format!("failed to run `sysctl -a`: {}", err))?;
-
-    let config = parse_sysctl_config(String::from_utf8_lossy(&output.stdout).to_string());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let stderr = stderr.trim();
-
-    // keep partial results, `sysctl -a` also fails on unreadable keys
-    if !config.is_empty() {
-        if !output.status.success() {
-            log_warn!("`sysctl -a` {}: {}", output.status, stderr);
-        }
-
-        return Ok(config);
-    }
-
-    if stderr.is_empty() {
-        Err(format!("`sysctl -a` {} and returned no key", output.status))
-    } else {
-        Err(format!("`sysctl -a` returned no key: {}", stderr))
-    }
+    Ok(config)
 }
 
-/// Init sysctl configuration by running `sysctl -a`.
+/// Init sysctl configuration from `/proc/sys`.
 pub fn init_sysctl_config() {
     SYSCTL_CONFIG.init(get_sysctl_config);
 }
@@ -230,25 +186,5 @@ mod tests {
         assert_eq!(config["net.ipv4.conf.all.rp_filter"], "1");
         assert_eq!(config.len(), 2);
         std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn test_parse_sysctl_config() {
-        let lines = parse_sysctl_config(
-            "vm.swappiness = 60
-vm.unprivileged_userfaultfd = 0
-vm.user_reserve_kbytes = 131072
-vm.vfs_cache_pressure = 100
-vm.watermark_boost_factor = 15000"
-                .to_string(),
-        );
-        assert_eq!(lines.len(), 5);
-        assert!(lines.contains_key("vm.swappiness"));
-        assert_eq!(lines.get("vm.swappiness").unwrap(), &"60".to_string());
-        assert!(lines.contains_key("vm.watermark_boost_factor"));
-        assert_eq!(
-            lines.get("vm.watermark_boost_factor").unwrap(),
-            &"15000".to_string()
-        );
     }
 }

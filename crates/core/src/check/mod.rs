@@ -1,6 +1,7 @@
 mod execution;
 mod filter;
 mod output;
+mod parallel;
 mod state;
 mod types;
 

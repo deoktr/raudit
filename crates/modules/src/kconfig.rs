@@ -1,20 +1,67 @@
 use flate2::read::GzDecoder;
 
-use std::io::Read;
-use std::{collections::HashMap, path::Path, path::PathBuf};
+use std::borrow::Cow;
+use std::io::{self, BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use raudit_core::check::State;
 use raudit_core::rootfs;
 use raudit_core::rootfs::Rooted;
-use raudit_core::{check, log_debug};
+use raudit_core::{check, log_debug, log_error};
 
 const OSRELEASE_PATH: &str = "/proc/sys/kernel/osrelease";
+
+/// Options the registered checks query, only those are kept when parsing the
+/// build config, ~150 of its ~10k options. All of them are kept when empty.
+static WANTED_OPTIONS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+
+/// Declare an option a check will query, call it when registering the check:
+/// the build config is parsed once, at the first check that needs it, and
+/// options nobody declared are dropped.
+pub fn want(option: &'static str) {
+    WANTED_OPTIONS.lock().unwrap().push(option);
+}
 
 static KERNEL_BUILD_CONFIG: State<KernelBuildConfig> = State::new("kernel build config");
 
 /// Kernel build configuration, parsed from the first available source of
 /// [get_kernel_build_config_paths].
-type KernelBuildConfig = HashMap<String, String>;
+///
+/// Sorted by key for binary search: a few thousand entries are kept, a hash map
+/// would double their footprint with its spare capacity.
+#[derive(Default)]
+struct KernelBuildConfig(Vec<(Box<str>, Cow<'static, str>)>);
+
+impl KernelBuildConfig {
+    fn get(&self, key: &str) -> Option<&Cow<'static, str>> {
+        let wanted = WANTED_OPTIONS.lock().unwrap();
+        if !wanted.is_empty() && !wanted.contains(&key) {
+            log_error!(
+                "kernel build option `{key}` queried but not declared with `kconfig::want`, it was not parsed"
+            );
+        }
+        drop(wanted);
+
+        self.0
+            .binary_search_by(|(k, _)| (**k).cmp(key))
+            .ok()
+            .map(|idx| &self.0[idx].1)
+    }
+
+    #[cfg(test)]
+    fn contains_key(&self, key: &str) -> bool {
+        self.get(key).is_some()
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
+
+/// Value of an option the build config lists as not set.
+const NOT_SET: &str = "is not set";
 
 /// Skip a check when the running kernel's build config is not available.
 pub fn skip_no_kbuild_config() -> bool {
@@ -50,45 +97,76 @@ fn get_kernel_build_config_paths() -> Result<Vec<PathBuf>, String> {
     ])
 }
 
-/// Read a kernel build configuration file, gunzipping it when needed.
-fn read_kernel_build_config(path: &Path) -> Result<String, String> {
-    if !path.extension().is_some_and(|ext| ext == "gz") {
-        return rootfs::read_to_string(path)
-            .map_err(|err| format!("failed to read `{}`: {}", path.display(), err));
-    }
-
+/// Read and parse a kernel build configuration file, gunzipping it when
+/// needed. The file is streamed, it is never held in memory as a whole.
+fn read_kernel_build_config(path: &Path) -> Result<KernelBuildConfig, String> {
     let file =
         rootfs::open(path).map_err(|err| format!("failed to open {}: {}", path.display(), err))?;
 
-    let mut content = String::new();
-    GzDecoder::new(file)
-        .read_to_string(&mut content)
-        .map_err(|err| format!("failed to read `{}`: {}", path.display(), err))?;
+    let mut wanted = WANTED_OPTIONS.lock().unwrap().clone();
+    wanted.sort_unstable();
+    wanted.dedup();
+    let keep = |key: &str| wanted.is_empty() || wanted.binary_search(&key).is_ok();
 
-    Ok(content)
+    let config = if path.extension().is_some_and(|ext| ext == "gz") {
+        parse_kernel_build_config(BufReader::new(GzDecoder::new(file)), keep)
+    } else {
+        parse_kernel_build_config(BufReader::new(file), keep)
+    };
+
+    config.map_err(|err| format!("failed to read `{}`: {}", path.display(), err))
 }
 
-/// Parse content of a kernel build configuration file.
-fn parse_kernel_build_config(cmdline: String) -> KernelBuildConfig {
-    cmdline
-        .lines()
-        .filter(|line| !line.is_empty())
-        // comments are useful and gives information about what flags where
-        // not set, ex: `# CONFIG_EARLY_PRINTK_USB_XDBC is not set`
-        .filter(|line| {
-            !(line.starts_with("#")
-                && !(line.starts_with("# CONFIG_") && line.ends_with(" is not set")))
-        })
-        .map(|line| -> String {
-            line.replacen("# CONFIG_", "CONFIG_", 1)
-                .replacen(" is not set", "=is not set", 1)
-                .to_string()
-        })
-        .filter_map(|line| {
-            line.split_once("=")
-                .map(|(key, value)| (key.to_string(), value.trim_start().to_string()))
-        })
-        .collect()
+/// Option value, the common ones are static to avoid an allocation per option.
+fn option_value(value: &str) -> Cow<'static, str> {
+    match value {
+        "y" => Cow::Borrowed("y"),
+        "m" => Cow::Borrowed("m"),
+        NOT_SET => Cow::Borrowed(NOT_SET),
+        _ => Cow::Owned(value.to_string()),
+    }
+}
+
+/// Parse one line of a kernel build configuration file.
+fn parse_kernel_build_config_line(line: &str) -> Option<(&str, &str)> {
+    // comments are useful and gives information about what flags where not
+    // set, ex: `# CONFIG_EARLY_PRINTK_USB_XDBC is not set`
+    if let Some(rest) = line.strip_prefix("# ") {
+        let key = rest.strip_suffix(" is not set")?;
+        return key.starts_with("CONFIG_").then_some((key, NOT_SET));
+    }
+    if line.starts_with('#') {
+        return None;
+    }
+    line.split_once('=')
+        .map(|(key, value)| (key, value.trim_start()))
+}
+
+/// Parse a kernel build configuration file, line by line, keeping only the
+/// options `keep` accepts.
+fn parse_kernel_build_config(
+    mut reader: impl BufRead,
+    keep: impl Fn(&str) -> bool,
+) -> io::Result<KernelBuildConfig> {
+    let mut options: Vec<(Box<str>, Cow<'static, str>)> = Vec::new();
+    let mut line = String::new();
+
+    while reader.read_line(&mut line)? != 0 {
+        let trimmed = line.trim_end_matches(['\n', '\r']);
+        if let Some((key, value)) = parse_kernel_build_config_line(trimmed)
+            && keep(key)
+        {
+            options.push((key.into(), option_value(value)));
+        }
+        line.clear();
+    }
+
+    // the last occurrence of an option wins, as with the kernel's own parser
+    options.reverse();
+    options.sort_by(|(a, _), (b, _)| a.cmp(b));
+    options.dedup_by(|(a, _), (b, _)| a == b);
+    options.shrink_to_fit();
+    Ok(KernelBuildConfig(options))
 }
 
 /// Get kernel build configuration from the first readable source of
@@ -98,9 +176,9 @@ fn get_kernel_build_config() -> Result<KernelBuildConfig, String> {
 
     for path in get_kernel_build_config_paths()? {
         match read_kernel_build_config(&path) {
-            Ok(content) => {
+            Ok(config) => {
                 log_debug!("kernel build config read from {}", path.display());
-                return Ok(parse_kernel_build_config(content));
+                return Ok(config);
             }
             Err(err) => errors.push(err),
         }
@@ -285,8 +363,10 @@ CONFIG_UNWINDER_ORC=y
 # CONFIG_UNWINDER_FRAME_POINTER is not set
 # end of x86 Debugging
 "
-            .to_string(),
-        );
+            .as_bytes(),
+            |_| true,
+        )
+        .unwrap();
         assert_eq!(r.len(), 21);
         assert!(r.contains_key("CONFIG_EARLY_PRINTK_USB"));
         assert_eq!(r.get("CONFIG_EARLY_PRINTK_USB").unwrap(), "y");
@@ -299,5 +379,31 @@ CONFIG_UNWINDER_ORC=y
             r.get("CONFIG_UNWINDER_FRAME_POINTER").unwrap(),
             "is not set"
         );
+    }
+
+    #[test]
+    fn test_parse_kernel_build_config_last_wins() {
+        let r = parse_kernel_build_config(
+            "CONFIG_B=y\n# CONFIG_A is not set\nCONFIG_C=\"x\"\nCONFIG_A=m\n".as_bytes(),
+            |_| true,
+        )
+        .unwrap();
+        assert_eq!(r.len(), 3);
+        assert_eq!(r.get("CONFIG_A").unwrap(), "m");
+        assert_eq!(r.get("CONFIG_B").unwrap(), "y");
+        assert_eq!(r.get("CONFIG_C").unwrap(), "\"x\"");
+        assert!(r.get("CONFIG_D").is_none());
+    }
+
+    #[test]
+    fn test_parse_kernel_build_config_keep() {
+        let r = parse_kernel_build_config(
+            "CONFIG_A=y\n# CONFIG_B is not set\nCONFIG_C=m\n".as_bytes(),
+            |key| key != "CONFIG_C",
+        )
+        .unwrap();
+        assert_eq!(r.len(), 2);
+        assert!(r.get("CONFIG_C").is_none());
+        assert_eq!(r.get("CONFIG_B").unwrap(), "is not set");
     }
 }

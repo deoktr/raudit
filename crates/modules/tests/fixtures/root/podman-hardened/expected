@@ -1,0 +1,8 @@
+# one running container (conmon process and its OCI bundle): unprivileged,
+# every capability dropped, non-root user, AppArmor profile, read-only root
+PDM_001 Pass
+PDM_002 Pass
+PDM_003 Pass
+PDM_005 Pass
+PDM_006 Pass
+PDM_007 Pass

@@ -33,7 +33,7 @@ pub fn add_checks() {
     )
     .skip_when(rsyslog::skip_no_rsyslog)
     .with_description("rsyslog creates log files with mode 0644 by default: any local user can read them, including authentication messages, mistyped passwords entered as user names, and application secrets.")
-    .with_fix(&format!("Add `$FileCreateMode 0640` at the top of {}, then `systemctl restart rsyslog`.", CONF))
+    .with_fix(format!("Add `$FileCreateMode 0640` at the top of {}, then `systemctl restart rsyslog`.", CONF))
     .with_link("https://www.rsyslog.com/doc/configuration/modules/omfile.html")
     .register();
 
@@ -47,7 +47,7 @@ pub fn add_checks() {
     )
     .skip_when(rsyslog::skip_no_rsyslog)
     .with_description("Logs kept only on the host can be erased by an attacker who gets root. A copy on a log server keeps the traces of the intrusion and allows correlating events across hosts.")
-    .with_fix(&format!("Add `*.* action(type=\"omfwd\" target=\"loghost\" port=\"514\" protocol=\"tcp\" action.resumeRetryCount=\"100\" queue.type=\"LinkedList\" queue.size=\"1000\")` to {}.", CONF))
+    .with_fix(format!("Add `*.* action(type=\"omfwd\" target=\"loghost\" port=\"514\" protocol=\"tcp\" action.resumeRetryCount=\"100\" queue.type=\"LinkedList\" queue.size=\"1000\")` to {}.", CONF))
     .with_link("https://www.rsyslog.com/doc/configuration/modules/omfwd.html")
     .register();
 
@@ -61,6 +61,6 @@ pub fn add_checks() {
     )
     .skip_when(rsyslog::skip_no_rsyslog)
     .with_description("A host that is not a log server should not listen for syslog messages: any host can send forged entries and fill the disk. Ignore this check on the log servers.")
-    .with_fix(&format!("Remove the `imtcp`, `imudp` and `imrelp` inputs (`input(type=\"imtcp\" ...)`, `$InputTCPServerRun`, `$UDPServerRun`) from {}.", CONF))
+    .with_fix(format!("Remove the `imtcp`, `imudp` and `imrelp` inputs (`input(type=\"imtcp\" ...)`, `$InputTCPServerRun`, `$UDPServerRun`) from {}.", CONF))
     .register();
 }

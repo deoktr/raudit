@@ -172,10 +172,33 @@ fn linked_libraries(binary: &Path) -> Result<Vec<String>, String> {
 /// Find the TLS library version string compiled in a library file, such as
 /// `OpenSSL 3.5.1 1 Jul 2025`.
 fn library_version_in(content: &[u8]) -> Option<TlsLibrary> {
-    let pattern = regex::bytes::Regex::new(r"(OpenSSL|LibreSSL) \d+\.\d+\.\d+").ok()?;
-    pattern
-        .find(content)
-        .and_then(|found| parse_library(&String::from_utf8_lossy(found.as_bytes())))
+    (0..content.len()).find_map(|start| {
+        let rest = &content[start..];
+        let name: &[u8] = [b"OpenSSL ".as_slice(), b"LibreSSL ".as_slice()]
+            .into_iter()
+            .find(|name| rest.starts_with(name))?;
+        let len = name.len() + dotted_version_len(&rest[name.len()..])?;
+        parse_library(&String::from_utf8_lossy(&rest[..len]))
+    })
+}
+
+/// Length of the `x.y.z` version (three dot-separated digit runs) that
+/// `bytes` starts with.
+fn dotted_version_len(bytes: &[u8]) -> Option<usize> {
+    let mut len = 0;
+    for part in 0..3 {
+        if part > 0 {
+            (bytes.get(len) == Some(&b'.')).then_some(())?;
+            len += 1;
+        }
+        let digits = bytes[len..]
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+        (digits > 0).then_some(())?;
+        len += digits;
+    }
+    Some(len)
 }
 
 /// Get the TLS library a binary from `$PATH` is linked against, its version is read
@@ -291,5 +314,10 @@ mod tests {
             Some(TlsLibrary::OpenSsl(3, 5))
         );
         assert_eq!(library_version_in(b"nothing"), None);
+        // a name without a full `x.y.z` version is skipped
+        assert_eq!(
+            library_version_in(b"OpenSSL 3.0\0LibreSSL 3.9.2\0"),
+            Some(TlsLibrary::LibreSsl(3, 9))
+        );
     }
 }

@@ -1,0 +1,21 @@
+{
+  "ociVersion": "1.0.0",
+  "process": {
+    "user": {
+      "uid": 1000,
+      "gid": 1000
+    },
+    "apparmorProfile": "containers-default-0.50.0",
+    "capabilities": {
+      "bounding": [],
+      "effective": []
+    }
+  },
+  "root": {
+    "path": "rootfs",
+    "readonly": true
+  },
+  "annotations": {
+    "io.podman.annotations.privileged": "FALSE"
+  }
+}

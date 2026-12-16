@@ -148,15 +148,18 @@ pub fn run(args: impl Iterator<Item = String>) -> std::io::Result<()> {
                 ));
             }
             by_id.entry(&c.id).or_default().push(c.variant.as_deref());
-            let empty = |s: &Option<String>| s.as_deref().is_none_or(|s| s.trim().is_empty());
-            if empty(&c.description) && !exempt.description.contains(&c.id) {
+            let empty = |s: &Option<check::Text>| s.as_deref().is_none_or(|s| s.trim().is_empty());
+            if empty(&c.description) && !exempt.description.contains(&*c.id) {
                 errors.push(format!("{}: missing description", c.id));
             }
-            if empty(&c.fix) && !exempt.fix.contains(&c.id) {
+            if empty(&c.fix) && !exempt.fix.contains(&*c.id) {
                 errors.push(format!("{}: missing fix", c.id));
             }
             for l in &c.links {
-                links.entry(l.clone()).or_default().push(c.id.clone());
+                links
+                    .entry(l.to_string())
+                    .or_default()
+                    .push(c.id.to_string());
             }
         }
         for (id, variants) in &by_id {

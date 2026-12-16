@@ -270,20 +270,6 @@ pub fn add_checks() {
     .register();
 
     check::Check::new(
-        "APT_021",
-        "No APT security update is pending",
-        Severity::High,
-        vec!["apt", "CIS", "server", "workstation"],
-        apt::check_security_updates,
-        vec![],
-    )
-    .skip_when(apt::skip_no_apt_live)
-    .with_description("Security updates fix vulnerabilities that are public, often with an exploit available. `apt-get --simulate dist-upgrade` lists the upgrades, those coming from a security archive (`*-security`) are reported. The result depends on the package lists of the last `apt update`, which apt-daily refreshes. Only the running host is checked, the check is skipped with `--root`.")
-    .with_fix("`apt update && apt upgrade`, then reboot if the kernel or a core library was updated.")
-    .with_link("https://wiki.debian.org/DebianSecurity")
-    .register();
-
-    check::Check::new(
         "APT_022",
         "Unattended upgrades are enabled",
         Severity::Medium,

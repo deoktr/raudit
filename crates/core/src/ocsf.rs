@@ -219,10 +219,10 @@ pub fn build_audit(start_time: i64, end_time: i64) -> OcsfAudit {
 }
 
 /// Extract compliance framework standards from check tags.
-fn extract_standards(tags: &[String]) -> Vec<String> {
+fn extract_standards(tags: &[&str]) -> Vec<String> {
     let mut standards: Vec<String> = Vec::new();
     for (tag, name) in FRAMEWORK_TAGS {
-        if tags.iter().any(|t| t == *tag) {
+        if tags.contains(tag) {
             standards.push(name.to_string());
         }
     }
@@ -262,9 +262,9 @@ pub fn check_to_finding(
         type_uid: 200301,
         type_name: "Compliance Finding: Create",
         finding_info: OcsfFindingInfo {
-            uid: check.id.clone(),
-            title: check.title.clone(),
-            desc: check.description.clone(),
+            uid: check.id.to_string(),
+            title: check.title.to_string(),
+            desc: check.description.as_deref().map(str::to_string),
         },
         compliance: OcsfCompliance {
             standards: extract_standards(&check.tags),
@@ -273,7 +273,9 @@ pub fn check_to_finding(
         },
         message: check.message.clone(),
         metadata: metadata.clone(),
-        remediation: check.fix.clone().map(|f| OcsfRemediation { desc: f }),
+        remediation: check.fix.as_deref().map(|f| OcsfRemediation {
+            desc: f.to_string(),
+        }),
         resources,
         severity_id,
         severity,
