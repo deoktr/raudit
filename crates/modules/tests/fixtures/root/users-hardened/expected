@@ -1,6 +1,6 @@
 # hardened Debian-like users: only root has UID 0, system accounts use
 # nologin/false/sync/shutdown/halt, locked (`!`, `!!`, `!*`, `*`) or yescrypt
-# hashes, inactivity 0, homes present, empty /etc/securetty
+# hashes, inactivity 0, homes present, comments-only /etc/securetty
 USR_001 Pass
 USR_002 Pass
 USR_003 Pass

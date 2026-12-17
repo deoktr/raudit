@@ -11,10 +11,10 @@ use crate::wrap::wrap_text;
 const OUTPUT_WIDTH: usize = 100;
 
 /// Prefix of every line belonging to a check.
-const CHILD_PREFIX: &str = "| ";
+const CHILD_PREFIX: &str = "│ ";
 
 /// Width left for the content of a line belonging to a check.
-const CHILD_WIDTH: usize = OUTPUT_WIDTH - CHILD_PREFIX.len();
+const CHILD_WIDTH: usize = OUTPUT_WIDTH - 2;
 
 /// ANSI color of a status, empty when `colored` is false.
 fn state_color(colored: bool, status: Status) -> &'static str {

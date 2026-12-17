@@ -916,7 +916,7 @@ pub fn add_checks(r: &mut Registry) {
         |ctx| modprobe::check_module_disabled(ctx, "af_alg"),
         vec![modprobe::init_modprobe],
     )
-    .with_description(description_disabled!("af_alg", "AF_ALG core."))
+    .with_description(description_disabled!("af_alg", "`AF_ALG` core."))
     .with_fix(fix_disabled!("af_alg"))
     .register(r);
 
@@ -930,7 +930,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "algif_hash",
-        "AF_ALG hash interface."
+        "`AF_ALG` hash interface."
     ))
     .with_fix(fix_disabled!("algif_hash"))
     .register(r);
@@ -943,7 +943,10 @@ pub fn add_checks(r: &mut Registry) {
         |ctx| modprobe::check_module_disabled(ctx, "algif_rng"),
         vec![modprobe::init_modprobe],
     )
-    .with_description(description_disabled!("algif_rng", "AF_ALG RNG interface."))
+    .with_description(description_disabled!(
+        "algif_rng",
+        "`AF_ALG RNG` interface."
+    ))
     .with_fix(fix_disabled!("algif_rng"))
     .register(r);
 
@@ -957,7 +960,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "algif_skcipher",
-        "AF_ALG symmetric cipher iface.",
+        "`AF_ALG` symmetric cipher iface.",
     ))
     .with_fix(fix_disabled!("algif_skcipher"))
     .register(r);
@@ -1921,7 +1924,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "hci",
-        "NFC core, autoloadable via socket(AF_NFC).",
+        "NFC core, autoloadable via `socket(AF_NFC)`.",
     ))
     .with_fix(fix_disabled!("hci"))
     .register(r);
@@ -2836,7 +2839,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "nci",
-        "NFC core, autoloadable via socket(AF_NFC).",
+        "NFC core, autoloadable via `socket(AF_NFC)`.",
     ))
     .with_fix(fix_disabled!("nci"))
     .register(r);
@@ -2851,7 +2854,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "nci_spi",
-        "NFC core, autoloadable via socket(AF_NFC).",
+        "NFC core, autoloadable via `socket(AF_NFC)`.",
     ))
     .with_fix(fix_disabled!("nci_spi"))
     .register(r);
@@ -2866,7 +2869,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "nci_uart",
-        "NFC core, autoloadable via socket(AF_NFC).",
+        "NFC core, autoloadable via `socket(AF_NFC)`.",
     ))
     .with_fix(fix_disabled!("nci_uart"))
     .register(r);
@@ -2923,7 +2926,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "nfc",
-        "NFC core, autoloadable via socket(AF_NFC).",
+        "NFC core, autoloadable via `socket(AF_NFC)`.",
     ))
     .with_fix(fix_disabled!("nfc"))
     .register(r);
@@ -2938,7 +2941,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "nfc_digital",
-        "NFC core, autoloadable via socket(AF_NFC).",
+        "NFC core, autoloadable via `socket(AF_NFC)`.",
     ))
     .with_fix(fix_disabled!("nfc_digital"))
     .register(r);
@@ -5608,7 +5611,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "bnep",
-        "BT network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).",
+        "BT network/serial/HID profiles, autoloadable via `socket(AF_BLUETOOTH)`.",
     ))
     .with_fix(fix_disabled!("bnep"))
     .register(r);
@@ -5881,7 +5884,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "hidp",
-        "BT network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).",
+        "BT network/serial/HID profiles, autoloadable via `socket(AF_BLUETOOTH)`.",
     ))
     .with_fix(fix_disabled!("hidp"))
     .register(r);
@@ -5896,7 +5899,7 @@ pub fn add_checks(r: &mut Registry) {
     )
     .with_description(description_disabled!(
         "rfcomm",
-        "BT network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).",
+        "BT network/serial/HID profiles, autoloadable via `socket(AF_BLUETOOTH)`.",
     ))
     .with_fix(fix_disabled!("rfcomm"))
     .register(r);
@@ -7582,7 +7585,7 @@ pub fn add_checks(r: &mut Registry) {
         |ctx| modprobe::check_module_disabled(ctx, "uas"),
         vec![modprobe::init_modprobe],
     )
-    .with_description(description_disabled!("uas", "USB attached SCSI, modern USB disks use this instead of usb_storage. Disabling only usb_storage leaves the door open."))
+    .with_description(description_disabled!("uas", "USB attached SCSI, modern USB disks use this instead of `usb_storage`. Disabling only `usb_storage` leaves the door open."))
     .with_fix(fix_disabled!("uas"))
     .register(r);
 

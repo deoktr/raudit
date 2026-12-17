@@ -50,14 +50,14 @@ pub fn add_checks(r: &mut Registry) {
 
     check::Check::new(
         "USR_004",
-        "`/etc/securetty` is empty",
+        "`/etc/securetty` has no entries",
         Severity::High,
         vec!["user", "server", "workstation"],
         users::empty_securetty,
         vec![],
     )
-    .with_description("An empty (or missing) `/etc/securetty` disables direct root login on every console, physical and virtual, forcing administrators to log in as themselves and sudo to root, which preserves audit attribution.")
-    .with_fix("Truncate the file or remove it.")
+    .with_description("A missing, empty, or comments-only `/etc/securetty` disables direct root login on every console, physical and virtual, forcing administrators to log in as themselves and sudo to root, which preserves audit attribution.")
+    .with_fix("Remove all entries from the file, leaving it empty or with only comments, or remove it.")
     .register(r);
 
     check::Check::new(

@@ -5,8 +5,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use raudit_core::Rooted;
 use raudit_core::check::{self, State};
 
-use crate::base;
-
 const PASSWD_PATH: &str = "/etc/passwd";
 const SHADOW_PATH: &str = "/etc/shadow";
 const SECURETTY_PATH: &str = "/etc/securetty";
@@ -474,13 +472,30 @@ pub fn no_empty_passwd_password(ctx: &Ctx) -> check::CheckReturn {
     })
 }
 
-/// Ensure `/etc/securetty` is empty or missing.
+/// Ensure `/etc/securetty` is empty, comments-only or missing.
 ///
 /// The file, `/etc/securetty` specifies where you are allowed to login as root
-/// from. This file should be kept empty so that nobody can do so from a
-/// terminal.
+/// from. This file should be kept empty, or contain no entries, so that nobody
+/// can do so from a terminal. Blank lines and `#` comments carry no entry.
 pub fn empty_securetty(ctx: &Ctx) -> check::CheckReturn {
-    base::empty_or_missing_file(ctx, SECURETTY_PATH)
+    let content = match ctx.read_to_string(SECURETTY_PATH) {
+        Ok(content) => content,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return (check::CheckState::Pass, None);
+        }
+        Err(err) => return (check::CheckState::Warning, Some(err.to_string())),
+    };
+
+    let has_entry = content.lines().any(|line| {
+        let line = line.split('#').next().unwrap_or_default().trim();
+        !line.is_empty()
+    });
+
+    if has_entry {
+        (check::CheckState::Fail, Some("file not empty".to_string()))
+    } else {
+        (check::CheckState::Pass, None)
+    }
 }
 
 /// Ensure root account is disabled.

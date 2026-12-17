@@ -790,8 +790,8 @@ Null/loop block test devices.
 
 Prohibits the kernel module `af_alg` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
-root it's still possible to update the configuration and load the module. AF_ALG
-core.
+root it's still possible to update the configuration and load the module.
+`AF_ALG` core.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install af_alg /bin/true`
@@ -804,7 +804,7 @@ core.
 Prohibits the kernel module `algif_hash` from loading, reducing the attack
 surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
-module. AF_ALG hash interface.
+module. `AF_ALG` hash interface.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install algif_hash /bin/true`
@@ -817,7 +817,7 @@ module. AF_ALG hash interface.
 Prohibits the kernel module `algif_rng` from loading, reducing the attack
 surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
-module. AF_ALG RNG interface.
+module. `AF_ALG RNG` interface.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install algif_rng /bin/true`
@@ -830,7 +830,7 @@ module. AF_ALG RNG interface.
 Prohibits the kernel module `algif_skcipher` from loading, reducing the attack
 surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
-module. AF_ALG symmetric cipher iface.
+module. `AF_ALG` symmetric cipher iface.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install algif_skcipher /bin/true`
@@ -1740,7 +1740,7 @@ Controller Area Network CAN bus controller/vendor driver.
 Prohibits the kernel module `hci` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC core,
-autoloadable via socket(AF_NFC).
+autoloadable via `socket(AF_NFC)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install hci /bin/true`
@@ -2598,7 +2598,7 @@ line discipline.
 Prohibits the kernel module `nci` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC core,
-autoloadable via socket(AF_NFC).
+autoloadable via `socket(AF_NFC)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install nci /bin/true`
@@ -2611,7 +2611,7 @@ autoloadable via socket(AF_NFC).
 Prohibits the kernel module `nci_spi` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
-core, autoloadable via socket(AF_NFC).
+core, autoloadable via `socket(AF_NFC)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install nci_spi /bin/true`
@@ -2624,7 +2624,7 @@ core, autoloadable via socket(AF_NFC).
 Prohibits the kernel module `nci_uart` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. NFC
-core, autoloadable via socket(AF_NFC).
+core, autoloadable via `socket(AF_NFC)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install nci_uart /bin/true`
@@ -2676,7 +2676,7 @@ NET/ROM.
 Prohibits the kernel module `nfc` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. NFC core,
-autoloadable via socket(AF_NFC).
+autoloadable via `socket(AF_NFC)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install nfc /bin/true`
@@ -2689,7 +2689,7 @@ autoloadable via socket(AF_NFC).
 Prohibits the kernel module `nfc_digital` from loading, reducing the attack
 surface from unused modules that could contain exploitable vulnerabilities. Note
 that as root it's still possible to update the configuration and load the
-module. NFC core, autoloadable via socket(AF_NFC).
+module. NFC core, autoloadable via `socket(AF_NFC)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install nfc_digital /bin/true`
@@ -5277,7 +5277,7 @@ configuration and load the module. BLE 6LoWPAN.
 Prohibits the kernel module `bnep` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. BT
-network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
+network/serial/HID profiles, autoloadable via `socket(AF_BLUETOOTH)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install bnep /bin/true`
@@ -5550,7 +5550,7 @@ Additional vendor drivers.
 Prohibits the kernel module `hidp` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. BT
-network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
+network/serial/HID profiles, autoloadable via `socket(AF_BLUETOOTH)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install hidp /bin/true`
@@ -5563,7 +5563,7 @@ network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
 Prohibits the kernel module `rfcomm` from loading, reducing the attack surface
 from unused modules that could contain exploitable vulnerabilities. Note that as
 root it's still possible to update the configuration and load the module. BT
-network/serial/HID profiles, autoloadable via socket(AF_BLUETOOTH).
+network/serial/HID profiles, autoloadable via `socket(AF_BLUETOOTH)`.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install rfcomm /bin/true`
@@ -7058,8 +7058,8 @@ module. Gadgets, LED signs, firmware loaders...
 Prohibits the kernel module `uas` from loading, reducing the attack surface from
 unused modules that could contain exploitable vulnerabilities. Note that as root
 it's still possible to update the configuration and load the module. USB
-attached SCSI, modern USB disks use this instead of usb_storage. Disabling only
-usb_storage leaves the door open.
+attached SCSI, modern USB disks use this instead of `usb_storage`. Disabling
+only `usb_storage` leaves the door open.
 
 **Fix:** Add entry in `/etc/modprobe.d/disabled.conf` with:
 `install uas /bin/true`

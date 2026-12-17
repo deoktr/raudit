@@ -45,16 +45,17 @@ accountability and forensics.
 **Fix:** Renumber duplicates via `usermod -u <new-uid> <name>` and `chown -R`
 their files. Investigate the duplicate's origin.
 
-## USR_004: `/etc/securetty` is empty
+## USR_004: `/etc/securetty` has no entries
 
 - Severity: High
 - Tags: `user`, `server`, `workstation`
 
-An empty (or missing) `/etc/securetty` disables direct root login on every
-console, physical and virtual, forcing administrators to log in as themselves
-and sudo to root, which preserves audit attribution.
+A missing, empty, or comments-only `/etc/securetty` disables direct root login
+on every console, physical and virtual, forcing administrators to log in as
+themselves and sudo to root, which preserves audit attribution.
 
-**Fix:** Truncate the file or remove it.
+**Fix:** Remove all entries from the file, leaving it empty or with only
+comments, or remove it.
 
 ## USR_005: Login is disabled for system accounts
 

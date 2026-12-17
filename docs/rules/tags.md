@@ -6054,7 +6054,7 @@
 - [user](user.md) USR_001: Root is the only user with UID 0
 - [user](user.md) USR_002: No duplicate user names exist
 - [user](user.md) USR_003: No duplicate UIDs exist
-- [user](user.md) USR_004: `/etc/securetty` is empty
+- [user](user.md) USR_004: `/etc/securetty` has no entries
 - [user](user.md) USR_005: Login is disabled for system accounts
 - [user](user.md) USR_006: All passwords are hashed with yescrypt
 - [user](user.md) USR_007: No user account is expired
@@ -6695,7 +6695,7 @@
 - [user](user.md) USR_001: Root is the only user with UID 0
 - [user](user.md) USR_002: No duplicate user names exist
 - [user](user.md) USR_003: No duplicate UIDs exist
-- [user](user.md) USR_004: `/etc/securetty` is empty
+- [user](user.md) USR_004: `/etc/securetty` has no entries
 - [user](user.md) USR_005: Login is disabled for system accounts
 - [user](user.md) USR_006: All passwords are hashed with yescrypt
 - [user](user.md) USR_007: No user account is expired
@@ -8280,7 +8280,7 @@
 - [user](user.md) USR_001: Root is the only user with UID 0
 - [user](user.md) USR_002: No duplicate user names exist
 - [user](user.md) USR_003: No duplicate UIDs exist
-- [user](user.md) USR_004: `/etc/securetty` is empty
+- [user](user.md) USR_004: `/etc/securetty` has no entries
 - [user](user.md) USR_005: Login is disabled for system accounts
 - [user](user.md) USR_006: All passwords are hashed with yescrypt
 - [user](user.md) USR_007: No user account is expired
