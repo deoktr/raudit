@@ -4,3 +4,5 @@ NMG_001 Fail
 NMG_002 Fail
 # corp TTLS without ca-cert
 NMG_003 Fail
+# cafe omits autoconnect, legacy sets it to true
+NMG_004 Fail

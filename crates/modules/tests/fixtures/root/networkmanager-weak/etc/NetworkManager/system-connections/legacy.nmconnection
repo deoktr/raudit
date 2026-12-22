@@ -1,6 +1,7 @@
 [connection]
 id=legacy
 type=802-11-wireless
+autoconnect=true
 
 [wifi-security]
 key-mgmt=none

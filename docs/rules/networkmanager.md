@@ -5,9 +5,9 @@
 NetworkManager.
 
 Checks the NetworkManager connection profiles: permissions of the secrets they
-hold, Wi-Fi security and 802.1X server validation.
+hold, Wi-Fi security, automatic connections and 802.1X server validation.
 
-3 rules.
+4 rules.
 
 ## NMG_001: NetworkManager connection profiles are only accessible to root
 
@@ -50,3 +50,21 @@ otherwise any certificate of that CA is accepted.
 
 **Fix:** Set `ca-cert` to the CA of the authentication server and
 `domain-suffix-match` to its name in the `[802-1x]` section of the profile.
+
+## NMG_004: NetworkManager Wi-Fi profiles do not connect automatically
+
+- Severity: Medium
+- Tags: `networkmanager`, `network`, `wifi`
+
+NetworkManager connects Wi-Fi profiles automatically by default
+(`connection.autoconnect=true`). A profile that autoconnects joins a known SSID
+without the user asking, exposing the host to a rogue access point with the same
+name and to untrusted networks. Disable `autoconnect` on every Wi-Fi profile and
+activate it manually when needed.
+
+**Fix:** Set `autoconnect=false` in the `[connection]` section of each Wi-Fi
+profile, or run `nmcli connection modify <id> connection.autoconnect no`.
+
+Links:
+
+- <https://networkmanager.dev/docs/api/latest/settings-connection.html>

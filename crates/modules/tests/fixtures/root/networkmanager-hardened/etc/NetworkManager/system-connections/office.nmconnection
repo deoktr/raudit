@@ -1,6 +1,7 @@
 [connection]
 id=office
 type=wifi
+autoconnect=false
 
 [wifi]
 ssid=office

@@ -32,7 +32,7 @@
 - [modprobe](modprobe.md) (1143)
 - [mount](mount.md) (38)
 - [mysql](mysql.md) (12)
-- [networkmanager](networkmanager.md) (3)
+- [networkmanager](networkmanager.md) (4)
 - [nftables](nftables.md) (8)
 - [nginx](nginx.md) (10)
 - [openssh_client](openssh_client.md) (11)
@@ -63,6 +63,6 @@
 - [vsftpd](vsftpd.md) (15)
 - [wireguard](wireguard.md) (8)
 
-2453 rules.
+2454 rules.
 
 See [tags](tags.md) for the checks grouped by tag.

@@ -1579,6 +1579,7 @@ NGX_011  pass
 NMG_001  pass
 NMG_002  pass
 NMG_003  pass
+NMG_004  pass
 PAM_001  pass
 PAM_002  pass
 PAM_003  fail     no yescrypt in EL8/EL9 shadow-utils, sha512 used

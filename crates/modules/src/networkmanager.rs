@@ -141,6 +141,31 @@ pub fn check_wifi_security(ctx: &Ctx) -> check::CheckReturn {
     })
 }
 
+fn is_false(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "false" | "0" | "no" | "off"
+    )
+}
+
+/// Check that no Wi-Fi profile connects automatically: `autoconnect` must be
+/// explicitly disabled in the `[connection]` section (it defaults to true).
+pub fn check_wifi_autoconnect(ctx: &Ctx) -> check::CheckReturn {
+    check_profiles(ctx, |profile| {
+        if !profile.is_wifi() {
+            return None;
+        }
+        match profile.get("connection", "autoconnect") {
+            Some(value) if is_false(value) => None,
+            Some(value) => Some(format!("`{}` has `autoconnect={}`", profile.name(), value)),
+            None => Some(format!(
+                "`{}` does not set `autoconnect=false`",
+                profile.name()
+            )),
+        }
+    })
+}
+
 /// EAP methods authenticating with a TLS tunnel, the server certificate
 /// must be validated.
 const TLS_EAP: [&str; 5] = ["tls", "ttls", "peap", "fast", "teap"];
@@ -199,5 +224,15 @@ mod tests {
         assert_eq!(profile.name(), "home");
         assert_eq!(profile.get("wifi-security", "key-mgmt"), Some("sae"));
         assert_eq!(profile.get("connection", "key-mgmt"), None);
+    }
+
+    #[test]
+    fn test_is_false() {
+        assert!(is_false("false"));
+        assert!(is_false("FALSE"));
+        assert!(is_false("0"));
+        assert!(!is_false("true"));
+        assert!(!is_false("1"));
+        assert!(!is_false(""));
     }
 }

@@ -1387,6 +1387,7 @@ MNT_054  fail
 NMG_001  pass
 NMG_002  pass
 NMG_003  pass
+NMG_004  pass
 PAM_001  fail
 PAM_002  warning  pam_pwquality minlen not set, module default 8
 PAM_003  pass

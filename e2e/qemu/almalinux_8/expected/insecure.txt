@@ -1393,6 +1393,7 @@ NFT_008  pass
 NMG_001  pass
 NMG_002  pass
 NMG_003  pass
+NMG_004  pass
 PAM_001  fail
 PAM_002  warning  pam_pwquality minlen not set, module default 8
 PAM_003  fail     no yescrypt in EL8/EL9 shadow-utils, sha512 used

@@ -1642,6 +1642,7 @@ NGX_011  pass
 NMG_001  pass
 NMG_002  pass
 NMG_003  pass
+NMG_004  pass
 PAM_001  pass
 PAM_002  pass
 PAM_003  pass

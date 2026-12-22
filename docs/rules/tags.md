@@ -3726,19 +3726,21 @@
 
 ## `network`
 
-3 rules.
+4 rules.
 
 - [networkmanager](networkmanager.md) NMG_001: NetworkManager connection profiles are only accessible to root
 - [networkmanager](networkmanager.md) NMG_002: NetworkManager Wi-Fi profiles do not use open or WEP networks
 - [networkmanager](networkmanager.md) NMG_003: NetworkManager 802.1X profiles validate the server certificate
+- [networkmanager](networkmanager.md) NMG_004: NetworkManager Wi-Fi profiles do not connect automatically
 
 ## `networkmanager`
 
-3 rules.
+4 rules.
 
 - [networkmanager](networkmanager.md) NMG_001: NetworkManager connection profiles are only accessible to root
 - [networkmanager](networkmanager.md) NMG_002: NetworkManager Wi-Fi profiles do not use open or WEP networks
 - [networkmanager](networkmanager.md) NMG_003: NetworkManager 802.1X profiles validate the server certificate
+- [networkmanager](networkmanager.md) NMG_004: NetworkManager Wi-Fi profiles do not connect automatically
 
 ## `nftables`
 
@@ -6755,10 +6757,11 @@
 
 ## `wifi`
 
-2 rules.
+3 rules.
 
 - [networkmanager](networkmanager.md) NMG_002: NetworkManager Wi-Fi profiles do not use open or WEP networks
 - [networkmanager](networkmanager.md) NMG_003: NetworkManager 802.1X profiles validate the server certificate
+- [networkmanager](networkmanager.md) NMG_004: NetworkManager Wi-Fi profiles do not connect automatically
 
 ## `wireguard`
 

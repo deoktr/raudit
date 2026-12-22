@@ -14,6 +14,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - `--fail-on LEVEL` (`FAIL_ON`) exits with code 3 when a check of `LEVEL` or above failed, after the report is written
 - User guide (`docs/USAGE.md`) with automation examples: systemd timer and service (`extras/systemd`), AppArmor, auditing backups and images with `--root`
+- Add NetworkManager check `NMG_004`: Wi-Fi connection profiles do not connect automatically (`autoconnect=false` in the `[connection]` section)
 
 ### Changed
 
