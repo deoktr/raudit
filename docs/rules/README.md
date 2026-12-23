@@ -52,7 +52,7 @@
 - [shell](shell.md) (3)
 - [squid](squid.md) (16)
 - [sudo](sudo.md) (24)
-- [sysctl](sysctl.md) (213)
+- [sysctl](sysctl.md) (212)
 - [system](system.md) (10)
 - [systemd](systemd.md) (2)
 - [timesyncd](timesyncd.md) (3)
@@ -63,6 +63,6 @@
 - [vsftpd](vsftpd.md) (15)
 - [wireguard](wireguard.md) (8)
 
-2454 rules.
+2453 rules.
 
 See [tags](tags.md) for the checks grouped by tag.

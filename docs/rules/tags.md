@@ -4164,7 +4164,7 @@
 
 ## `server`
 
-1943 rules.
+1942 rules.
 
 - [apache](apache.md) APA_001: Apache ServerTokens is set to Prod
 - [apache](apache.md) APA_002: Apache ServerSignature is set to Off
@@ -5873,7 +5873,6 @@
 - [sysctl](sysctl.md) SYV_002: sysctl `vm.mmap_rnd_bits = 32`
 - [sysctl](sysctl.md) SYV_003: sysctl `vm.mmap_rnd_compat_bits = 16`
 - [sysctl](sysctl.md) SYV_004: sysctl `vm.mmap_min_addr = 65536`
-- [sysctl](sysctl.md) SYV_005: sysctl `vm.max_map_count = 1048576`
 - [sysctl](sysctl.md) SYV_006: sysctl `vm.swappiness = 1`
 - [sysctl](sysctl.md) SYV_007: sysctl `vm.legacy_va_layout = 0`
 - [sysctl](sysctl.md) SYV_008: sysctl `vm.memfd_noexec >= 1`
@@ -6226,7 +6225,7 @@
 
 ## `sysctl`
 
-213 rules.
+212 rules.
 
 - [sysctl](sysctl.md) SYK_001: sysctl `kernel.kptr_restrict = 2`
 - [sysctl](sysctl.md) SYK_002: sysctl `kernel.ftrace_enabled = 0`
@@ -6284,7 +6283,6 @@
 - [sysctl](sysctl.md) SYV_002: sysctl `vm.mmap_rnd_bits = 32`
 - [sysctl](sysctl.md) SYV_003: sysctl `vm.mmap_rnd_compat_bits = 16`
 - [sysctl](sysctl.md) SYV_004: sysctl `vm.mmap_min_addr = 65536`
-- [sysctl](sysctl.md) SYV_005: sysctl `vm.max_map_count = 1048576`
 - [sysctl](sysctl.md) SYV_006: sysctl `vm.swappiness = 1`
 - [sysctl](sysctl.md) SYV_007: sysctl `vm.legacy_va_layout = 0`
 - [sysctl](sysctl.md) SYV_008: sysctl `vm.memfd_noexec >= 1`
@@ -6778,7 +6776,7 @@
 
 ## `workstation`
 
-1531 rules.
+1530 rules.
 
 - [apparmor](apparmor.md) AAR_001: AppArmor is enabled
 - [apparmor](apparmor.md) AAR_002: AppArmor userspace tools are installed
@@ -8102,7 +8100,6 @@
 - [sysctl](sysctl.md) SYV_002: sysctl `vm.mmap_rnd_bits = 32`
 - [sysctl](sysctl.md) SYV_003: sysctl `vm.mmap_rnd_compat_bits = 16`
 - [sysctl](sysctl.md) SYV_004: sysctl `vm.mmap_min_addr = 65536`
-- [sysctl](sysctl.md) SYV_005: sysctl `vm.max_map_count = 1048576`
 - [sysctl](sysctl.md) SYV_006: sysctl `vm.swappiness = 1`
 - [sysctl](sysctl.md) SYV_007: sysctl `vm.legacy_va_layout = 0`
 - [sysctl](sysctl.md) SYV_008: sysctl `vm.memfd_noexec >= 1`

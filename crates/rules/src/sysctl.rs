@@ -856,16 +856,6 @@ pub fn add_checks(r: &mut Registry) {
     .register(r);
 
     add_sysctl_check!(
-        "SYV_005",
-        Severity::Medium,
-        vec!["sysctl", "server", "workstation"],
-        "vm.max_map_count",
-        1048576
-    )
-    .with_description("Increase the maximum number of memory map areas a process is permitted to utilize. Required to accommodate the very large number of guard pages created by `hardened_malloc`. At low values, memory-intensive applications hit mmap failures, start-up errors and crashes; raising the limit only costs a slightly larger per-process memory footprint.")
-    .register(r);
-
-    add_sysctl_check!(
         "SYV_006",
         Severity::Medium,
         vec!["sysctl", "server", "workstation"],

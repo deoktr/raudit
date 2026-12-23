@@ -8,7 +8,7 @@ Checks the kernel, network and filesystem tunables that harden the running
 system, such as address space randomization, pointer leaks and network stack
 protections.
 
-213 rules.
+212 rules.
 
 ## SYK_001: sysctl `kernel.kptr_restrict = 2`
 
@@ -716,20 +716,6 @@ first couple of pages. Provides defense in depth against future potential kernel
 bugs. May break some legacy applications or Wine that map low memory addresses.
 
 **Fix:** Add `vm.mmap_min_addr = 65536` in a sysctl config file
-`/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
-
-## SYV_005: sysctl `vm.max_map_count = 1048576`
-
-- Severity: Medium
-- Tags: `sysctl`, `server`, `workstation`
-
-Increase the maximum number of memory map areas a process is permitted to
-utilize. Required to accommodate the very large number of guard pages created by
-`hardened_malloc`. At low values, memory-intensive applications hit mmap
-failures, start-up errors and crashes; raising the limit only costs a slightly
-larger per-process memory footprint.
-
-**Fix:** Add `vm.max_map_count = 1048576` in a sysctl config file
 `/etc/sysctl.d/*.conf`. Then run `sysctl --system`.
 
 ## SYV_006: sysctl `vm.swappiness = 1`
