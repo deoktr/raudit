@@ -1,0 +1,12 @@
+# alice has a `no-touch-required` FIDO key, root one in authorized_keys2
+SSH_061 Fail
+# common-auth: `userpresence=0`
+PAM_031 Fail
+# no `pinverification=1` on any rule (`pinverification=0` on sudo)
+PAM_032 Fail
+# /etc/u2f_mappings mode 666, alice's u2f_keys mode 664
+PAM_033 Fail
+# FIDO2 token 0 has `fido2-up-required: false`
+LUK_010 Fail
+# `fido2-up=no` on root
+LUK_011 Fail

@@ -1,0 +1,2 @@
+etc/u2f_mappings 666
+home/alice/.config/Yubico/u2f_keys 664

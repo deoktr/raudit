@@ -3,15 +3,16 @@
 rAudit is a Linux security audit tool to help you create your own security audit
 checks.
 
-Goals:
+Default rules are documented in [docs/rules/](./docs/rules/README.md).
 
-- Fast and reliable audits.
-- Easy to extend and create your own checks.
-- Easy to maintain.
-- Work for both servers and workstations.
-- Human readable,
-  [OCSF Compliance Finding](https://schema.ocsf.io/1.9.0/classes/compliance_finding)
-  JSON, or HTML output.
+Default builtin rules are based on various sources including KSPP, CIS, STIG,
+Mozilla, ArchLinux wiki, tools documentations, and many other sources. You can
+customize them to suit your own needs.
+
+The following elements have default checks: kernel params, sysctl, LUKS, Docker,
+Podman, OpenSSH, modprobe, login.defs, PAM, SUDO, users, groups, systemd,
+processes, GRUB, uptime, audit, APT, AppArmor, Apache, HAProxy, chrony, Nginx,
+PostgreSQL, Redis, Squid, BIND, OpenVPN, Apache, rsyslog, nftables, and more.
 
 ## Install
 
@@ -346,89 +347,6 @@ let html = report.to_html(started_ms, &hostname);
 See [`crates/raudit/examples/embed.rs`](crates/raudit/examples/embed.rs), and
 `cargo doc -p raudit --open` for the API.
 
-## Rules
-
-Default builtin rules are based on various sources including KSPP, CIS, STIG,
-Mozilla, ArchLinux wiki. You should customize them to suit your own needs.
-
-Some modules help with specific configuration checks.
-
-What is supported:
-
-- Mounts including options.
-- LUKS disk encryption.
-- Kernel params.
-- Kernel compilation params.
-- Sysctl params.
-- Docker and Podman.
-- Login.defs configuration.
-- Modprobe including blacklisted and disabled modules.
-- PAM rules.
-- OpenSSH server configuration.
-- OpenSSH client configuration.
-- Sudo configuration.
-- Users and groups.
-- Uptime.
-- Systemd configuration.
-- Processes.
-- Audit rules and configuration.
-- Grub configuration.
-- GDM configuration.
-- Shell configuration.
-- APT package manager configuration.
-- DNF and YUM package manager configuration.
-- SELinux.
-- System-wide crypto policies.
-- Hosts configuration.
-- AppArmor.
-- Bin.
-- Cron service and configuration.
-- nftables.
-- USBGuard.
-- systemd-resolved.
-- systemd-journald.
-- systemd-coredump and core dump limits.
-- Login banners (`/etc/issue`, `/etc/issue.net`, `/etc/motd`).
-- chrony.
-- systemd-timesyncd.
-- rsyslog.
-- Log files permissions and logrotate.
-- Unneeded services (Avahi, CUPS, rpcbind, NFS, Samba, SNMP, telnet...).
-- Apache.
-- HAProxy.
-- Nginx.
-- OpenVPN.
-- PostgreSQL.
-- ProFTPD.
-- Dovecot.
-- Postfix.
-- BIND.
-- Unbound.
-- IPsec (strongSwan and Libreswan).
-- WireGuard (wg-quick and systemd-networkd).
-- NetworkManager connection profiles.
-- vsftpd.
-- MySQL and MariaDB.
-- Redis.
-- Squid.
-
-Support planned:
-
-- Systemd units.
-- Firejail.
-- Containerd kube
-- Fail2ban
-- firewalld
-- ufw
-- iptables
-- samba
-- timesyncd
-- Postfix
-- Exim
-- Unbound
-- Firefox
-- Display manager: LightDM, SDDM, GDM
-
 ## Build Locally
 
 Build from source with `cargo`:
@@ -526,26 +444,20 @@ sudo aa-exec -p raudit -- ./target/release/raudit
 
 ## TODO
 
+- Ability to add custom rules via the API, what should be public, parsers, check
+  functions, nothing, everything?
 - Reduce dependencies
-- Add an agent mode, and a small collection server, the agent must be able to
-  sign the result using it's OpenSSH key, or another key. The agent must be
-  configured from a config file in YAML. Write logs to `/var/log/raudit.log` by
-  default (can be configured in config). Must send logs to server via SSH.
 - Add version based skips for every checks that would require it
 - Give much more detailed logs of the error
 - Give the user's the ability to specify config paths, with globing
 - Check permissions on startup (root or not) and warn user if needed
 - Use [OPA](https://www.openpolicyagent.org/) to define rules?
-- Work on performance, convert to String to &str
-- Add documentation, both user and dev
 - Add check timeout, if they take too long just stop them, maybe even with
   ctrl+c?
 - Add configurations for whitelist on some rules, for example whitelist trusted
   users in a docker group, instead of failing the check that would force admins
   to create config
 - Fix all TODO and FIXME in code
-- Improve documentation
-- Add a language/prose/grammar linter
 
 Rules:
 
@@ -556,6 +468,20 @@ Rules:
 - Ensure LSM is configured at boot with either AppArmor or SELinux
 - Ensure AppArmor profiles are used for some processes
 - Ensure systemd services are hardened (with sandboxing options) `systemctl cat`
+- Systemd units.
+- Firejail.
+- Containerd kube
+- Fail2ban
+- firewalld
+- ufw
+- iptables
+- samba
+- timesyncd
+- Postfix
+- Exim
+- Unbound
+- Firefox
+- Display manager: LightDM, SDDM, GDM
 
 ## License
 

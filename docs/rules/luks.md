@@ -8,7 +8,7 @@ Checks that the root filesystem, the other disk filesystems and the swap are
 encrypted, and that the open LUKS devices use LUKS2, Argon2id and a strong
 cipher.
 
-9 rules.
+11 rules.
 
 ## LUK_001: `/` partition is encrypted with LUKS
 
@@ -168,3 +168,42 @@ nor writable by the group or other users.
 
 **Fix:** Run `chown root:root <key file>` and `chmod 0400 <key file>` on each
 key file of `/etc/crypttab`.
+
+## LUK_010: LUKS FIDO2 tokens require the user presence (touch)
+
+- Severity: Medium
+- Tags: `luks`, `encryption`, `fido2`, `workstation`
+
+A `systemd-fido2` token unlocks a LUKS2 volume with a FIDO2 security key, e.g. a
+YubiKey. Enrolled with `--fido2-with-user-presence=no`, the volume is unlocked
+as soon as the key is plugged in, without a touch, so a thief who takes the
+laptop with its key plugged in unlocks the disk. Tokens without the
+`fido2-up-required` field, enrolled before it existed, require the touch.
+Devices without FIDO2 token pass. Reading the LUKS header needs root.
+
+**Fix:** Enroll the key again with the touch required, then remove the old
+token:
+`systemd-cryptenroll --fido2-device=auto --fido2-with-user-presence=yes <device>`
+and `cryptsetup token remove --token-id <id> <device>` (and
+`cryptsetup luksKillSlot` on its keyslot).
+
+Links:
+
+- <https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html>
+
+## LUK_011: `/etc/crypttab` does not disable the FIDO2 user presence
+
+- Severity: Medium
+- Tags: `luks`, `encryption`, `fido2`, `workstation`
+
+The `fido2-up=no` option of `/etc/crypttab` unlocks a volume with a FIDO2
+security key, e.g. a YubiKey, without a touch, when its parameters are given
+manually instead of read from a LUKS2 token. The volume is then unlocked as soon
+as the key is plugged in.
+
+**Fix:** Remove `fido2-up=no` from the options of the reported volumes in
+`/etc/crypttab`, then rebuild the initramfs when the volume is unlocked at boot.
+
+Links:
+
+- <https://www.freedesktop.org/software/systemd/man/latest/crypttab.html>

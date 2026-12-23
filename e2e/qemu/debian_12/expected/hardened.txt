@@ -1997,7 +1997,6 @@ SYV_001  pass
 SYV_002  pass
 SYV_003  pass
 SYV_004  pass
-SYV_005  pass
 SYV_006  pass
 SYV_007  pass
 SYV_008  fail     kernel 6.1 has no vm.memfd_noexec

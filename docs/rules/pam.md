@@ -7,7 +7,7 @@ Linux Pluggable Authentication Modules (PAM).
 Checks the PAM services configuration: password quality, hashing and history,
 empty passwords and access to `su`.
 
-8 rules.
+11 rules.
 
 ## PAM_001: PAM service `passwd` has rule `account required pam_unix`
 
@@ -218,3 +218,61 @@ authenticating in a loop with a wrong credential slows down by the same amount.
 `/etc/pam.d/login`, raising the value of the rule where it is already present
 with a shorter delay, or `FAIL_DELAY 4` in `/etc/login.defs` for the services
 that do not use the module.
+
+## PAM_031: `pam_u2f` requires the user presence (touch)
+
+- Severity: High
+- Tags: `pam`, `fido2`, `server`, `workstation`
+
+`pam_u2f` authenticates with a FIDO/U2F security key, e.g. a YubiKey.
+`userpresence=0` lets the key answer without being touched, so any process that
+can reach a plugged key, or a remote session on the machine, passes this factor
+without the user knowing. Without the flag, or with `userpresence=1`, the key
+must be touched. Every PAM service and included file is read.
+
+**Fix:** Remove `userpresence=0` from the `pam_u2f.so` rules of `/etc/pam.d/`,
+or set `userpresence=1`.
+
+Links:
+
+- <https://developers.yubico.com/pam-u2f/>
+
+## PAM_032: `pam_u2f` requires the PIN of the key
+
+- Severity: Low
+- Tags: `pam`, `fido2`, `server`, `workstation`
+
+With `pinverification=1` (or `userverification=1`, PIN or biometric) `pam_u2f`
+requires the user to be verified by the security key, so a stolen key cannot
+pass the factor alone. Without it, the touch is enough. Impact: every registered
+key must have a PIN set, a key without one can no longer authenticate.
+
+**Fix:** Set a PIN on each key (`ykman fido access change-pin` for a YubiKey),
+then add `pinverification=1` to the `pam_u2f.so` rules of `/etc/pam.d/`. Keys
+registered with `pamu2fcfg` before may need to be registered again with
+`pamu2fcfg -N`.
+
+Links:
+
+- <https://developers.yubico.com/pam-u2f/>
+
+## PAM_033: `pam_u2f` key files are owned by root or their user and not writable by others
+
+- Severity: High
+- Tags: `pam`, `fido2`, `fs`, `server`, `workstation`
+
+The `pam_u2f` key files map users to their registered security keys. Anyone who
+can write one adds their own key to an account and authenticates as that user. A
+central `authfile` must be owned by root, a per-user file
+(`~/.config/Yubico/u2f_keys` by default, or `authfile` with `%u`/`%h` and
+`expand`) by its user, and neither may be writable by the group or other users.
+The per-user files of root and the regular users are read, a `XDG_CONFIG_HOME`
+other than `~/.config` is not known to raudit. Missing files are ignored.
+
+**Fix:** Run `chown root:root <file>` and `chmod 0644 <file>` on a central
+`authfile`, `chown <user> <file>` and `chmod 0600 <file>` on a per-user key
+file. A central `authfile` is preferred, users cannot change it.
+
+Links:
+
+- <https://developers.yubico.com/pam-u2f/>

@@ -107,6 +107,34 @@ fn get_passwd(ctx: &Ctx) -> Result<PasswdConfig, String> {
     Ok(parse_passwd(content))
 }
 
+/// A login account: name, uid and home directory.
+pub struct Account {
+    pub name: String,
+    pub uid: u32,
+    pub home: String,
+}
+
+/// Accounts that can hold their own configuration in their home: root and
+/// the regular users (uid >= `UID_MIN`) with a home other than `/`, limited
+/// to the users given with `--user`. Needs [`init_passwd`].
+pub fn home_accounts(ctx: &Ctx) -> Result<Vec<Account>, String> {
+    let passwd = PASSWD_CONFIG.try_get(ctx)?;
+    Ok(passwd
+        .iter()
+        .filter(|user| user.uid == 0 || user.uid >= UID_MIN)
+        .filter(|user| !user.home.is_empty() && user.home != "/")
+        .filter(|user| {
+            ctx.audit_users()
+                .is_none_or(|users| users.contains(&user.username))
+        })
+        .map(|user| Account {
+            name: user.username.clone(),
+            uid: user.uid,
+            home: user.home.clone(),
+        })
+        .collect())
+}
+
 /// Init the system's users from `/etc/passwd`.
 pub fn init_passwd(ctx: &Ctx) {
     PASSWD_CONFIG.init(ctx, || get_passwd(ctx));

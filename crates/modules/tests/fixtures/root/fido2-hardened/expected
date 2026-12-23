@@ -1,0 +1,11 @@
+# `no-touch-required` only in a comment and inside a quoted command
+SSH_061 Pass
+PAM_031 Pass
+PAM_032 Pass
+# owned by the (non-root) test user: the owner part is not testable here,
+# only the modes
+PAM_033 Fail
+# token 1 has no `fido2-up-required`, systemd requires the touch then
+LUK_010 Pass
+# `fido2-up=yes` on data
+LUK_011 Pass

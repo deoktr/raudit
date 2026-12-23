@@ -26,7 +26,7 @@
 - [kconfig](kconfig.md) (310)
 - [kernel](kernel.md) (88)
 - [logfiles](logfiles.md) (2)
-- [luks](luks.md) (9)
+- [luks](luks.md) (11)
 - [login_defs](login_defs.md) (13)
 - [malloc](malloc.md) (1)
 - [modprobe](modprobe.md) (1143)
@@ -36,9 +36,9 @@
 - [nftables](nftables.md) (8)
 - [nginx](nginx.md) (10)
 - [openssh_client](openssh_client.md) (11)
-- [openssh_server](openssh_server.md) (58)
+- [openssh_server](openssh_server.md) (61)
 - [openvpn](openvpn.md) (19)
-- [pam](pam.md) (8)
+- [pam](pam.md) (11)
 - [podman](podman.md) (7)
 - [postfix](postfix.md) (12)
 - [postgresql](postgresql.md) (13)
@@ -63,6 +63,6 @@
 - [vsftpd](vsftpd.md) (15)
 - [wireguard](wireguard.md) (8)
 
-2453 rules.
+2461 rules.
 
 See [tags](tags.md) for the checks grouped by tag.

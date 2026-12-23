@@ -927,6 +927,152 @@ pub fn check_yescrypt(
     })
 }
 
+/// Default per-user `pam_u2f` key file, relative to the home directory, used
+/// when no `authfile` is set and `XDG_CONFIG_HOME` is not set.
+const U2F_USER_KEYS_PATH: &str = ".config/Yubico/u2f_keys";
+
+/// `pam_u2f` rules of every service, an included file is listed once per
+/// service including it.
+fn u2f_rules(config: &PamRules) -> impl Iterator<Item = &PamRule> {
+    config
+        .values()
+        .flatten()
+        .filter(|rule| module_is(&rule.module, "pam_u2f"))
+}
+
+/// Skip when no PAM service uses `pam_u2f`.
+pub fn skip_no_u2f(ctx: &Ctx) -> bool {
+    init_pam(ctx);
+    PAM_RULES
+        .try_get(ctx)
+        .map(|config| u2f_rules(config).next().is_none())
+        .unwrap_or(true)
+}
+
+/// Sorted and deduplicated files of the `pam_u2f` rules matching `select`,
+/// as `<file> (<description>)`.
+fn u2f_rule_files<F>(config: &PamRules, select: F) -> Vec<String>
+where
+    F: Fn(&PamRule) -> Option<String>,
+{
+    let mut files: Vec<String> = u2f_rules(config)
+        .filter_map(|rule| select(rule).map(|what| format!("`{}` ({})", rule.file.display(), what)))
+        .collect();
+    files.sort();
+    files.dedup();
+    files
+}
+
+/// Ensure no `pam_u2f` rule disables the user presence test (the touch) with
+/// `userpresence=0`.
+pub fn check_u2f_user_presence(ctx: &Ctx) -> check::CheckReturn {
+    PAM_RULES.with(ctx, |config| {
+        let files = u2f_rule_files(config, |rule| {
+            (rule.settings.get("userpresence").map(String::as_str) == Some("0"))
+                .then(|| "`userpresence=0`".to_string())
+        });
+        if files.is_empty() {
+            (check::CheckState::Pass, None)
+        } else {
+            (check::CheckState::Fail, Some(files.join(", ")))
+        }
+    })
+}
+
+/// Ensure every `pam_u2f` rule requires the PIN or another user verification,
+/// `pinverification=1` or `userverification=1`.
+pub fn check_u2f_verification(ctx: &Ctx) -> check::CheckReturn {
+    PAM_RULES.with(ctx, |config| {
+        let files = u2f_rule_files(config, |rule| {
+            let enabled = |flag| rule.settings.get(flag).map(String::as_str) == Some("1");
+            (!enabled("pinverification") && !enabled("userverification"))
+                .then(|| "no `pinverification=1`".to_string())
+        });
+        if files.is_empty() {
+            (check::CheckState::Pass, None)
+        } else {
+            (check::CheckState::Fail, Some(files.join(", ")))
+        }
+    })
+}
+
+/// Expand the `%u` and `%h` of an `authfile` set with the `expand` flag, a
+/// relative path is relative to the home directory.
+fn expand_u2f_authfile(authfile: &str, user: &str, home: &str) -> String {
+    let path = authfile.replace("%u", user).replace("%h", home);
+    if path.starts_with('/') {
+        path
+    } else {
+        format!("{}/{}", home.trim_end_matches('/'), path)
+    }
+}
+
+/// Key mapping files of the `pam_u2f` rules, with the uid that must own each
+/// of them: root for a central `authfile`, the user for a per-user file.
+fn u2f_key_files(config: &PamRules, accounts: &[crate::users::Account]) -> Vec<(String, u32)> {
+    let mut files: Vec<(String, u32)> = Vec::new();
+    for rule in u2f_rules(config) {
+        match rule.settings.get("authfile") {
+            Some(authfile) if !authfile.contains('%') && authfile.starts_with('/') => {
+                files.push((authfile.clone(), 0));
+            }
+            authfile => {
+                let template = authfile.map_or(U2F_USER_KEYS_PATH, String::as_str);
+                for account in accounts {
+                    files.push((
+                        expand_u2f_authfile(template, &account.name, &account.home),
+                        account.uid,
+                    ));
+                }
+            }
+        }
+    }
+    files.sort();
+    files.dedup();
+    files
+}
+
+/// Ensure the `pam_u2f` key mapping files are owned by root (central
+/// `authfile`) or their user, and not writable by the group or other users.
+/// Missing files are ignored.
+pub fn check_u2f_key_files(ctx: &Ctx) -> check::CheckReturn {
+    use std::os::unix::fs::MetadataExt;
+
+    PAM_RULES.with(ctx, |config| {
+        let accounts = match crate::users::home_accounts(ctx) {
+            Ok(accounts) => accounts,
+            Err(err) => return (check::CheckState::Warning, Some(err)),
+        };
+
+        let mut failures = Vec::new();
+        let mut checked = 0;
+        for (path, owner) in u2f_key_files(config, &accounts) {
+            let Ok(meta) = ctx.metadata(&path) else {
+                continue;
+            };
+            checked += 1;
+            let mode = meta.mode() & 0o7777;
+            if meta.uid() != owner {
+                failures.push(format!("`{}` owned by uid {}", path, meta.uid()));
+            }
+            if mode & 0o022 != 0 {
+                failures.push(format!("`{}` has mode {:o}", path, mode));
+            }
+        }
+
+        if !failures.is_empty() {
+            (check::CheckState::Fail, Some(failures.join(", ")))
+        } else if checked == 0 {
+            (
+                check::CheckState::Pass,
+                Some("no key file found".to_string()),
+            )
+        } else {
+            (check::CheckState::Pass, None)
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -950,6 +1096,22 @@ mod tests {
             Ok(other) => panic!("expected a rule from {raw:?}, got {other:?}"),
             Err(err) => panic!("failed to parse {raw:?}: {err}"),
         }
+    }
+
+    #[test]
+    fn test_expand_u2f_authfile() {
+        assert_eq!(
+            expand_u2f_authfile(".config/Yubico/u2f_keys", "alice", "/home/alice"),
+            "/home/alice/.config/Yubico/u2f_keys"
+        );
+        assert_eq!(
+            expand_u2f_authfile("/etc/u2f/%u", "alice", "/home/alice/"),
+            "/etc/u2f/alice"
+        );
+        assert_eq!(
+            expand_u2f_authfile("%h/.u2f", "bob", "/home/bob"),
+            "/home/bob/.u2f"
+        );
     }
 
     #[test]

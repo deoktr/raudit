@@ -198,4 +198,46 @@ pub fn add_checks(r: &mut Registry) {
     .with_description("`pam_faildelay` holds a failed authentication for a while before the failure reaches the caller, which buys two things: guessing a password at the console costs seconds per attempt instead of milliseconds, and the pause covers the timing difference between an unknown account and a wrong password, an enumeration oracle `pam_unix` offers for free. The value on the rule is in microseconds, `delay=4000000` being 4 seconds, and without it the module takes `FAIL_DELAY` from `/etc/login.defs`, in seconds, which is read as the fallback, neither being set is a warning. The rule is `optional` because the module only returns `PAM_IGNORE`, it never decides the outcome of the stack. The delay and the account lockout are complementary, one slows every attempt down and the other caps their number. Impact: a user who mistypes waits, and automation authenticating in a loop with a wrong credential slows down by the same amount.")
     .with_fix("Set `auth optional pam_faildelay.so delay=4000000` in `/etc/pam.d/login`, raising the value of the rule where it is already present with a shorter delay, or `FAIL_DELAY 4` in `/etc/login.defs` for the services that do not use the module.")
     .register(r);
+
+    check::Check::new(
+        "PAM_031",
+        "`pam_u2f` requires the user presence (touch)",
+        Severity::High,
+        vec!["pam", "fido2", "server", "workstation"],
+        pam::check_u2f_user_presence,
+        vec![pam::init_pam],
+    )
+    .skip_when(pam::skip_no_u2f)
+    .with_description("`pam_u2f` authenticates with a FIDO/U2F security key, e.g. a YubiKey. `userpresence=0` lets the key answer without being touched, so any process that can reach a plugged key, or a remote session on the machine, passes this factor without the user knowing. Without the flag, or with `userpresence=1`, the key must be touched. Every PAM service and included file is read.")
+    .with_fix("Remove `userpresence=0` from the `pam_u2f.so` rules of `/etc/pam.d/`, or set `userpresence=1`.")
+    .with_link("https://developers.yubico.com/pam-u2f/")
+    .register(r);
+
+    check::Check::new(
+        "PAM_032",
+        "`pam_u2f` requires the PIN of the key",
+        Severity::Low,
+        vec!["pam", "fido2", "server", "workstation"],
+        pam::check_u2f_verification,
+        vec![pam::init_pam],
+    )
+    .skip_when(pam::skip_no_u2f)
+    .with_description("With `pinverification=1` (or `userverification=1`, PIN or biometric) `pam_u2f` requires the user to be verified by the security key, so a stolen key cannot pass the factor alone. Without it, the touch is enough. Impact: every registered key must have a PIN set, a key without one can no longer authenticate.")
+    .with_fix("Set a PIN on each key (`ykman fido access change-pin` for a YubiKey), then add `pinverification=1` to the `pam_u2f.so` rules of `/etc/pam.d/`. Keys registered with `pamu2fcfg` before may need to be registered again with `pamu2fcfg -N`.")
+    .with_link("https://developers.yubico.com/pam-u2f/")
+    .register(r);
+
+    check::Check::new(
+        "PAM_033",
+        "`pam_u2f` key files are owned by root or their user and not writable by others",
+        Severity::High,
+        vec!["pam", "fido2", "fs", "server", "workstation"],
+        pam::check_u2f_key_files,
+        vec![pam::init_pam, raudit_modules::users::init_passwd],
+    )
+    .skip_when(pam::skip_no_u2f)
+    .with_description("The `pam_u2f` key files map users to their registered security keys. Anyone who can write one adds their own key to an account and authenticates as that user. A central `authfile` must be owned by root, a per-user file (`~/.config/Yubico/u2f_keys` by default, or `authfile` with `%u`/`%h` and `expand`) by its user, and neither may be writable by the group or other users. The per-user files of root and the regular users are read, a `XDG_CONFIG_HOME` other than `~/.config` is not known to raudit. Missing files are ignored.")
+    .with_fix("Run `chown root:root <file>` and `chmod 0644 <file>` on a central `authfile`, `chown <user> <file>` and `chmod 0600 <file>` on a per-user key file. A central `authfile` is preferred, users cannot change it.")
+    .with_link("https://developers.yubico.com/pam-u2f/")
+    .register(r);
 }

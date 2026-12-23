@@ -134,4 +134,32 @@ pub fn add_checks(r: &mut Registry) {
     .with_description("A key file listed in `/etc/crypttab` unlocks its volume without a passphrase, any user who can read it can decrypt the disk. Key files must not be readable nor writable by the group or other users.")
     .with_fix("Run `chown root:root <key file>` and `chmod 0400 <key file>` on each key file of `/etc/crypttab`.")
     .register(r);
+
+    check::Check::new(
+        "LUK_010",
+        "LUKS FIDO2 tokens require the user presence (touch)",
+        Severity::Medium,
+        vec!["luks", "encryption", "fido2", "workstation"],
+        luks::check_fido2_user_presence,
+        vec![luks::init_crypt_devices],
+    )
+    .skip_when(luks::skip_no_luks)
+    .with_description("A `systemd-fido2` token unlocks a LUKS2 volume with a FIDO2 security key, e.g. a YubiKey. Enrolled with `--fido2-with-user-presence=no`, the volume is unlocked as soon as the key is plugged in, without a touch, so a thief who takes the laptop with its key plugged in unlocks the disk. Tokens without the `fido2-up-required` field, enrolled before it existed, require the touch. Devices without FIDO2 token pass. Reading the LUKS header needs root.")
+    .with_fix("Enroll the key again with the touch required, then remove the old token: `systemd-cryptenroll --fido2-device=auto --fido2-with-user-presence=yes <device>` and `cryptsetup token remove --token-id <id> <device>` (and `cryptsetup luksKillSlot` on its keyslot).")
+    .with_link("https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html")
+    .register(r);
+
+    check::Check::new(
+        "LUK_011",
+        "`/etc/crypttab` does not disable the FIDO2 user presence",
+        Severity::Medium,
+        vec!["luks", "encryption", "fido2", "workstation"],
+        luks::check_crypttab_fido2_up,
+        vec![],
+    )
+    .skip_when(luks::skip_no_crypttab)
+    .with_description("The `fido2-up=no` option of `/etc/crypttab` unlocks a volume with a FIDO2 security key, e.g. a YubiKey, without a touch, when its parameters are given manually instead of read from a LUKS2 token. The volume is then unlocked as soon as the key is plugged in.")
+    .with_fix("Remove `fido2-up=no` from the options of the reported volumes in `/etc/crypttab`, then rebuild the initramfs when the volume is unlocked at boot.")
+    .with_link("https://www.freedesktop.org/software/systemd/man/latest/crypttab.html")
+    .register(r);
 }

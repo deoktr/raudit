@@ -93,6 +93,17 @@ pub struct LuksHeader {
     /// Cipher of the data segments.
     segments: Vec<Cipher>,
     keyslots: Vec<Keyslot>,
+    /// `systemd-fido2` tokens.
+    fido2_tokens: Vec<Fido2Token>,
+}
+
+/// A `systemd-fido2` token of a LUKS2 header.
+pub struct Fido2Token {
+    id: String,
+    /// `fido2-up-required`, `None` when absent: systemd then requires the
+    /// user presence, the default of the tokens enrolled before the field
+    /// existed.
+    up_required: Option<bool>,
 }
 
 /// An open dm-crypt device.
@@ -245,6 +256,7 @@ fn parse_luks1(data: &[u8]) -> Result<LuksHeader, String> {
             key_bytes: Some(key_bytes),
         }],
         keyslots,
+        fido2_tokens: Vec::new(),
     })
 }
 
@@ -317,10 +329,26 @@ fn parse_luks2_json(json: &str) -> Result<LuksHeader, String> {
         })
         .unwrap_or_default();
 
+    let mut fido2_tokens: Vec<Fido2Token> = metadata["tokens"]
+        .as_object()
+        .map(|tokens| {
+            tokens
+                .iter()
+                .filter(|(_, token)| token["type"].as_str() == Some("systemd-fido2"))
+                .map(|(id, token)| Fido2Token {
+                    id: id.clone(),
+                    up_required: token["fido2-up-required"].as_bool(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    fido2_tokens.sort_by_key(|t| t.id.parse::<u32>().unwrap_or(u32::MAX));
+
     Ok(LuksHeader {
         version: 2,
         segments,
         keyslots,
+        fido2_tokens,
     })
 }
 
@@ -900,6 +928,70 @@ pub fn check_crypttab_key_files(ctx: &Ctx) -> check::CheckReturn {
     findings.result()
 }
 
+/// Ensure the `systemd-fido2` tokens of the LUKS devices require the user
+/// presence (a touch of the key) to unlock.
+pub fn check_fido2_user_presence(ctx: &Ctx) -> check::CheckReturn {
+    check_luks_headers(ctx, |name, header, findings| {
+        for token in &header.fido2_tokens {
+            let description = format!("{} FIDO2 token {}", name, token.id);
+            if token.up_required == Some(false) {
+                findings
+                    .failures
+                    .push(format!("{} without user presence", description));
+            } else {
+                findings.details.push(description);
+            }
+        }
+    })
+}
+
+/// Whether a systemd boolean is false.
+fn is_false(value: &str) -> bool {
+    matches!(
+        value.to_lowercase().as_str(),
+        "0" | "no" | "false" | "off" | "n" | "f"
+    )
+}
+
+/// Name of a `/etc/crypttab` volume whose options disable the FIDO2 user
+/// presence with `fido2-up=no`.
+fn crypttab_fido2_no_up(line: &str) -> Option<String> {
+    let line = line.trim();
+    if line.is_empty() || line.starts_with('#') {
+        return None;
+    }
+    let mut fields = line.split_whitespace();
+    let name = fields.next()?;
+    let options = fields.nth(2)?;
+    options
+        .split(',')
+        .filter_map(|opt| opt.split_once('='))
+        .any(|(key, value)| key == "fido2-up" && is_false(value))
+        .then(|| name.to_string())
+}
+
+/// Ensure no `/etc/crypttab` volume disables the FIDO2 user presence.
+pub fn check_crypttab_fido2_up(ctx: &Ctx) -> check::CheckReturn {
+    let content = match ctx.read_to_string(CRYPTTAB_PATH) {
+        Ok(content) => content,
+        Err(err) => {
+            return (
+                check::CheckState::Warning,
+                Some(format!("failed to read `{}`: {}", CRYPTTAB_PATH, err)),
+            );
+        }
+    };
+    let volumes: Vec<String> = content.lines().filter_map(crypttab_fido2_no_up).collect();
+    if volumes.is_empty() {
+        (check::CheckState::Pass, None)
+    } else {
+        (
+            check::CheckState::Fail,
+            Some(format!("`fido2-up=no` on `{}`", volumes.join("`, `"))),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -935,7 +1027,9 @@ mod tests {
                 "2": {"type": "reencrypt", "key_size": 1,
                       "area": {"type": "none"}, "kdf": {"type": "none"}}
             },
-            "tokens": {"0": {"type": "systemd-tpm2", "keyslots": ["1"]}},
+            "tokens": {"0": {"type": "systemd-tpm2", "keyslots": ["1"]},
+                       "1": {"type": "systemd-fido2", "keyslots": [], "fido2-up-required": false},
+                       "2": {"type": "systemd-fido2", "keyslots": []}},
             "segments": {"0": {"type": "crypt", "encryption": "aes-xts-plain64"}},
             "digests": {},
             "config": {}
@@ -957,6 +1051,9 @@ mod tests {
         assert!(!header.keyslots[0].token);
         assert_eq!(header.keyslots[1].kdf, "pbkdf2");
         assert!(header.keyslots[1].token);
+        assert_eq!(header.fido2_tokens.len(), 2);
+        assert_eq!(header.fido2_tokens[0].up_required, Some(false));
+        assert_eq!(header.fido2_tokens[1].up_required, None);
         assert_eq!(header.segments.len(), 1);
         assert_eq!(header.segments[0].key_bytes, Some(64));
         assert!(is_strong_cipher(&header.segments[0]));
@@ -1033,6 +1130,23 @@ mod tests {
         assert!(!swaps[0].is_file);
         assert_eq!(swaps[1].path, "/swap file");
         assert!(swaps[1].is_file);
+    }
+
+    #[test]
+    fn test_crypttab_fido2_no_up() {
+        assert_eq!(
+            crypttab_fido2_no_up("root UUID=abc - fido2-device=auto,fido2-up=no"),
+            Some("root".to_string())
+        );
+        assert_eq!(
+            crypttab_fido2_no_up("root UUID=abc - fido2-device=auto,fido2-up=yes"),
+            None
+        );
+        assert_eq!(
+            crypttab_fido2_no_up("root UUID=abc - fido2-device=auto"),
+            None
+        );
+        assert_eq!(crypttab_fido2_no_up("# root UUID=abc - fido2-up=0"), None);
     }
 
     #[test]

@@ -485,9 +485,210 @@ pub fn check_host_private_keys(ctx: &Ctx, check_mode: bool) -> check::CheckRetur
     (check::CheckState::Pass, None)
 }
 
+/// `AuthorizedKeysFile` default of sshd, relative to the home directory.
+const DEFAULT_AUTHORIZED_KEYS: &str = ".ssh/authorized_keys .ssh/authorized_keys2";
+
+/// Ensure `PubkeyAuthOptions` contains `option` (`touch-required` or
+/// `verify-required`).
+pub fn check_sshd_pubkey_auth_option(ctx: &Ctx, option: &str) -> check::CheckReturn {
+    SSHD_CONFIG.with(ctx, |sshd_config| {
+        match sshd_config.get("pubkeyauthoptions") {
+            Some(val) => {
+                if val
+                    .split(|c: char| c == ',' || c.is_whitespace())
+                    .any(|opt| opt.eq_ignore_ascii_case(option))
+                {
+                    (check::CheckState::Pass, Some(format!("`{}`", val)))
+                } else {
+                    (
+                        check::CheckState::Fail,
+                        Some(format!("`PubkeyAuthOptions {}`", val)),
+                    )
+                }
+            }
+            None => missing_key("pubkeyauthoptions"),
+        }
+    })
+}
+
+/// Options of an `authorized_keys` line, lowercased names without their
+/// value, empty when the line starts with the key type. Commas and spaces
+/// inside double quotes do not split the options.
+fn authorized_key_options(line: &str) -> Vec<String> {
+    let line = line.trim();
+    if line.is_empty() || line.starts_with('#') {
+        return Vec::new();
+    }
+
+    // the options end at the first space outside quotes
+    let mut options = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    let mut escaped = false;
+    for c in line.chars() {
+        if escaped {
+            escaped = false;
+            current.push(c);
+            continue;
+        }
+        match c {
+            '\\' if quoted => escaped = true,
+            '"' => quoted = !quoted,
+            ',' if !quoted => options.push(std::mem::take(&mut current)),
+            c if c.is_whitespace() && !quoted => break,
+            c => current.push(c),
+        }
+    }
+    options.push(current);
+
+    // a line without options starts with the key type, e.g. `ssh-ed25519`
+    // or `sk-ssh-ed25519@openssh.com`, followed by the base64 key
+    let first = &options[0];
+    if options.len() == 1
+        && (first.starts_with("ssh-")
+            || first.starts_with("ecdsa-")
+            || first.starts_with("sk-")
+            || first.starts_with("rsa-")
+            || first.starts_with("webauthn-"))
+    {
+        return Vec::new();
+    }
+
+    options
+        .iter()
+        .map(|opt| {
+            opt.split_once('=')
+                .map_or(opt.as_str(), |(name, _)| name)
+                .to_lowercase()
+        })
+        .collect()
+}
+
+/// Expand the `%h`, `%u` and `%%` tokens of an `AuthorizedKeysFile` entry, a
+/// relative path is relative to the home directory. `None` for the tokens
+/// raudit cannot resolve (`%U`, `%k`...).
+fn expand_authorized_keys_path(entry: &str, user: &str, home: &str) -> Option<String> {
+    let mut path = String::new();
+    let mut chars = entry.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            path.push(c);
+            continue;
+        }
+        match chars.next()? {
+            '%' => path.push('%'),
+            'h' => path.push_str(home),
+            'u' => path.push_str(user),
+            _ => return None,
+        }
+    }
+    if path.starts_with('/') {
+        Some(path)
+    } else {
+        Some(format!("{}/{}", home.trim_end_matches('/'), path))
+    }
+}
+
+/// Ensure no `authorized_keys` file of root or the regular users disables the
+/// FIDO user presence test with the `no-touch-required` option.
+///
+/// The files come from `AuthorizedKeysFile` when `sshd -T` runs, sshd's
+/// default otherwise (with `--root`).
+pub fn check_authorized_keys_no_touch_required(ctx: &Ctx) -> check::CheckReturn {
+    let accounts = match crate::users::home_accounts(ctx) {
+        Ok(accounts) => accounts,
+        Err(err) => return (check::CheckState::Warning, Some(err)),
+    };
+    let entries = SSHD_CONFIG
+        .try_get(ctx)
+        .ok()
+        .and_then(|config| config.get("authorizedkeysfile").cloned())
+        .unwrap_or_else(|| DEFAULT_AUTHORIZED_KEYS.to_string());
+
+    let mut paths: Vec<String> = accounts
+        .iter()
+        .flat_map(|account| {
+            entries
+                .split_whitespace()
+                .filter(|entry| *entry != "none")
+                .filter_map(|entry| {
+                    expand_authorized_keys_path(entry, &account.name, &account.home)
+                })
+        })
+        .collect();
+    paths.sort();
+    paths.dedup();
+
+    let mut failures = Vec::new();
+    for path in paths {
+        let Ok(content) = ctx.read_to_string(&path) else {
+            continue;
+        };
+        let lines: Vec<String> = content
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| {
+                authorized_key_options(line)
+                    .iter()
+                    .any(|opt| opt == "no-touch-required")
+            })
+            .map(|(i, _)| (i + 1).to_string())
+            .collect();
+        if !lines.is_empty() {
+            failures.push(format!("`{}` line {}", path, lines.join(", ")));
+        }
+    }
+
+    if failures.is_empty() {
+        (check::CheckState::Pass, None)
+    } else {
+        (
+            check::CheckState::Fail,
+            Some(format!("`no-touch-required` in {}", failures.join(", "))),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_authorized_key_options() {
+        assert!(authorized_key_options("ssh-ed25519 AAAA user@host").is_empty());
+        assert!(authorized_key_options("sk-ssh-ed25519@openssh.com AAAA").is_empty());
+        assert!(authorized_key_options("# no-touch-required ssh-ed25519 AAAA").is_empty());
+        assert_eq!(
+            authorized_key_options("no-touch-required sk-ssh-ed25519@openssh.com AAAA"),
+            vec!["no-touch-required"]
+        );
+        assert_eq!(
+            authorized_key_options(
+                r#"command="echo a, b \"c\" d",No-Touch-Required,from="10.0.0.1" sk-ecdsa-sha2-nistp256@openssh.com AAAA"#
+            ),
+            vec!["command", "no-touch-required", "from"]
+        );
+    }
+
+    #[test]
+    fn test_expand_authorized_keys_path() {
+        assert_eq!(
+            expand_authorized_keys_path(".ssh/authorized_keys", "bob", "/home/bob"),
+            Some("/home/bob/.ssh/authorized_keys".to_string())
+        );
+        assert_eq!(
+            expand_authorized_keys_path("/etc/ssh/keys/%u", "bob", "/home/bob"),
+            Some("/etc/ssh/keys/bob".to_string())
+        );
+        assert_eq!(
+            expand_authorized_keys_path("%h/keys%%", "bob", "/home/bob"),
+            Some("/home/bob/keys%".to_string())
+        );
+        assert_eq!(
+            expand_authorized_keys_path("/keys/%U", "bob", "/home/bob"),
+            None
+        );
+    }
 
     #[test]
     fn test_host_key_verdict() {

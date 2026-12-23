@@ -1,0 +1,2 @@
+root UUID=0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9 none luks,fido2-device=auto
+data /dev/sdb1 /etc/keys/data.key luks,fido2-cid=FAKE,fido2-up=yes

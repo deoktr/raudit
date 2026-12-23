@@ -1,0 +1,4 @@
+auth	sufficient	pam_u2f.so cue userpresence=0
+auth	[success=1 default=ignore]	pam_unix.so
+auth	requisite	pam_deny.so
+auth	required	pam_permit.so

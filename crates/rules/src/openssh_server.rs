@@ -977,4 +977,46 @@ pub fn add_checks(r: &mut Registry) {
     .with_description("The banner is shown before authentication. A legal notice stating that access is restricted and monitored can be required to prosecute an intrusion, and makes the policy explicit to every user. The default `Banner none` shows nothing. Keep the file free of system details, see `BNR_002`.")
     .with_fix("In `/etc/ssh/sshd_config` add: `Banner /etc/issue.net`, with a site policy text in `/etc/issue.net`.")
     .register(r);
+
+    check::Check::new(
+        "SSH_059",
+        "sshd is configured with `PubkeyAuthOptions touch-required`",
+        Severity::Medium,
+        vec!["openssh-server", "fido2", "server"],
+        |ctx| openssh_server::check_sshd_pubkey_auth_option(ctx, "touch-required"),
+        vec![openssh_server::init_sshd_config],
+    )
+    .skip_when(|ctx| openssh_server::skip_no_sshd(ctx) || openssh_server::skip_sshd_before(ctx, (8, 2, 0)))
+    .with_description("A FIDO security key (`ecdsa-sk`, `ed25519-sk`, e.g. a YubiKey) signs an authentication with a user presence flag set when the key was touched. sshd requires this flag by default, but a `no-touch-required` option in an `authorized_keys` file lifts the requirement for that key, letting malware on the client sign logins silently while the key stays plugged in. `touch-required` makes sshd ignore that override and always require the touch. It has no effect on the keys that are not FIDO keys.")
+    .with_fix("In `/etc/ssh/sshd_config` add: `PubkeyAuthOptions touch-required` (or `PubkeyAuthOptions touch-required verify-required`, see `SSH_060`).")
+    .with_link("https://man.openbsd.org/sshd_config#PubkeyAuthOptions")
+    .register(r);
+
+    check::Check::new(
+        "SSH_060",
+        "sshd is configured with `PubkeyAuthOptions verify-required`",
+        Severity::Low,
+        vec!["openssh-server", "fido2", "server"],
+        |ctx| openssh_server::check_sshd_pubkey_auth_option(ctx, "verify-required"),
+        vec![openssh_server::init_sshd_config],
+    )
+    .skip_when(|ctx| openssh_server::skip_no_sshd(ctx) || openssh_server::skip_sshd_before(ctx, (8, 9, 0)))
+    .with_description("`verify-required` makes sshd require FIDO key signatures attesting that the user was verified by the key, with its PIN or a biometric, on top of the touch. A stolen key is then useless without its PIN. Impact: every FIDO key used to log in must have been generated with `ssh-keygen -O verify-required`, and keys without a PIN can no longer log in. It has no effect on the keys that are not FIDO keys.")
+    .with_fix("Generate the FIDO keys with `ssh-keygen -t ed25519-sk -O verify-required`, then in `/etc/ssh/sshd_config` add: `PubkeyAuthOptions touch-required verify-required`.")
+    .with_link("https://man.openbsd.org/sshd_config#PubkeyAuthOptions")
+    .register(r);
+
+    check::Check::new(
+        "SSH_061",
+        "`authorized_keys` files do not use the `no-touch-required` option",
+        Severity::Medium,
+        vec!["openssh-server", "fido2", "server"],
+        openssh_server::check_authorized_keys_no_touch_required,
+        vec![openssh_server::init_sshd_config, raudit_modules::users::init_passwd],
+    )
+    .skip_when(openssh_server::skip_no_sshd)
+    .with_description("The `no-touch-required` option of an `authorized_keys` line lets the FIDO key (`ecdsa-sk`, `ed25519-sk`, e.g. a YubiKey) of that line log in without being touched, so any process on the client can use the plugged key without the user knowing. The `authorized_keys` files of root and the regular users are read, from `AuthorizedKeysFile` (sshd's default `.ssh/authorized_keys` and `.ssh/authorized_keys2` with `--root`). `PubkeyAuthOptions touch-required` (`SSH_059`) makes sshd ignore the option.")
+    .with_fix("Remove the `no-touch-required` option from the reported `authorized_keys` lines, and set `PubkeyAuthOptions touch-required` in `/etc/ssh/sshd_config`.")
+    .with_link("https://man.openbsd.org/sshd#no-touch-required")
+    .register(r);
 }
